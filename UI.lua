@@ -99,23 +99,24 @@ end
 ----------------------------------------------------------------------
 local WHITE = Color3.new(1, 1, 1)
 local T = {
-    bg = Color3.fromRGB(13, 13, 15), side = Color3.fromRGB(15, 15, 18), el = Color3.fromRGB(18, 18, 22), field = Color3.fromRGB(22, 22, 27),
-    hover = Color3.fromRGB(32, 32, 39), chip = Color3.fromRGB(26, 26, 32), outline = Color3.fromRGB(34, 34, 40), text = Color3.fromRGB(255, 255, 255),
-    mid = Color3.fromRGB(176, 176, 186), dim = Color3.fromRGB(138, 138, 150), faint = Color3.fromRGB(106, 106, 118), off = Color3.fromRGB(22, 22, 28),
+    bg = Color3.fromRGB(16, 15, 24), side = Color3.fromRGB(17, 16, 25), el = Color3.fromRGB(28, 27, 36), field = Color3.fromRGB(33, 32, 41),
+    hover = Color3.fromRGB(44, 43, 56), chip = Color3.fromRGB(32, 31, 40), outline = Color3.fromRGB(45, 44, 57), text = Color3.fromRGB(255, 255, 255),
+    mid = Color3.fromRGB(190, 189, 204), dim = Color3.fromRGB(150, 149, 166), faint = Color3.fromRGB(122, 121, 138), off = Color3.fromRGB(46, 45, 58),
     ok = Color3.fromRGB(46, 204, 113), warn = Color3.fromRGB(241, 196, 15), bad = Color3.fromRGB(235, 80, 70),
-    accent = Color3.fromRGB(255, 255, 255), accent2 = Color3.fromRGB(214, 219, 235),
+    accent = Color3.fromRGB(159, 150, 241), accent2 = Color3.fromRGB(123, 111, 224),
     -- gaya baru: sidebar, kartu profil, track slider/toggle
-    nav = Color3.fromRGB(122, 124, 138), navIc = Color3.fromRGB(112, 120, 146), iconOn = Color3.fromRGB(190, 196, 224), navOn = Color3.fromRGB(28, 28, 34),
-    profile = Color3.fromRGB(20, 20, 24), track = Color3.fromRGB(20, 22, 30), trackLn = Color3.fromRGB(36, 40, 56), swLn = Color3.fromRGB(52, 52, 62), knobOff = Color3.fromRGB(190, 190, 200),
+    nav = Color3.fromRGB(226, 225, 235), navIc = Color3.fromRGB(226, 225, 235), iconOn = Color3.fromRGB(159, 150, 241), navOn = Color3.fromRGB(34, 33, 40),
+    profile = Color3.fromRGB(34, 33, 40), track = Color3.fromRGB(24, 23, 32), trackLn = Color3.fromRGB(44, 43, 60), swLn = Color3.fromRGB(58, 57, 72), knobOff = Color3.fromRGB(226, 226, 230),
 }
 local function derive()
     T.accentL = T.accent:Lerp(WHITE, 0.42) -- judul halaman, angka slider
     T.accentH = T.accent:Lerp(WHITE, 0.24) -- ujung terang gradien slider
     T.chipOn = T.field:Lerp(T.accent, 0.14) -- chip sub-tab aktif
+    T.iconOn = T.accentL -- ikon tab aktif = lavender aksen (gaya video)
 end
 derive()
 local function lumOf(c) return c.R * 0.299 + c.G * 0.587 + c.B * 0.114 end
-local function onAcc() return (lumOf(T.accent) > 0.6) and Color3.fromRGB(14, 14, 18) or Color3.new(1, 1, 1) end -- warna isi (knob / centang) di atas aksen
+local function onAcc() return (lumOf(T.accent) > 0.72) and Color3.fromRGB(14, 14, 18) or Color3.new(1, 1, 1) end -- warna isi (knob / centang) di atas aksen
 local QUINT, BACK = Enum.EasingStyle.Quint, Enum.EasingStyle.Back
 local XL, XC, XR = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
 local YC = Enum.TextYAlignment.Center
@@ -131,7 +132,7 @@ function SPHINX.AddTheme(name, a, b)
     THEMES[name] = {hx(a), hx(b)}
 end
 for _, s in ipairs({
-    "Sphinx FFFFFF D6DBEB", "Amethyst 813DC3 5E2F9E", "Violet 9160FF 5E6AFF", "Ocean 28A0FF 3870FF", "Crimson FF4664 DC2650", "Emerald 2DD496 10AA78",
+    "Sphinx 9F96F1 7B6FE0", "Amethyst 813DC3 5E2F9E", "Violet 9160FF 5E6AFF", "Ocean 28A0FF 3870FF", "Crimson FF4664 DC2650", "Emerald 2DD496 10AA78",
     "Sunset FF963C F0465A", "Rose FF6996 E63C78", "Sakura FF96BE DC6ED2", "Mint 50E6BE 28BEAA", "Aqua 1ED2E6 2896EB",
     "Ice 82C8FF 648CFF", "Midnight 5A6EFF 3C46C8", "Gold FABE28 EB8C1E", "Lava FF5F32 E12D2D", "Toxic A0F028 5AC83C",
     "Cyber FF28C8 8C3CFF", "Orchid D26EFF A050E6", "Forest 50BE64 288C5A", "Coffee D29664 AA6E46", "Peach FFA078 F56E64",
@@ -587,6 +588,16 @@ local function sxMark(parent, H, props, light)
         return im
     end
     return sxN(parent, H, props)
+end
+-- logo kucing statis (dipakai toast): tidak mendaftar ke themeFns, jadi tidak menumpuk tiap toast muncul
+local function staticMark(parent, H, props)
+    if BANNER ~= "" and BANNER2 ~= "" and LOGO == "" then
+        local im = new("ImageLabel", {Name = "SxMark", BackgroundTransparency = 1, BorderSizePixel = 0, Image = BANNER, ImageRectOffset = SXMARK_OFF, ImageRectSize = SXMARK_SIZE,
+            Size = UDim2.fromOffset(math.floor(H * SXMARK_SIZE.X / SXMARK_SIZE.Y + 0.5), H), ScaleType = Enum.ScaleType.Stretch, ImageColor3 = bannerTint(T.accent):Lerp(WHITE, 0.1)}, parent)
+        for k, v in pairs(props or {}) do im[k] = v end
+        return im
+    end
+    return sxMark(parent, H, props, 0.1)
 end
 -- nama merek (polos, tanpa huruf berwarna)
 local function nameRich(hex)
@@ -1430,7 +1441,7 @@ function SPHINX:CreateWindow(C)
     local REF = C.ReferenceSize or Vector2.new(1280, 650)
     local root = new("Frame", {Name = "Root", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1)}, gui)
     local rootScale = new("UIScale", {}, root)
-    local DEFAULT, MINS, MAXS = Vector2.new(640, 410), Vector2.new(600, 330), Vector2.new(1000, 660)
+    local DEFAULT, MINS, MAXS = Vector2.new(560, 340), Vector2.new(480, 290), Vector2.new(1000, 660)
     local winSize = Vector2.new(math.clamp(tonumber(F.UIW) or DEFAULT.X, MINS.X, MAXS.X), math.clamp(tonumber(F.UIH) or DEFAULT.Y, MINS.Y, MAXS.Y))
     local winPos, curPos, virt = nil, Vector2.new(), Vector2.new(REF.X, REF.Y)
     local layoutWin, layoutLauncher
@@ -1506,8 +1517,8 @@ function SPHINX:CreateWindow(C)
     ------------------------------------------------------------------
     -- TOAST (kanan bawah, maksimal 5, klik untuk menutup) + riwayat untuk lonceng
     ------------------------------------------------------------------
-    local toastHolder = new("Frame", {Name = "Toasts", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -20), Size = UDim2.new(0, 280, 1, -20), BackgroundTransparency = 1, ZIndex = 200}, root)
-    local toastLay = new("UIListLayout", {Padding = UDim.new(0, 0), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom}, toastHolder)
+    local toastHolder = new("Frame", {Name = "Toasts", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 12), Size = UDim2.new(0, 280, 1, -20), BackgroundTransparency = 1, ZIndex = 200}, root)
+    local toastLay = new("UIListLayout", {Padding = UDim.new(0, 0), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Top}, toastHolder)
     local Toast = {side = 1} -- side: 1 = toast masuk dari kanan, -1 = dari kiri
     function Toast.setPos(name) -- "Bottom right" / "Bottom left" / "Top right" / "Top left"
         name = tostring(name or "")
@@ -1538,12 +1549,15 @@ function SPHINX:CreateWindow(C)
         local m = new("Frame", {Position = UDim2.fromOffset(310 * Toast.side, GAP), Size = UDim2.new(1, 0, 1, -GAP), BackgroundColor3 = T.bg:Lerp(T.el, 0.55), BackgroundTransparency = 0.04, BorderSizePixel = 0, ClipsDescendants = true}, wrap)
         corner(m, 12)
         stroke(m, WHITE, 1, 0.92) -- tepi tipis netral (tanpa garis warna di samping)
-        local ic = new("Frame", {Position = UDim2.fromOffset(12, 11), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = color, BackgroundTransparency = 0.84, BorderSizePixel = 0}, m)
+        local ic = new("Frame", {Position = UDim2.fromOffset(12, 11), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = T.chip, BorderSizePixel = 0}, m)
         corner(ic, 8)
-        local glyph = img or ((color == T.bad) and "close") or ((color == T.warn) and "info") or "check"
-        mkIcon(ic, glyph, img and 14 or 12, color, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5)})
-        text(m, {Text = tostring(title or ""), Position = UDim2.fromOffset(50, 8), Size = UDim2.new(1, -62, 0, 15), W = 3, TextSize = 12, TextColor3 = T.text})
-        text(m, {Text = tostring(msg or ""), Position = UDim2.fromOffset(50, 24), Size = UDim2.new(1, -62, 0, 22), TextSize = 10, W = 2, TextColor3 = T.mid, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
+        staticMark(ic, 18, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5)}) -- logo SPHINX di tiap toast (video)
+        local dot = new("Frame", {AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 2, 1, 2), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = color, BorderSizePixel = 0}, ic) -- titik status (ok / warn / error)
+        corner(dot, "full")
+        stroke(dot, T.bg, 1.5, 0)
+        mkIcon(m, "close", 10, T.dim, {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10)})
+        text(m, {Text = tostring(title or ""), Position = UDim2.fromOffset(50, 8), Size = UDim2.new(1, -76, 0, 15), W = 3, TextSize = 12, TextColor3 = T.text})
+        text(m, {Text = tostring(msg or ""), Position = UDim2.fromOffset(50, 24), Size = UDim2.new(1, -76, 0, 22), TextSize = 10, W = 2, TextColor3 = T.mid, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
         local gone, entry = false, {}
         local function leave()
             if gone then return end
@@ -1604,7 +1618,7 @@ function SPHINX:CreateWindow(C)
     -- Dibuat PERTAMA supaya selalu di belakang sidebar & konten. Ganti ART_T (0 = penuh, 1 = hilang) kalau mau lebih jelas / lebih samar.
     do
         local ART_T = 0.9
-        local img = new("ImageLabel", {Name = "Mascot", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, 0), Size = UDim2.fromScale(0.5, 0.94), BackgroundTransparency = 1, BorderSizePixel = 0,
+        local img = new("ImageLabel", {Name = "Mascot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.58, 0, 0.56, 0), Size = UDim2.fromScale(0.66, 1), BackgroundTransparency = 1, BorderSizePixel = 0,
             ImageTransparency = ART_T, ScaleType = Enum.ScaleType.Fit, Visible = false}, win)
         new("UIAspectRatioConstraint", {AspectRatio = tonumber(SPHINX.ArtRatio) or 0.725}, img)
         task.spawn(function() -- dimuat di belakang layar; executor tanpa file API = tanpa gambar (UI tetap jalan)
@@ -1639,18 +1653,18 @@ function SPHINX:CreateWindow(C)
     ------------------------------------------------------------------
     -- SIDEBAR: logo, grup navigasi (ikon + nama + panah urut), item halaman, tombol UI Settings
     ------------------------------------------------------------------
-    local SIDE_W, LOGO_H, FOOT_H = 160, 58, 56
-    local sbg = new("Frame", {Name = "Sidebar", Size = UDim2.new(0, SIDE_W, 1, 0), BackgroundColor3 = T.side, BorderSizePixel = 0, ClipsDescendants = true}, win)
+    local SIDE_W, LOGO_H, FOOT_H = 136, 42, 52 -- LOGO_H sekarang = tinggi TOPBAR (logo + chip + tombol window), sidebar & konten mulai di bawahnya
+    local sbg = new("Frame", {Name = "Sidebar", Position = UDim2.fromOffset(0, LOGO_H), Size = UDim2.new(0, SIDE_W, 1, -LOGO_H), BackgroundColor3 = T.side, BorderSizePixel = 0, ClipsDescendants = true}, win)
     corner(sbg, 12)
     new("Frame", {Position = UDim2.new(1, -12, 0, 0), Size = UDim2.new(0, 12, 1, 0), BackgroundColor3 = T.side, BorderSizePixel = 0}, sbg) -- luruskan sisi kanan
-    new("Frame", {Name = "Separator", Position = UDim2.fromOffset(SIDE_W - 1, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = T.outline, BackgroundTransparency = 0.55, BorderSizePixel = 0}, win)
+    new("Frame", {Name = "Separator", Position = UDim2.fromOffset(SIDE_W - 1, LOGO_H), Size = UDim2.new(0, 1, 1, -LOGO_H), BackgroundColor3 = T.outline, BackgroundTransparency = 0.55, BorderSizePixel = 0}, win)
 
 local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1, 0, LOGO_H), BackgroundTransparency = 1, Active = true}, win)
-    local BS = 32                                    -- ukuran badge (px)
-    local BX, BY = 14, math.floor((LOGO_H - BS) / 2) -- posisi badge: kiri, tengah vertikal
+    local BS = 22                                    -- ukuran logo di topbar (px)
+    local BX, BY = 12, math.floor((LOGO_H - BS) / 2) -- posisi badge: kiri, tengah vertikal
 
     -- glow aksen berlapis di belakang badge (berdenyut pelan, diam kalau "Reduce animation" aktif)
-    for i, pad in ipairs((BANNER ~= "" or SXBANNER) and {} or {5, 10, 15, 20}) do
+    for i, pad in ipairs({}) do
         local base = 0.74 + i * 0.05
         local gl = new("Frame", {Name = "Glow" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(BX + BS / 2, BY + BS / 2),
             Size = UDim2.fromOffset(BS + pad, BS + pad), BackgroundTransparency = base, BorderSizePixel = 0, ZIndex = 1}, dragLogo)
@@ -1662,7 +1676,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
     end
 
     local bgG, chG, bnT -- gradien badge & huruf, lapisan banner yang di-tint; dicat ulang saat tema berganti
-    if SXBANNER then
+    if false then -- banner kartu lama (tidak dipakai di gaya video)
         -- banner SPHINX (cadangan buatan kode): kartu gelap | logo kucing | wordmark renggang
         local card = new("Frame", {Name = "SxBanner", Position = UDim2.fromOffset(9, 7), Size = UDim2.new(1, -18, 1, -14), BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 2}, dragLogo)
         corner(card, 9)
@@ -1682,16 +1696,10 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         end
         paintSx()
         themeFns[#themeFns + 1] = paintSx
-    elseif BANNER ~= "" then
-        -- banner SPHINX: ukuran & posisi (kiri 12, atas 6, 137x47). Lapisan bawah = logo kucing + orbit (di-tint warna tema), lapisan atas = wordmark SPHINX + tagline putih
-        local bp = {Position = UDim2.fromOffset(12, 7), Size = UDim2.fromOffset(137, 45), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit}
-        bp.Name, bp.Image, bp.ZIndex = "Banner", BANNER, 2
-        local bi = new("ImageLabel", bp, dragLogo)
-        if BANNER2 ~= "" then
-            bnT = bi
-            bp.Name, bp.Image, bp.ZIndex = "BannerShine", BANNER2, 3
-            new("ImageLabel", bp, dragLogo)
-        end
+    elseif LOGO == "" then
+        -- gaya video: logo kucing SPHINX kecil di kiri topbar (warna ikut aksen tema). Memakai lapisan tint banner; kalau gambar tidak termuat -> logo buatan kode.
+        bnT = nil
+        sxMark(dragLogo, BS, {Name = "TopMark", Position = UDim2.fromOffset(BX, BY), ZIndex = 2}, 0.15)
     elseif LOGO ~= "" then
         -- kalau C.Logo / C.LogoUrl diisi, gambarnya dipakai sebagai ikon di kiri
         new("ImageLabel", {Name = "Logo", Position = UDim2.fromOffset(BX, BY), Size = UDim2.fromOffset(BS, BS), BackgroundTransparency = 1,
@@ -1715,22 +1723,22 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         W = 3, TextSize = 15, TextScaled = true, TextTruncate = NOTRUNC, ZIndex = 2})
     new("UITextSizeConstraint", {MinTextSize = 7, MaxTextSize = 15}, nm)
     local ng = new("UIGradient", {}, nm)
-    nm.Visible = BANNER == "" and not SXBANNER -- teks nama sudah ada di dalam banner
+    nm.Visible = true
 
     -- garis pemisah tipis di bawah banner (nuansa ungu)
-    local ll = new("Frame", {Name = "LogoLine", Position = UDim2.fromOffset(0, LOGO_H), Size = UDim2.new(0, SIDE_W - 1, 0, 1), BackgroundTransparency = 0.4, BorderSizePixel = 0}, win)
+    local ll = new("Frame", {Name = "LogoLine", Position = UDim2.fromOffset(0, LOGO_H), Size = UDim2.new(1, 0, 0, 1), BackgroundTransparency = 0.2, BorderSizePixel = 0}, win)
 
     local function paintBanner()
         if bnT then bnT.ImageColor3 = bannerTint(T.accent) end
         if bgG then bgG.Color = ColorSequence.new(T.accent:Lerp(WHITE, 0.12), T.accent2) end
         if chG then chG.Color = ColorSequence.new(WHITE, T.accentL) end
         ng.Color = ColorSequence.new(WHITE, T.accentL:Lerp(WHITE, 0.5))
-        ll.BackgroundColor3 = T.outline
+        ll.BackgroundColor3 = T.accent2:Lerp(T.bg, 0.55) -- garis header keunguan (video)
     end
     paintBanner()
     themeFns[#themeFns + 1] = paintBanner
     
-    local NAV_Y = LOGO_H + 5
+    local NAV_Y = 6
     local nav = new("ScrollingFrame", {Name = "Nav", Active = true, Position = UDim2.fromOffset(0, NAV_Y), Size = UDim2.new(1, -1, 1, -(NAV_Y + FOOT_H)), BackgroundTransparency = 1, BorderSizePixel = 0,
         CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.Y}, sbg)
     new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6)}, nav) -- jarak antar grup
@@ -1758,11 +1766,12 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
     ------------------------------------------------------------------
     -- MAIN: judul halaman + subjudul, tombol bintang / lonceng / pencarian, chip sub-tab, konten
     ------------------------------------------------------------------
-    local main = new("Frame", {Name = "Main", Position = UDim2.fromOffset(SIDE_W, 0), Size = UDim2.new(1, -SIDE_W, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true}, win)
+    local main = new("Frame", {Name = "Main", Position = UDim2.fromOffset(SIDE_W, LOGO_H), Size = UDim2.new(1, -SIDE_W, 1, -LOGO_H), BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true}, win)
     local dragMain = new("Frame", {Name = "DragZone", Size = UDim2.new(1, 0, 0, 48), BackgroundTransparency = 1, Active = true}, main)
     local titleL = text(main, {Name = "Title", Text = "", Position = UDim2.fromOffset(14, 11), Size = UDim2.new(1, -270, 0, 18), W = 3, TextSize = 14})
     skin(titleL, "TextColor3", "accentL")
     local subL = text(main, {Name = "Subtitle", Text = "", Position = UDim2.fromOffset(14, 30), Size = UDim2.new(1, -270, 0, 12), TextSize = 10, W = 1, TextColor3 = T.faint})
+    titleL.Visible, subL.Visible = false, false -- gaya video: tidak ada judul halaman di header, hanya tombol back + search
     local hl = new("Frame", {Name = "HeaderLine", Position = UDim2.fromOffset(14, 47), Size = UDim2.new(1, -28, 0, 1), BackgroundColor3 = T.outline, BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false}, main) -- garis header dimatikan (video tidak punya)
     new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.55), NumberSequenceKeypoint.new(1, 1)})}, hl)
 
@@ -1784,14 +1793,34 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
     local badgeL = text(badge, {Size = UDim2.fromScale(1, 1), TextXAlignment = XC, W = 3, TextSize = 8, TextTruncate = NOTRUNC, ZIndex = 6, Text = "0"})
     starB.Visible, bellB.Visible = false, false -- header video hanya berisi kotak pencarian; ganti ke true kalau mau bintang / lonceng muncul lagi
 
-    local sBox = new("Frame", {Name = "Search", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 13), Size = UDim2.fromOffset(SEARCH_W, 23), BackgroundColor3 = T.chip, BorderSizePixel = 0}, main)
-    corner(sBox, "full")
+    local sBox = new("Frame", {Name = "Search", AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(46, 8), Size = UDim2.new(1, -60, 0, 28), BackgroundColor3 = T.chip, BorderSizePixel = 0}, main)
+    corner(sBox, 9)
     local sStroke = stroke(sBox, T.outline, 1, 0.85)
     mkIcon(sBox, "search", 11, T.mid, {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 9, 0.5, 0)})
-    local sInput = new("TextBox", {Size = UDim2.new(1, -34, 1, 0), Position = UDim2.fromOffset(28, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Text = "", PlaceholderText = "Search tabs/groups...",
+    local sInput = new("TextBox", {Size = UDim2.new(1, -34, 1, 0), Position = UDim2.fromOffset(28, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Text = "", PlaceholderText = "Search...",
         PlaceholderColor3 = T.faint, TextColor3 = T.text, FontFace = FONT[2], TextSize = 10, TextXAlignment = XL, ClearTextOnFocus = false, TextTruncate = Enum.TextTruncate.AtEnd}, sBox)
     sInput.Focused:Connect(function() play(sStroke, {Color = T.accent, Transparency = 0.3}, 0.2) end)
     sInput.FocusLost:Connect(function() play(sStroke, {Color = T.outline, Transparency = 0.85}, 0.2) end)
+
+    -- tombol back "<" (video): sembunyikan / tampilkan sidebar supaya area konten lebih lebar di layar kecil
+    do
+        local bkB = new("TextButton", {Name = "SidebarToggle", Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = T.chip, Text = "", AutoButtonColor = false, BorderSizePixel = 0}, main)
+        corner(bkB, 9)
+        stroke(bkB, T.outline, 1, 0.6)
+        local bkIc = mkIcon(bkB, "chevron", 12, T.text, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = 90})
+        bkB.MouseEnter:Connect(function() play(bkB, {BackgroundColor3 = T.hover}, 0.15) end)
+        bkB.MouseLeave:Connect(function() play(bkB, {BackgroundColor3 = T.chip}, 0.15) end)
+        local sideOpen = true
+        bkB.MouseButton1Click:Connect(function()
+            sideOpen = not sideOpen
+            local x = sideOpen and SIDE_W or 0
+            local sep = win:FindFirstChild("Separator")
+            play(sbg, {Position = UDim2.fromOffset(sideOpen and 0 or -SIDE_W, LOGO_H)}, 0.22)
+            if sep then play(sep, {Position = UDim2.fromOffset(sideOpen and (SIDE_W - 1) or -2, LOGO_H)}, 0.22) end
+            play(main, {Position = UDim2.fromOffset(x, LOGO_H), Size = UDim2.new(1, -x, 1, -LOGO_H)}, 0.22)
+            play(bkIc.inst, {Rotation = sideOpen and 90 or 270}, 0.22)
+        end)
+    end
 
     -- resize handle: tiga garis diagonal samar
     local rh = new("TextButton", {Name = "ResizeHandle", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -3, 1, -3), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 100}, win)
@@ -1805,237 +1834,31 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
     rh.MouseLeave:Connect(function() for _, l in ipairs(rLines) do play(l, {BackgroundColor3 = T.faint}, 0.2) end end)
 
     ------------------------------------------------------------------
-    -- PILL DI ATAS (launcher): logo + nama + FPS live. Tap = buka/tutup window, tarik = pindah posisi.
+    -- LAUNCHER (gaya video): kotak kecil berisi logo kucing SPHINX di tepi kiri layar. Tap = buka/tutup window, tarik = pindah posisi. Tanpa loop per-frame.
     ------------------------------------------------------------------
     local launchPos = nil -- (x tengah, y atas) dalam koordinat virtual
     local launcher
-    local setPillScale = function() end -- diisi oleh pill SPHINX: ubah ukuran pill atas (persen)
+    local setPillScale = function() end -- ubah ukuran launcher (persen), dipanggil dari Settings > Appearance > Pill size
     do
-        local pB, pT, pS = "", "", ""
-        local SXPILL = false
-        if C.Pill ~= false and not C.OldPill then
-            if C.CodePill ~= true then pB, pT, pS = loadPill() end -- default: pill gambar base64 SPHINX (CreateWindow({CodePill = true}) = pill buatan kode)
-            SXPILL = (pB == "")                                   -- kalau gambar gagal dimuat (executor tanpa file API) -> pill buatan kode
+        local LS = 42 -- ukuran dasar kotak (px)
+        local PS = math.clamp((tonumber(F.UIPillScale) or tonumber(C.PillScale) or 100) / 100, 0.6, 1.6)
+        local s0 = math.floor(LS * PS + 0.5)
+        launcher = new("Frame", {Name = "Launcher", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(s0, s0), BackgroundColor3 = T.side, BorderSizePixel = 0, Active = true, ZIndex = 90}, root)
+        corner(launcher, 10)
+        local ledge = stroke(launcher, T.outline, 1, 0.2)
+        sxMark(launcher, 24, {Name = "LauncherMark", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 91}, 0.2)
+        setPillScale = function(v)
+            PS = math.clamp(tonumber(v) or 1, 0.6, 1.6)
+            local s = math.floor(LS * PS + 0.5)
+            launcher.Size = UDim2.fromOffset(s, s)
         end
-        if SXPILL then
-            -- PILL SPHINX (desain dari video): kapsul abu gelap (atas abu terang -> bawah hampir hitam) | sheen putih tipis di tepi atas |
-            -- badge bulat berisi logo N | nama bergradien putih -> aksen | bar equalizer warna aksen (tinggi ikut FPS, kadang jadi titik) | angka FPS live
-            local PW, PH = 232, 46 -- ukuran DASAR pill; ukuran tampil = dasar x PS (diatur di Settings > Appearance > Pill size, atau CreateWindow({PillScale = 120}))
-            local PS = math.clamp((tonumber(F.UIPillScale) or tonumber(C.PillScale) or 100) / 100, 0.5, 2)
-            launcher = new("Frame", {Name = "Launcher", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(math.floor(PW * PS + 0.5), math.floor(PH * PS + 0.5)), BackgroundColor3 = WHITE, BackgroundTransparency = 0, BorderSizePixel = 0, Active = true, ZIndex = 90}, root)
-            corner(launcher, "full")
-            local bodyG = new("UIGradient", {Rotation = 90}, launcher)
-            -- tepi tipis: paling terang di atas, memudar ke tengah, garis samar lagi di bawah
-            local edge = stroke(launcher, WHITE, 1, 0)
-            new("UIGradient", {Rotation = 90, Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0.62), NumberSequenceKeypoint.new(0.3, 0.9), NumberSequenceKeypoint.new(0.75, 0.96), NumberSequenceKeypoint.new(1, 0.86)})}, edge)
-            -- sheen: gradien putih tipis di bagian atas kapsul (memudar sebelum tengah)
-            local sheen = new("Frame", {Name = "Sheen", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 90}, launcher)
-            corner(sheen, "full")
-            new("UIGradient", {Rotation = 90, Transparency = NumberSequence.new({
-                NumberSequenceKeypoint.new(0, 0.86), NumberSequenceKeypoint.new(0.22, 0.95), NumberSequenceKeypoint.new(0.45, 1), NumberSequenceKeypoint.new(1, 1)})}, sheen)
-            -- shimmer: kilau putih menyapu kapsul
-            local shim = new("Frame", {Name = "Shimmer", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 95}, launcher)
-            corner(shim, "full")
-            local shimG = shimmerGrad(shim)
-            bind(RunService.Heartbeat, function()
-                if NOANIM or not launcher.Visible then shimG.Offset = Vector2.new(-1, 0) return end
-                shimG.Offset = Vector2.new(((os.clock() % SHIMMER_TIME) / SHIMMER_TIME) * 2 - 1, 0)
-            end)
-
-            -- isi pill digambar di wadah berukuran dasar lalu diskalakan (UIScale di wadah, BUKAN di launcher, supaya Position & drag launcher tidak ikut terskala)
-            local pbody = new("Frame", {Name = "Body", Size = UDim2.fromOffset(PW, PH), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 91}, launcher)
-            local pscale = new("UIScale", {Scale = PS}, pbody)
-            setPillScale = function(v)
-                PS = math.clamp(tonumber(v) or 1, 0.5, 2)
-                pscale.Scale = PS
-                launcher.Size = UDim2.fromOffset(math.floor(PW * PS + 0.5), math.floor(PH * PS + 0.5))
-            end
-            local BD = 30 -- badge bulat, jarak sama ke kiri / atas / bawah (8px)
-            local badge = new("Frame", {Name = "Badge", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.fromOffset(BD, BD), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 91}, pbody)
-            corner(badge, "full")
-            local badgeG = new("UIGradient", {Rotation = 55}, badge)
-            local badgeSt = stroke(badge, T.accent, 1, 0.65)
-            sxMark(badge, 16, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 92}, 0.5)
-
-            local wm = text(pbody, {Name = "Wordmark", Text = SX.Name, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 50, 0.5, 0), Size = UDim2.fromOffset(104, 18), W = 4, TextSize = 14, TextColor3 = WHITE, TextTruncate = NOTRUNC, ZIndex = 92})
-            local wmG = new("UIGradient", {Rotation = 90}, wm)
-
-            local BW, BGAP, BX0, BMIN = 4, 3, 167, 4
-            local BMAX = math.floor(PH * 0.42 + 0.5)
-            local sig, barG = {}, {}
-            for i = 1, 4 do
-                sig[i] = new("Frame", {Name = "Bar" .. i, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, BX0 + (i - 1) * (BW + BGAP), 0.5, 0), Size = UDim2.fromOffset(BW, BMIN + 4), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 92}, pbody)
-                corner(sig[i], "full")
-                barG[i] = new("UIGradient", {Rotation = 90}, sig[i])
-            end
-            local fpsL = text(pbody, {Name = "FPS", Text = "--", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 199, 0.5, 0), Size = UDim2.fromOffset(30, 18), W = 4, TextSize = 14, TextXAlignment = XL, TextYAlignment = YC, TextColor3 = WHITE, TextTruncate = NOTRUNC, ZIndex = 92})
-
-            local function pulse(fps) -- bar naik-turun acak, makin tinggi FPS makin tinggi bar
-                local q = math.clamp(fps / 60, 0.2, 1)
-                for _, b in ipairs(sig) do
-                    local h = BMIN + (BMAX - BMIN) * q * (math.random() ^ 0.7)
-                    if math.random() < 0.18 then h = BMIN end -- kadang mengecil jadi titik
-                    play(b, {Size = UDim2.fromOffset(BW, math.floor(h + 0.5))}, 0.22)
-                end
-            end
-            local function paintSxPill()
-                bodyG.Color = ColorSequence.new({
-                    ColorSequenceKeypoint.new(0, T.el:Lerp(T.accent, 0.05):Lerp(WHITE, 0.03)),
-                    ColorSequenceKeypoint.new(0.55, T.el:Lerp(T.accent, 0.04)),
-                    ColorSequenceKeypoint.new(1, T.bg:Lerp(T.accent2, 0.18))}) -- bawah: semburat warna aksen tema
-                badgeG.Color = ColorSequence.new(T.accent2:Lerp(T.bg, 0.2), T.accent2:Lerp(T.bg, 0.62))
-                badgeSt.Color = T.accent
-                wm.Text = SX.Name
-                wmG.Color = ColorSequence.new(WHITE, T.accentL:Lerp(WHITE, 0.35))
-                fpsL.TextColor3 = T.accentL:Lerp(WHITE, 0.6)
-                for _, g in ipairs(barG) do g.Color = ColorSequence.new(T.accentH, T.accent) end
-            end
-            paintSxPill()
-            themeFns[#themeFns + 1] = paintSxPill
-            launcher.MouseEnter:Connect(function() play(edge, {Thickness = 1.6}, 0.2) end)
-            launcher.MouseLeave:Connect(function() play(edge, {Thickness = 1}, 0.2) end)
-            local frames, acc, eqT, curFps = 0, 0, 0, 0
-            bind(RunService.Heartbeat, function(dt)
-                frames = frames + 1
-                acc = acc + dt
-                eqT = eqT + dt
-                if acc >= 0.5 then
-                    curFps = math.floor(frames / acc + 0.5)
-                    frames, acc = 0, 0
-                    fpsL.Text = tostring(curFps)
-                end
-                if eqT >= 0.25 then
-                    eqT = 0
-                    if launcher.Visible then pulse(curFps) end
-                end
-            end)
-        elseif pB ~= "" then
-            -- PILL SPHINX (gambar base64, 3 lapis): body gelap + telinga kucing (ikut tema) + tint aksen (logo kucing, orbit, garis gelombang) + tulisan SPHINX putih.
-            -- Gambar = seukuran pill. Bar "II" & angka FPS digambar LIVE di atasnya (posisi = fraksi ukuran pill, diukur dari gambar referensi).
-            local PS = math.clamp((tonumber(F.UIPillScale) or tonumber(C.PillScale) or 100) / 100, 0.5, 2) -- skala pill (Settings > Appearance > Pill size)
-            local PH = math.floor(PILL_H * PS + 0.5)
-            local PW = math.floor(PH * PILL_ASPECT + 0.5)
-            launcher = new("Frame", {Name = "Launcher", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(PW, PH),
-                BackgroundTransparency = 1, BorderSizePixel = 0, Active = true, ZIndex = 90}, root)
-            local function lay(name, img, z)
-                return new("ImageLabel", {Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(PILL_IMG_FX, PILL_IMG_FY),
-                    BackgroundTransparency = 1, BorderSizePixel = 0, Image = img, ScaleType = Enum.ScaleType.Stretch, ZIndex = z}, launcher)
-            end
-            local lBody, lTint = lay("PillBody", pB, 90), lay("PillTint", pT, 91)
-            lay("PillShine", pS, 92)
-            local shimG = shimmerGrad(new("ImageLabel", {Name = "PillShimmer", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(PILL_IMG_FX, PILL_IMG_FY),
-                BackgroundTransparency = 1, BorderSizePixel = 0, Image = pB, ImageColor3 = WHITE, ScaleType = Enum.ScaleType.Stretch, ZIndex = 94}, launcher))
-            bind(RunService.Heartbeat, function()
-                if NOANIM or not launcher.Visible then shimG.Offset = Vector2.new(-1, 0) return end
-                shimG.Offset = Vector2.new(((os.clock() % SHIMMER_TIME) / SHIMMER_TIME) * 2 - 1, 0)
-            end)
-
-            -- bar "II": 2 bar putih (turun jadi 1 bar kalau FPS rendah). {x, y, lebar, tinggi} dalam fraksi pill
-            local sig = {}
-            for i, g in ipairs({{0.6949, 0.4384, 0.0185, 0.1962}, {0.7259, 0.4384, 0.0185, 0.1962}}) do
-                sig[i] = new("Frame", {Name = "Sig" .. i, Position = UDim2.fromScale(g[1], g[2]), Size = UDim2.fromScale(g[3], g[4]),
-                    BackgroundColor3 = PILL_OFF, BorderSizePixel = 0, ZIndex = 93}, launcher)
-                corner(sig[i], "full")
-            end
-            local fpsL = text(launcher, {Name = "FPS", Text = "--", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.8428, 0.5397),
-                Size = UDim2.fromScale(0.2, 0.3), W = 2, TextSize = math.max(7, math.floor(PH * 0.225 + 0.5)), TextXAlignment = XC, TextYAlignment = YC, TextTruncate = NOTRUNC, ZIndex = 93})
-            setPillScale = function(v) -- ubah ukuran pill tanpa membuat ulang
-                PS = math.clamp(tonumber(v) or 1, 0.5, 2) -- v = rasio (1 = 100%), sama seperti pill buatan kode
-                PH = math.floor(PILL_H * PS + 0.5)
-                PW = math.floor(PH * PILL_ASPECT + 0.5)
-                launcher.Size = UDim2.fromOffset(PW, PH)
-                fpsL.TextSize = math.max(7, math.floor(PH * 0.225 + 0.5))
-            end
-
-            local curFps, hov = 0, false
-            local LITE = Color3.fromRGB(246, 246, 250)
-            local function tcol() return bannerTint(T.accent) end -- warna lapisan tint = aksen tema
-            local function bodyCol() return Color3.fromRGB(20, 20, 22):Lerp(T.accent, 0.02) end
-            local function paintSig()
-                local lit = (curFps >= 45) and 2 or 1
-                local col = (curFps >= 25) and LITE or ((curFps >= 15) and T.warn or T.bad)
-                for i, b in ipairs(sig) do b.BackgroundColor3 = (i <= lit) and col or PILL_OFF end
-                fpsL.TextColor3 = (curFps >= 15) and LITE or T.bad
-            end
-            local function paintPill()
-                lBody.ImageColor3 = hov and bodyCol():Lerp(WHITE, 0.07) or bodyCol()
-                lTint.ImageColor3 = tcol()
-                paintSig()
-            end
-            paintPill()
-            themeFns[#themeFns + 1] = paintPill
-            launcher.MouseEnter:Connect(function() hov = true play(lBody, {ImageColor3 = bodyCol():Lerp(WHITE, 0.07)}, 0.2) end)
-            launcher.MouseLeave:Connect(function() hov = false play(lBody, {ImageColor3 = bodyCol()}, 0.2) end)
-
-            local frames, acc = 0, 0
-            bind(RunService.Heartbeat, function(dt)
-                frames = frames + 1
-                acc = acc + dt
-                if acc < 0.5 then return end
-                curFps = math.floor(frames / acc + 0.5)
-                frames, acc = 0, 0
-                fpsL.Text = tostring(curFps)
-                paintSig()
-            end)
-        else
-            launcher = new("Frame", {Name = "Launcher", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(0, 35), AutomaticSize = Enum.AutomaticSize.X,
-            BackgroundColor3 = WHITE, BackgroundTransparency = 0.04, BorderSizePixel = 0, Active = true, ZIndex = 90}, root)
-        corner(launcher, "full")
-        -- latar gradien gelap dengan semburat warna tema
-        local bgG = new("UIGradient", {Rotation = 90}, launcher)
-        -- border gradien yang berputar pelan (cahaya jalan)
-        local edge = stroke(launcher, WHITE, 1.2, 0)
-        local edgeG = new("UIGradient", {Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.5, 0.9), NumberSequenceKeypoint.new(1, 0.05)})}, edge)
-        local function paintLauncher()
-            bgG.Color = ColorSequence.new(T.bg:Lerp(T.accent, 0.22), T.side:Lerp(T.accent, 0.06))
-            edgeG.Color = ColorSequence.new(T.accentL, T.accent2)
-        end
-        paintLauncher()
-        themeFns[#themeFns + 1] = paintLauncher
-        bind(RunService.Heartbeat, function()
-            if NOANIM or not launcher.Visible then return end
-            edgeG.Rotation = (os.clock() * 70) % 360
-        end)
-        launcher.MouseEnter:Connect(function() play(edge, {Thickness = 1.8}, 0.2) end)
-        launcher.MouseLeave:Connect(function() play(edge, {Thickness = 1.2}, 0.2) end)
-
-        new("UIPadding", {PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 22)}, launcher)
-        new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 7)}, launcher)
-        logoImg(launcher, {Name = "Mark", Size = UDim2.fromOffset(14, 14), LayoutOrder = 1, ScaleType = Enum.ScaleType.Fit, ZIndex = 91})
-        local pillName = text(launcher, {Name = "Name", Text = LOGONAME, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 14), W = 4, TextSize = 9, TextTruncate = NOTRUNC, LayoutOrder = 2, ZIndex = 91})
-        skin(pillName, "TextColor3", "accentL")
-        new("Frame", {Name = "Divider", Size = UDim2.fromOffset(1, 10), BackgroundColor3 = WHITE, BackgroundTransparency = 0.82, BorderSizePixel = 0, LayoutOrder = 3, ZIndex = 91}, launcher)
-
-        -- bar sinyal: jumlah bar menyala + warna mengikuti FPS (hijau / kuning / merah)
-        local bars = new("Frame", {Name = "Bars", Size = UDim2.fromOffset(14, 12), BackgroundTransparency = 1, LayoutOrder = 4, ZIndex = 91}, launcher)
-        local sig = {}
-        for i, h in ipairs({4, 6, 9, 12}) do
-            sig[i] = new("Frame", {AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, (i - 1) * 4, 1, 0), Size = UDim2.fromOffset(2, h), BackgroundColor3 = T.off, BorderSizePixel = 0, ZIndex = 92}, bars)
-            corner(sig[i], "full")
-        end
-        local fpsL = text(launcher, {Name = "FPS", Text = "--", Size = UDim2.fromOffset(24, 14), W = 4, TextSize = 9, TextTruncate = NOTRUNC, LayoutOrder = 5, ZIndex = 91})
-        do
-            local frames, acc = 0, 0
-            bind(RunService.Heartbeat, function(dt)
-                frames = frames + 1
-                acc = acc + dt
-                if acc < 0.5 then return end
-                local fps = math.floor(frames / acc + 0.5)
-                frames, acc = 0, 0
-                fpsL.Text = tostring(fps)
-                local lit, col = 1, T.bad
-                if fps >= 50 then lit, col = 4, T.ok elseif fps >= 35 then lit, col = 3, T.ok elseif fps >= 20 then lit, col = 2, T.warn end
-                fpsL.TextColor3 = col
-                for i, b in ipairs(sig) do b.BackgroundColor3 = (i <= lit) and col or T.off end
-            end)
-        end
-        end
+        launcher.MouseEnter:Connect(function() play(ledge, {Color = T.accent, Transparency = 0.3}, 0.15) end)
+        launcher.MouseLeave:Connect(function() play(ledge, {Color = T.outline, Transparency = 0.2}, 0.15) end)
+        themeFns[#themeFns + 1] = function() launcher.BackgroundColor3 = T.side ledge.Color = T.outline end
     end
     layoutLauncher = function()
-        if not launchPos then launchPos = Vector2.new(virt.X / 2, 8) end
-        local hw = math.max(40, math.floor(launcher.Size.X.Offset / 2)) -- setengah lebar pill (pill lama auto-size -> 40)
+        if not launchPos then launchPos = Vector2.new(34, math.floor(virt.Y * 0.34)) end -- default: tepi kiri layar (seperti video)
+        local hw = math.max(16, math.floor(launcher.Size.X.Offset / 2)) -- setengah lebar pill (pill lama auto-size -> 40)
         launchPos = Vector2.new(math.clamp(launchPos.X, hw, math.max(hw, virt.X - hw)), math.clamp(launchPos.Y, 2, math.max(2, virt.Y - 30)))
         launcher.Position = UDim2.fromOffset(launchPos.X, launchPos.Y)
     end
@@ -2147,10 +1970,82 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         end)
 
     ------------------------------------------------------------------
+    -- TOPBAR (gaya video): chip nama game | ping | executor + tombol minimize / maximize / close
+    ------------------------------------------------------------------
+    do
+        local dragTop = new("Frame", {Name = "TopDrag", Position = UDim2.fromOffset(SIDE_W - 1, 0), Size = UDim2.new(1, -(SIDE_W - 1), 0, LOGO_H), BackgroundTransparency = 1, Active = true}, win)
+        dragWin(dragTop)
+        local bar = new("Frame", {Name = "TopControls", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0, math.floor(LOGO_H / 2)), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, ZIndex = 5}, win)
+        new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6)}, bar)
+        local n = 0
+        local function chip(txt, icon)
+            n = n + 1
+            local c = new("Frame", {LayoutOrder = n, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), BackgroundColor3 = T.chip, BorderSizePixel = 0}, bar)
+            corner(c, "full")
+            new("UIPadding", {PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 10)}, c)
+            new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 5)}, c)
+            if icon then mkIcon(c, icon, 10, T.mid, {LayoutOrder = 1}) end
+            return text(c, {Text = txt, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 14), W = 3, TextSize = 9, TextColor3 = T.text, TextTruncate = NOTRUNC, LayoutOrder = 2})
+        end
+        chip(string.sub(curName, 1, 16))
+        local pingLb = chip("-- ms", "signal")
+        local exeName = "Executor"
+        pcall(function() if identifyexecutor then exeName = tostring((identifyexecutor())) end end)
+        chip(string.sub(exeName, 1, 14), "zap")
+        -- ping dibaca tiap 2 detik dan hanya saat window terbuka (bukan loop per-frame)
+        task.spawn(function()
+            local Stats = game:GetService("Stats")
+            while gui.Parent do
+                if isOpen then
+                    local ok, v = pcall(function() return Stats.Network.ServerStatsItem["Data Ping"]:GetValue() end)
+                    if ok and tonumber(v) then pingLb.Text = math.floor(v + 0.5) .. " ms" end
+                end
+                task.wait(2)
+            end
+        end)
+        local function wbtn(icon, act)
+            n = n + 1
+            local b = new("TextButton", {Name = icon, LayoutOrder = n, Size = UDim2.fromOffset(24, 24), BackgroundColor3 = T.hover, BackgroundTransparency = 1, Text = "", AutoButtonColor = false, BorderSizePixel = 0}, bar)
+            corner(b, 7)
+            local ic = mkIcon(b, icon, 12, T.mid, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5)})
+            b.MouseEnter:Connect(function() play(b, {BackgroundTransparency = 0.4}, 0.12) ic.tint(T.text, 0.12) end)
+            b.MouseLeave:Connect(function() play(b, {BackgroundTransparency = 1}, 0.12) ic.tint(T.mid, 0.12) end)
+            b.MouseButton1Click:Connect(act)
+            return b, ic
+        end
+        wbtn("minus", function() closeA() end) -- minimize = sembunyikan ke launcher
+        local maxed, prevSize = false, nil
+        wbtn("maximize", function() -- maximize = besar / kembali ke ukuran semula
+            if maxed then
+                winSize = prevSize or DEFAULT
+            else
+                prevSize = winSize
+                winSize = Vector2.new(math.clamp(virt.X - 40, MINS.X, MAXS.X), math.clamp(virt.Y - 40, MINS.Y, MAXS.Y))
+            end
+            maxed = not maxed
+            winPos = nil
+            layoutWin(0.25)
+            syncSizeUI()
+        end)
+        local armed = false
+        local _, cIc
+        _, cIc = wbtn("close", function() -- close = tekan dua kali (tahan salah pencet), menutup UI sepenuhnya
+            if armed then gui:Destroy() return end
+            armed = true
+            cIc.tint(T.bad, 0.15)
+            notify("SPHINX", "Press X again to close the UI completely", T.warn, 2.5)
+            task.delay(2.5, function()
+                armed = false
+                if cIc.inst and cIc.inst.Parent then cIc.tint(T.mid, 0.15) end
+            end)
+        end)
+    end
+
+    ------------------------------------------------------------------
     -- NAVIGASI: grup (header + item halaman) -> halaman -> sub-tab (chip) -> kolom kartu
     ------------------------------------------------------------------
-    local GH, IH, IGAP, HGAP = 24, 30, 3, 2 -- tinggi header grup, tinggi item, jarak antar item, jarak header -> item
-    local TOP0, TOP1 = 50, 82 -- awal konten tanpa / dengan baris chip
+    local GH, IH, IGAP, HGAP = 0, 30, 3, 0 -- tinggi header grup, tinggi item, jarak antar item, jarak header -> item
+    local TOP0, TOP1 = 44, 72 -- awal konten tanpa / dengan baris chip
     local groups, glist, pages = {}, {}, {}
     local cur, lastPage, searching = nil, nil, false
     local SETTINGS = "\0settings"
@@ -2177,7 +2072,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         groups[name] = g
         glist[#glist + 1] = g
         g.holder = new("Frame", {Name = name .. "Group", Size = UDim2.new(1, 0, 0, GH), BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true, LayoutOrder = #glist}, nav)
-        g.head = new("TextButton", {Name = "Header", Size = UDim2.new(1, 0, 0, GH), BackgroundColor3 = T.chip, BackgroundTransparency = 1, BorderSizePixel = 0, AutoButtonColor = false, Text = ""}, g.holder)
+        g.head = new("TextButton", {Name = "Header", Size = UDim2.new(1, 0, 0, GH), BackgroundColor3 = T.chip, BackgroundTransparency = 1, BorderSizePixel = 0, AutoButtonColor = false, Text = "", Visible = false}, g.holder)
         g.icon = mkIcon(g.head, icon or "dot", 12, T.nav, {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 9, 0.5, 0), Visible = false}) -- gaya baru: header grup hanya teks kapital + chevron
         g.title = text(g.head, {Text = string.upper(name), Position = UDim2.fromOffset(10, 2), Size = UDim2.new(1, -34, 1, -2), W = 3, TextSize = 9, TextColor3 = T.nav})
         local sortIc = mkIcon(g.head, "chevron", 11, T.nav, {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 1), Rotation = 180})
@@ -2235,20 +2130,16 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         else
             set(p.pill, {BackgroundTransparency = on and 0 or 1})
         end
-        set(p.pillSt, {Transparency = 1}) -- tanpa bingkai & titik: pil aktif = isi penuh warna aksen
+        set(p.pillSt, {Transparency = on and 0.72 or 1}) -- bingkai tipis aksen di item aktif
         if p.dot then set(p.dot, {BackgroundTransparency = 1}) end
         set(p.item, {BackgroundTransparency = 1})
-        set(p.label, {TextColor3 = on and WHITE or T.nav})
+        set(p.label, {TextColor3 = on and T.accentL or T.nav})
         p.label.FontFace = on and FONT[3] or FONT[2]
         p.icon.tint(on and T.iconOn or T.navIc, instant and 0 or 0.22)
         if p.badge then set(p.badge, {BackgroundTransparency = 1}) end
-        set(p.bar, {Size = UDim2.fromOffset(3, on and 16 or 0)}) -- garis putih di kiri tab aktif
+        set(p.bar, {Size = UDim2.fromOffset(3, 0)}) -- tanpa garis indikator (video)
         set(p.barGlow, {Size = UDim2.fromOffset(7, 0), BackgroundTransparency = 1})
         if p.iconGlow then set(p.iconGlow, {Transparency = 1}) end
-        if on and not instant and not NOANIM then -- kilau gradien saat tab dipilih
-            p.pillG.Offset = Vector2.new(-0.3, 0)
-            play(p.pillG, {Offset = Vector2.new(0, 0)}, 0.4)
-        end
     end
     local function paintSettingsBtn(on)
         play(setBtn, {BackgroundColor3 = on and T.navOn or T.profile}, 0.2)
@@ -2329,7 +2220,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             end)
         end
         p.frame = new("Frame", {Name = name, Position = UDim2.fromOffset(0, TOP0), Size = UDim2.new(1, 0, 1, -TOP0), BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true, Visible = false}, main)
-        p.chips = new("ScrollingFrame", {Name = name .. "Chips", Active = true, Position = UDim2.fromOffset(14, 55), Size = UDim2.new(1, -28, 0, 24), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0,
+        p.chips = new("ScrollingFrame", {Name = name .. "Chips", Active = true, Position = UDim2.fromOffset(14, 42), Size = UDim2.new(1, -28, 0, 24), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0,
             CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollingDirection = Enum.ScrollingDirection.X, Visible = false}, main)
         new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center}, p.chips)
         new("UIPadding", {PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 1)}, p.chips)
@@ -2345,7 +2236,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             p.curSub = i
             paintChip(s, true)
             s.scroll.Visible = true
-            if not instant and not NOANIM then
+            if false and not instant and not NOANIM then
                 s.scroll.Position = UDim2.fromOffset(10, 0)
                 play(s.scroll, {Position = UDim2.fromOffset(0, 0)}, 0.3)
             end
@@ -2387,7 +2278,8 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         p.frame.Visible = true
         p.chips.Visible = #p.subs > 0
         if #p.subs == 0 then p.dScroll.Visible = true end
-        if not NOANIM then
+        p.frame.Position = UDim2.fromOffset(0, p.top)
+        if false then -- animasi geser + tirai tiap ganti halaman dimatikan (menggerakkan ratusan elemen tiap frame = berat)
             p.frame.Position = UDim2.fromOffset(16, p.top)
             play(p.frame, {Position = UDim2.fromOffset(0, p.top)}, 0.4)
             pvTok = pvTok + 1
@@ -2414,7 +2306,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         return a.X / sc, a.Y / sc, z.X / sc, z.Y / sc
     end
     local function slideTo(old, nw)
-        if NOANIM or not old or not nw or old == nw or old.hidden or nw.hidden or not shell.Visible then return end
+        if true or NOANIM or not old or not nw or old == nw or old.hidden or nw.hidden or not shell.Visible then return end -- pil melar dimatikan (berat)
         if not (old.item.Visible and nw.item.Visible) then return end
         if not ((old.group.open or searching) and (nw.group.open or searching)) then return end
         if ghostLay.AbsoluteSize.X < 2 then return end
@@ -2467,7 +2359,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         for _, p in pairs(pages) do
             if not p.hidden then
                 p.item.BackgroundColor3 = T.navOn
-                p.label.TextColor3 = p.on and WHITE or T.nav
+                p.label.TextColor3 = p.on and T.accentL or T.nav
                 p.icon.tint(p.on and T.iconOn or T.navIc, 0)
             end
             for i, s in ipairs(p.subs) do
@@ -2589,9 +2481,9 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         -- baris berkotak gaya baru (latar field + garis 1px + isi berpadding); h = tinggi isi, pad = padding atas/bawah
         local function boxRow(h, pad)
             pad = pad or 8
-            local f = new("Frame", {Size = UDim2.new(1, 0, 0, h + pad * 2), BackgroundColor3 = T.field, BorderSizePixel = 0, LayoutOrder = nextOrder()}, K._cur or container)
-            corner(f, 8)
-            stroke(f, T.outline, 1, 0)
+            local f = new("Frame", {Size = UDim2.new(1, 0, 0, h + pad * 2), BackgroundColor3 = T.field, BackgroundTransparency = 0.12, BorderSizePixel = 0, LayoutOrder = nextOrder()}, K._cur or container) -- sedikit bening: maskot latar tembus tipis seperti di video
+            corner(f, 10)
+            stroke(f, T.outline, 1, 0.65)
             new("UIPadding", {PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, pad), PaddingBottom = UDim.new(0, pad)}, f)
             f:SetAttribute("Boxed", true)
             f:SetAttribute("PadY", pad)
@@ -2625,8 +2517,8 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         ----------------------------------------------------------------
         function K:Section(t)
             if type(t) == "table" then t = t.Title or t.Name or t.Text end
-            local f = row(18)
-            text(f, {Text = string.upper(tostring(t or "")), Size = UDim2.fromScale(1, 1), W = 3, TextSize = 10, TextColor3 = T.dim, TextTruncate = NOTRUNC})
+            local f = row(20)
+            skin(text(f, {Text = tostring(t or ""), Size = UDim2.fromScale(1, 1), W = 3, TextSize = 11, TextTruncate = NOTRUNC}), "TextColor3", "accentL") -- judul seksi lavender (video)
         end
 
         function K:Divider()
@@ -3249,14 +3141,14 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         ----------------------------------------------------------------
         function K:Accordion(o)
             o = o or {}
-            local HEAD = 38
+            local HEAD = 30
             local open, animating, tok = false, false, 0
             local nested = (cols == nil)
             local parent = K._cur or pickCol(o.Column) or container
-            local box = new("Frame", {Name = "Card", Size = UDim2.new(1, 0, 0, HEAD), BackgroundColor3 = nested and T.field or T.el, BackgroundTransparency = glass and 0.45 or 0,
+            local box = new("Frame", {Name = "Card", Size = UDim2.new(1, 0, 0, HEAD), BackgroundColor3 = nested and T.field or T.el, BackgroundTransparency = glass and 0.45 or (nested and 0 or 1),
                 BorderSizePixel = 0, ClipsDescendants = true, LayoutOrder = nextOrder()}, parent)
             corner(box, nested and 8 or 10)
-            stroke(box, T.outline, 1, 0)
+            if nested or glass then stroke(box, T.outline, 1, 0) end
             local hd2 = new("TextButton", {Name = "CardHeader", Size = UDim2.new(1, 0, 0, HEAD), BackgroundTransparency = 1, AutoButtonColor = false, Text = "", BorderSizePixel = 0, ZIndex = 2}, box)
             local tx = 14
             if o.Icon then
@@ -3264,13 +3156,14 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
                 themeFns[#themeFns + 1] = function() cic.tint(T.accentL, 0) end
                 tx = 32
             end
-            text(hd2, {Text = string.upper(tostring(o.Title or o.Name or "Card")), Position = UDim2.fromOffset(tx, 0), Size = UDim2.new(1, -(tx + 30), 1, 0), W = 3, TextSize = 11})
+            local accT = text(hd2, {Text = tostring(o.Title or o.Name or "Card"), Position = UDim2.fromOffset(nested and tx or (tx - 14), 0), Size = UDim2.new(1, -(tx + 30), 1, 0), W = 3, TextSize = 11})
+            if not nested then skin(accT, "TextColor3", "accentL") end
             local chev = mkIcon(hd2, "chevron", 13, T.dim, {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Rotation = 0, ZIndex = 3})
 
             local hdl = new("Frame", {Name = "HeaderLine", Position = UDim2.fromOffset(10, HEAD - 1), Size = UDim2.new(1, -20, 0, 1), BackgroundColor3 = T.outline, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2}, box)
             local wrap = new("Frame", {Position = UDim2.fromOffset(0, HEAD), Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true, Visible = false}, box)
             local cont = new("Frame", {Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, BorderSizePixel = 0}, wrap)
-            new("UIPadding", {PaddingTop = UDim.new(0, 0), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12)}, cont)
+            new("UIPadding", {PaddingTop = UDim.new(0, 0), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, nested and 12 or 0), PaddingRight = UDim.new(0, nested and 12 or 0)}, cont)
             local lay = new("UIListLayout", {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder}, cont)
 
             local sub = buildComponents(scroll, cont, ctx, nil)
@@ -4985,7 +4878,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             resetWindow()
             local defs = {
                 {"UITheme", "Sphinx"}, {"AnimSpeed", 100}, {"AnimStyle", "Smooth"}, {"UIPill", true}, {"UIPillScale", 100}, {"UIBlur", false}, {"UIBlurSize", 18}, {"UINoAnim", false},
-                {"StartMode", "Open menu"}, {"NotifToasts", true}, {"NotifPos", "Bottom right"}, {"NotifDurPct", 100}, {"NotifLoad", true},
+                {"StartMode", "Open menu"}, {"NotifToasts", true}, {"NotifPos", "Top right"}, {"NotifDurPct", 100}, {"NotifLoad", true},
                 {"FpsOverlay", false}, {"OvExpanded", true}, {"OvScale", 90}, {"OvRate", "Normal"}, {"OvLock", false},
                 {"FpsCap", "Default"}, {"Render3D", false},
             }
@@ -5848,7 +5741,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         local n1 = nf:Accordion({Title = "Toasts", Icon = "bell", Column = 1})
         n1:Toggle({Title = "Show toasts", Desc = "Pop-ups at the corner of the screen", Flag = "NotifToasts", Default = true})
         n1:Dropdown({Title = "Toast position", Desc = "Where the pop-ups appear", Flag = "NotifPos",
-            Options = {"Bottom right", "Bottom left", "Top right", "Top left"}, Default = "Bottom right",
+            Options = {"Bottom right", "Bottom left", "Top right", "Top left"}, Default = "Top right",
             Callback = function(v) Toast.setPos(v) end})
         n1:Slider({Title = "Toast duration", Desc = "How long each toast stays", Flag = "NotifDurPct", Min = 50, Max = 200, Step = 10, Suffix = "%", Default = 100})
         n1:Toggle({Title = "Notify on load", Desc = "Toast when the script finishes loading", Flag = "NotifLoad", Default = true})
@@ -6458,525 +6351,6 @@ Fbr7aUPZvgwLSWAkBDG9R8f807t/SNrdmmadzUk7U2ij37szB32S0nK3yzz7ELR7Tu9fZl415C8y
 BAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgE
 AoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQC
 gUCgUfx/3thYs3xuX7YAAAAASUVORK5CYII=
-]]
-PILL.B = [[
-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
-0R8MSZK0Yv4/oxCu8/6m674AAAAASUVORK5CYII=
-]]
-PILL.T = [[
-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
-6CHlAAAAAElFTkSuQmCC
-]]
-PILL.S = [[
-iVBORw0KGgoAAAANSUhEUgAAAoAAAADYCAYAAAB7j1KQAAAa4UlEQVR42u3de7TsZX3f8fd3Zp9z
-5CaJF4ICUTCVNI1imypRUGtDVluNQmxqbNIoFxW0UUIjKlYtGhVDGmlUjKZU1MSobdXYxkvKWlSN
-xixj0CjWlUowGKDeQG4HOGfPnm//+D0P8+xhZu+ZvWcDZ5/3a61Z+5zZM7/7nt9nnitIkiRJkiRJ
-kiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJ
-kiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJ
-kiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJ
-kiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJ
-kiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJ
-kiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJ
-kiRJkrTfCw+BtqvMjHWu84yI9EhJkgyA0r4d+nr1uo6IlRlDYq/8dzhvICzv7wO5VtCcZ5GLCKbN
-do0bRsRwC4L2pGMw87oysz/h+OUs57A5772Nvn+j19iqD9Mp62qusZzw+Ttc5JeQ5jjm2HEY+ukg
-yQCo7Rr8aG905bkHAgcDhwA7gCFwC3AbsDsibptwA73Xb5hlO9iKALOfXRdhKa8kGQC1DW/wQK8G
-pcz8UeApwAnAY4CjSvjbxaiU6k5gN3AT8LfAFcBngD+PiBunBcrxwBkRw8w8ATgLWCuo1dKpKI/2
-3wHcDFwLfAO4ErgqInZP2r9ZgnDZrocDL2N1qdgO4C8i4h2LCEbNuh4HPKc8vbPs0/2AD0XEH9XX
-TQtnmXl/4HXAoc1x7Jdz88aIWJ62vc02PAP4V8Ce8qtd5XxenJn9RQbpzHw18A+B5XJ8dwDfBl4W
-Ebc0+1W37ZnAacDe8tqV8r5bgHMi4vubOR/lGqmf5a8BjilfdPrNuXhtRHx12rmQJGlfC3/138dn
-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
-us4dP1KC4KHlJki5Mf6gBI7/B1zbvn/em3Fm7gQexOpx4vrALRFx8711s83MHWX/x9vn3RIRty54
-XQcDD2BUjV5Lxr4/yzEogfuBrK4Khm6KvBvXuwbKl4JDgR/m7u3cboiIOxa4r7U3+sNYPXvHELim
-maGm3a4HlNAXzRcFIuJb63QwmutvoVZXl2u/bdtah5m5PiKW/eSQJG2nMNirg0Bv4L39Zj5gaZYv
-HveZ5WzV8iRtb35gaLveoGOG6/uumToWfOONRSx3EaF40tOL3q7meG94XdPCy5zvj3tif6cd20kl
-eWtsF4so+bu3j4MkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIk
-SZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIk
-SZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIk
-SZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIk
-SZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIk
-SZIkSZIkSZIkSZIkSZIkSZL2Z/8fYjDt9AF3nSwAAAAASUVORK5CYII=
 ]]
 -- OV.BB / OV.BT = bar overlay 1228x247 (body putih+alpha / tint halo+bingkai) | OV.PB / OV.PT = panel overlay 889x305. Bingkai polos tanpa logo, jangan diedit.
 OV.BB = [[
