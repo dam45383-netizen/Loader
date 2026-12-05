@@ -2,6 +2,20 @@ local SPHINX = {Version = "1.0.1"}
 local Players, TweenService, UIS, RunService = game:GetService("Players"), game:GetService("TweenService"), game:GetService("UserInputService"), game:GetService("RunService")
 local Http, TextService, GuiService, Lighting = game:GetService("HttpService"), game:GetService("TextService"), game:GetService("GuiService"), game:GetService("Lighting")
 
+-- REFRESH: kalau script dijalankan ulang, sesi lama dibersihkan dulu (GUI, koneksi global, loop) supaya tidak numpuk / lag.
+-- Script lain bisa ikut didaftarkan: SPHINX.OnUnload(function() ... end)  -> dipanggil saat UI di-refresh (jalan ulang)
+do
+    local Env = (getgenv and getgenv()) or _G
+    if type(Env.__SPHINX_CLEANUP) == "function" then pcall(Env.__SPHINX_CLEANUP) end
+    local fns = {}
+    SPHINX.OnUnload = function(fn) if type(fn) == "function" then fns[#fns + 1] = fn end end
+    Env.__SPHINX_CLEANUP = function()
+        local list = fns
+        fns = {}
+        for i = #list, 1, -1 do pcall(list[i]) end
+    end
+end
+
 local VERSION, CFG = SPHINX.Version, "SPHINX_HUB"
 local CFGS = CFG .. "/configs"
 pcall(function()
@@ -1303,12 +1317,13 @@ function SPHINX:KeySystem(cfg)
     return result
 end
 
--- ANTI RAGDOLL (Settings > General > Utilities). Idle di tanah = dikunci diam (tidak bisa didorong / ragdoll),
--- tapi teleport & tween CFrame tetap lolos: gerakan yang tidak sesuai kecepatan fisika dianggap dari script, jadi kunci ikut pindah.
--- Tween yang pakai Anchored / PlatformStand: panggil SPHINX.AntiRagdoll.AllowMove(detik) atau getgenv().AntiRagdollAllowMove(detik) sebelum mulai.
+-- ANTI MENTAL + ANTI RAGDOLL (Settings > General > Utilities). AUTO ON, tidak ada toggle & tidak bisa dimatikan.
+-- Deteksi ragdoll: state Ragdoll/FallingDown/Physics, PlatformStand, Motor6D dimatikan/dihapus, constraint ragdoll (BallSocket/Hinge/Rod).
+-- Deteksi mental : lonjakan kecepatan (relatif ke WalkSpeed, jadi jalan biasa tidak ke-freeze) -> kecepatan di-cap, spin dibuang, balik ke posisi aman terakhir.
+-- Teleport & tween CFrame tetap lolos. Tween yang pakai Anchored / PlatformStand: panggil SPHINX.AntiRagdoll.AllowMove(detik) atau getgenv().AntiRagdollAllowMove(detik) sebelum mulai.
 SPHINX.AntiRagdoll = (function()
     local LocalPlayer = Players.LocalPlayer
-    local Enabled = false
+    local Enabled = true
     local Character = nil
     local Humanoid = nil
     local RootPart = nil
@@ -1318,14 +1333,22 @@ SPHINX.AntiRagdoll = (function()
     local PlatformConn = nil
     local DescendantConn = nil
     local HeartbeatConn = nil
-    local LockedPos = nil
+    local LastStableCF = nil
+    local LastSave = 0
+    local Busy = false
     local LastSetPos = nil
     local ExternalUntil = 0
     local LastVelMag = 0
+    local VelThreshold = 110
     local RagdollStates = {
         [Enum.HumanoidStateType.Ragdoll] = true,
         [Enum.HumanoidStateType.FallingDown] = true,
         [Enum.HumanoidStateType.Physics] = true
+    }
+    local RagdollJoints = {
+        BallSocketConstraint = true,
+        HingeConstraint = true,
+        RodConstraint = true
     }
     local function ClearMotors()
         for _, Conn in pairs(MotorConns) do
@@ -1386,9 +1409,43 @@ SPHINX.AntiRagdoll = (function()
             HeartbeatConn:Disconnect()
             HeartbeatConn = nil
         end
-        LockedPos = nil
+        LastStableCF = nil
         LastSetPos = nil
         ClearMotors()
+    end
+    local function Recover(Snap)
+        if Busy or not Enabled or not Character or not Humanoid or not RootPart then
+            return
+        end
+        local External = os.clock() < ExternalUntil
+        if External then
+            Snap = false
+        end
+        Busy = true
+        local Char = Character
+        task.wait(0.01)
+        pcall(function()
+            for _, Desc in ipairs(Char:GetDescendants()) do
+                if RagdollJoints[Desc.ClassName] then
+                    Desc:Destroy()
+                end
+            end
+            if not External then
+                Humanoid.PlatformStand = false
+            end
+            Humanoid.AutoRotate = true
+            RootPart.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+            RootPart.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+            if Snap and LastStableCF then
+                RootPart.CFrame = LastStableCF
+            end
+            Humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+        end)
+        task.wait(0.02)
+        pcall(function()
+            Humanoid:ChangeState(Enum.HumanoidStateType.Running)
+        end)
+        Busy = false
     end
     local function ForceStand(Dt)
         Dt = Dt or 1 / 60
@@ -1404,8 +1461,7 @@ SPHINX.AntiRagdoll = (function()
         end
         local State = Humanoid:GetState()
         if RagdollStates[State] then
-            Humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-            RootPart.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+            task.spawn(Recover, true)
         end
         local ToRecreate = {}
         for Motor, Data in pairs(Motors) do
@@ -1422,46 +1478,35 @@ SPHINX.AntiRagdoll = (function()
             RecreateMotor(Entry[1], Entry[2])
         end
         local CurrentPos = RootPart.Position
-        local MoveMag = Humanoid.MoveDirection.Magnitude
-        local IsIdle = MoveMag < 0.1
-        local IsGrounded = Humanoid.FloorMaterial ~= Enum.Material.Air and State ~= Enum.HumanoidStateType.Freefall and State ~= Enum.HumanoidStateType.Jumping
-        local VelMag = RootPart.AssemblyLinearVelocity.Magnitude
+        local Vel = RootPart.AssemblyLinearVelocity
+        local VelMag = Vel.Magnitude
         local PhysMax = math.max(VelMag, LastVelMag) * Dt * 1.5 + 0.02 + Dt * 2
         LastVelMag = VelMag
-        if LastSetPos then
-            local Moved = (CurrentPos - LastSetPos).Magnitude
-            local MovedXZ = Vector3.new(CurrentPos.X - LastSetPos.X, 0, CurrentPos.Z - LastSetPos.Z).Magnitude
-            if Moved > PhysMax or (IsIdle and IsGrounded and MovedXZ > 0.15 and VelMag < 8) then
-                ExternalUntil = Now + 0.25
-            end
+        if LastSetPos and (CurrentPos - LastSetPos).Magnitude > PhysMax then
+            ExternalUntil = Now + 0.25
         end
-        if Now < ExternalUntil then
-            LockedPos = CurrentPos
-            LastSetPos = CurrentPos
+        LastSetPos = CurrentPos
+        if Now < ExternalUntil or State == Enum.HumanoidStateType.Seated or State == Enum.HumanoidStateType.Dead then
+            LastStableCF = RootPart.CFrame
             return
         end
-        RootPart.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-        if IsIdle and IsGrounded then
-            if not LockedPos then
-                LockedPos = CurrentPos
+        -- MENTAL DETECT: batas relatif ke WalkSpeed, jadi jalan biasa (termasuk speed tinggi) tidak kena
+        local Horizontal = Vector3.new(Vel.X, 0, Vel.Z)
+        local WalkSpeed = Humanoid.WalkSpeed
+        local Walking = State == Enum.HumanoidStateType.Running or State == Enum.HumanoidStateType.RunningNoPhysics
+        local Limit = math.max(VelThreshold, WalkSpeed * 1.6 + 30)
+        if Walking then
+            Limit = Limit * 1.5
+        end
+        if Horizontal.Magnitude > Limit or (Vel.Y > Limit and State ~= Enum.HumanoidStateType.Jumping) then
+            if Horizontal.Magnitude > WalkSpeed then
+                Horizontal = Horizontal.Unit * WalkSpeed
             end
-            local _, Yaw = RootPart.CFrame:ToOrientation()
-            local TargetCFrame = CFrame.new(LockedPos) * CFrame.Angles(0, Yaw, 0)
-            if (RootPart.CFrame.Position - LockedPos).Magnitude > 0.02 or RootPart.CFrame.UpVector.Y < 0.99 then
-                RootPart.CFrame = TargetCFrame
-            end
-            RootPart.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-            LastSetPos = LockedPos
-        else
-            LockedPos = CurrentPos
-            if State ~= Enum.HumanoidStateType.Seated and State ~= Enum.HumanoidStateType.Swimming and State ~= Enum.HumanoidStateType.Climbing then
-                if RootPart.CFrame.UpVector.Y < 0.99 then
-                    local Pos = RootPart.Position
-                    local _, Yaw2 = RootPart.CFrame:ToOrientation()
-                    RootPart.CFrame = CFrame.new(Pos) * CFrame.Angles(0, Yaw2, 0)
-                end
-            end
-            LastSetPos = RootPart.Position
+            RootPart.AssemblyLinearVelocity = Vector3.new(Horizontal.X, math.clamp(Vel.Y, -35, 35), Horizontal.Z)
+            RootPart.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+        elseif Walking and Now - LastSave > 0.15 then
+            LastStableCF = RootPart.CFrame
+            LastSave = Now
         end
         if RootPart.Anchored then
             RootPart.Anchored = false
@@ -1478,6 +1523,7 @@ SPHINX.AntiRagdoll = (function()
             end
         end
         Humanoid.BreakJointsOnDeath = false
+        Humanoid.RequiresNeck = false
         Humanoid.AutoRotate = true
         Humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
         Humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
@@ -1485,11 +1531,13 @@ SPHINX.AntiRagdoll = (function()
         StateConn = Humanoid.StateChanged:Connect(function(_, NewState)
             if Enabled and RagdollStates[NewState] then
                 Humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+                task.spawn(Recover, true)
             end
         end)
         PlatformConn = Humanoid:GetPropertyChangedSignal("PlatformStand"):Connect(function()
             if Enabled and Humanoid.PlatformStand and os.clock() >= ExternalUntil then
                 Humanoid.PlatformStand = false
+                task.spawn(Recover, true)
             end
         end)
         DescendantConn = Char.DescendantAdded:Connect(function(Desc)
@@ -1501,29 +1549,27 @@ SPHINX.AntiRagdoll = (function()
                 end
             end
         end)
+        LastStableCF = RootPart.CFrame
         HeartbeatConn = RunService.Heartbeat:Connect(ForceStand)
     end
-    local function SetEnabled(Value)
-        Enabled = Value and true or false
-        if not Enabled then
-            if Humanoid then
-                Humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
-                Humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
-                Humanoid:SetStateEnabled(Enum.HumanoidStateType.Physics, true)
-            end
-            DisconnectHumanoid()
-            return
-        end
-        if LocalPlayer.Character then
+    local function SetEnabled(_)
+        Enabled = true -- auto ON, tidak bisa dimatikan
+        if LocalPlayer.Character and not HeartbeatConn then
             task.spawn(SetupCharacter, LocalPlayer.Character)
         end
     end
-    LocalPlayer.CharacterAdded:Connect(function(Char)
+    local CharAddedConn = LocalPlayer.CharacterAdded:Connect(function(Char)
         if Enabled then
             task.wait(0.1)
             SetupCharacter(Char)
         end
     end)
+    SPHINX.OnUnload(function() -- refresh: matikan instance lama (Heartbeat + CharacterAdded) supaya tidak numpuk
+        Enabled = false
+        pcall(function() CharAddedConn:Disconnect() end)
+        pcall(DisconnectHumanoid)
+    end)
+    SetEnabled(true)
     local function AllowMove(Duration)
         ExternalUntil = os.clock() + (Duration or 1)
     end
@@ -1581,6 +1627,7 @@ function SPHINX:CreateWindow(C)
     end)
     local gui = new("ScreenGui", {Name = "SPHINX_HUB", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 100})
     gui.Parent = host
+    SPHINX.OnUnload(function() pcall(function() gui:Destroy() end) end) -- refresh: UI lama dihapus saat script dijalankan ulang
 
     local conns = {}
     local function bind(sig, fn) local c = sig:Connect(fn) conns[#conns + 1] = c return c end
@@ -1820,6 +1867,7 @@ function SPHINX:CreateWindow(C)
     ------------------------------------------------------------------
     local Window = {Tabs = {}, Flags = Reg, Gui = gui, PlaceId = placeId, GameId = gameId}
     local shell = new("Frame", {Name = "Shell", BackgroundTransparency = 1, Visible = false}, root)
+    gui.Destroying:Connect(function() pcall(function() shell:Destroy() end) end) -- shell bisa sedang dilepas dari gui (minimize), jadi hancurkan manual
     local wsh = shadow(shell)
     local win = new("Frame", {Name = "Window", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = WHITE, BorderSizePixel = 0, ClipsDescendants = true, Active = true}, shell)
@@ -2105,6 +2153,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
     local function openA()
         if isOpen then return end
         isOpen = true
+        if shell.Parent ~= root then shell.Parent = root end -- window dipasang lagi (sebelumnya dilepas saat minimize)
         layoutWin()
         shell.Visible = true
         vTok = vTok + 1
@@ -2129,7 +2178,11 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         blurUpdate()
         vTok = vTok + 1
         local my = vTok
-        if NOANIM then shell.Visible = false winVeil.Visible = false return end
+        if NOANIM then
+            shell.Visible = false winVeil.Visible = false
+            if C.DetachOnMinimize ~= false then shell.Parent = nil end -- minimize: window dilepas dari layar (CreateWindow({DetachOnMinimize = false}) untuk mematikan)
+            return
+        end
         local pc, sz = pillCenter(), shell.Size
         winVeil.BackgroundColor3 = T.bg
         winVeil.Visible = true
@@ -2137,7 +2190,10 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         play(shell, {Position = UDim2.fromOffset(pc.X - sz.X.Offset / 2, pc.Y - sz.Y.Offset / 2)}, 0.38, QUINT, Enum.EasingDirection.In)
         play(winScale, {Scale = 0.12}, 0.38, QUINT, Enum.EasingDirection.In)
         play(wsh, {ImageTransparency = 1}, 0.3)
-        task.delay(aT(0.4), function() if not isOpen and vTok == my then shell.Visible = false winVeil.Visible = false end end)
+        task.delay(aT(0.4), function() if not isOpen and vTok == my then
+            shell.Visible = false winVeil.Visible = false
+            if C.DetachOnMinimize ~= false then shell.Parent = nil end -- minimize: window dilepas dari layar
+        end end)
     end
     local function toggleWin() pillBump() if isOpen then closeA() else openA() end end
 
@@ -5173,8 +5229,6 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
                     end)
                 end)
             end})
-        g4:Toggle({Title = "Anti-Ragdoll", Desc = "Stays still and cannot be pushed, teleport and tween still work", Flag = "AntiRagdoll", Default = false,
-            Callback = function(v) SPHINX.AntiRagdoll.Set(v) end})
         local rejoinConn, rejoinTok = nil, 0
         g4:Toggle({Title = "Auto rejoin", Desc = "Rejoin automatically after a disconnect or kick", Flag = "AutoRejoin", Default = false,
             Callback = function(v)
@@ -5810,6 +5864,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
                 end)
             end})
         local focusConns = {}
+        gui.Destroying:Connect(function() for _, c in ipairs(focusConns) do pcall(function() c:Disconnect() end) end focusConns = {} end)
         gx:Toggle({Title = "Unfocused FPS limit", Desc = "Drops to 15 FPS while Roblox is in the background", Flag = "UnfocusFps", Default = false,
             Callback = function(v)
                 for _, c in ipairs(focusConns) do c:Disconnect() end
