@@ -664,18 +664,23 @@ local function makeDrawer(host, rad)
     local function place(anchor, h)
         if not (anchor and anchor.Parent) then
             dr.AnchorPoint, dr.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-            return false
+            return h
         end
         local sc = math.max(dr.AbsoluteSize.X / DW, 0.01)
         local oa, os = ov.AbsolutePosition, ov.AbsoluteSize
         local a, az = anchor.AbsolutePosition, anchor.AbsoluteSize
-        local below = (oa.Y + os.Y) - (a.Y + az.Y)
-        local up = (below < (h + 8) * sc) and ((a.Y - oa.Y) > below)
         local xr = math.max(a.X + az.X - oa.X, (DW + 4) * sc)
-        local y = up and (a.Y - oa.Y - 4 * sc) or (a.Y + az.Y - oa.Y + 4 * sc)
-        dr.AnchorPoint = Vector2.new(1, up and 1 or 0)
+        local y = a.Y + az.Y - oa.Y + 4 * sc -- selalu buka ke bawah, tepat di bawah field
+        local room = (os.Y - y) / sc - 4 -- sisa ruang ke bawah (satuan lokal)
+        if room < 80 then -- field mepet bawah window: geser naik secukupnya supaya tetap muat
+            h = math.min(h, 80)
+            y = os.Y - (h + 4) * sc
+        else
+            h = math.min(h, room) -- daftar panjang: tinggi dibatasi sisa ruang, sisanya di-scroll
+        end
+        dr.AnchorPoint = Vector2.new(1, 0)
         dr.Position = UDim2.new(xr / math.max(os.X, 1), 0, y / math.max(os.Y, 1), 0)
-        return up
+        return h
     end
     function D.close()
         if not ov.Visible then return end
@@ -733,7 +738,7 @@ local function makeDrawer(host, rad)
         repaint()
         dr.Size = UDim2.fromOffset(DW, 0)
         ov.Visible = true
-        place(sp.anchor, h)
+        h = place(sp.anchor, h)
         play(dr, {Size = UDim2.fromOffset(DW, h)}, 0.2)
     end
     box:GetPropertyChangedSignal("Text"):Connect(function()
