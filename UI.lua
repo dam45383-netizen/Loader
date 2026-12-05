@@ -134,16 +134,7 @@ function SPHINX.AddTheme(name, a, b)
     THEMES[name] = {hx(a), hx(b)}
 end
 for _, s in ipairs({
-    "Sphinx FFFFFF D6DBEB", "Amethyst 813DC3 5E2F9E", "Violet 9160FF 5E6AFF", "Ocean 28A0FF 3870FF", "Crimson FF4664 DC2650", "Emerald 2DD496 10AA78",
-    "Sunset FF963C F0465A", "Rose FF6996 E63C78", "Sakura FF96BE DC6ED2", "Mint 50E6BE 28BEAA", "Aqua 1ED2E6 2896EB",
-    "Ice 82C8FF 648CFF", "Midnight 5A6EFF 3C46C8", "Gold FABE28 EB8C1E", "Lava FF5F32 E12D2D", "Toxic A0F028 5AC83C",
-    "Cyber FF28C8 8C3CFF", "Orchid D26EFF A050E6", "Forest 50BE64 288C5A", "Coffee D29664 AA6E46", "Peach FFA078 F56E64",
-    "Steel 7896BE 506EA0", "Mono BEC2D6 787EA0", "Ruby E0314B B3203F", "Coral FF6F61 F2496B", "Amber FFB000 E08700",
-    "Lime B6F03C 7CCB2B", "Jade 2FBF8F 1F8F6B", "Teal 14B8A6 0E8F83", "Cobalt 3D6BFF 2447D6", "Indigo 6366F1 4338CA",
-    "Grape 9B4DE0 6A2FB8", "Lavender B49CFF 8E78E6", "Bubblegum FF7EC8 E255A8", "HotPink FF2E93 D6106F",
-    "Synthwave FF2E97 7B2FF7", "Vaporwave FF71CE B967FF", "Tokyo F72585 7209B7", "Dracula BD93F9 6272A4",
-    "Nord 88C0D0 5E81AC", "Mocha CBA6F7 89B4FA", "Matrix 00FF66 00B347", "Aurora 4DE8B0 5C7CFA",
-    "Nebula 7B5CFF 4A2FBF", "Cyan 00D8FF 0094E0", "Ember FF7A18 E0401C",
+    "Sphinx FFFFFF D6DBEB",
 }) do SPHINX.AddTheme(s:match("(%S+)%s+(%x+)%s+(%x+)")) end
 
 -- elemen berwarna aksen didaftarkan di sini; ganti tema = tulis ulang semuanya
@@ -174,17 +165,6 @@ local function applyTheme(name, instant)
         paint()
         return true
     end
-    task.spawn(function() -- warna berpindah mulus (ease-out) dari tema lama ke tema baru, bukan langsung berkedip
-        local t0 = os.clock()
-        while themeTok == my do
-            local k = math.min((os.clock() - t0) / 0.4, 1)
-            local e = 1 - (1 - k) ^ 3
-            T.accent, T.accent2 = a0:Lerp(p[1], e), b0:Lerp(p[2], e)
-            paint()
-            if k >= 1 then break end
-            RunService.Heartbeat:Wait()
-        end
-    end)
     return true
 end
 
@@ -1323,6 +1303,241 @@ function SPHINX:KeySystem(cfg)
     return result
 end
 
+-- ANTI RAGDOLL (Settings > General > Utilities). Idle di tanah = dikunci diam (tidak bisa didorong / ragdoll),
+-- tapi teleport & tween CFrame tetap lolos: gerakan yang tidak sesuai kecepatan fisika dianggap dari script, jadi kunci ikut pindah.
+-- Tween yang pakai Anchored / PlatformStand: panggil SPHINX.AntiRagdoll.AllowMove(detik) atau getgenv().AntiRagdollAllowMove(detik) sebelum mulai.
+SPHINX.AntiRagdoll = (function()
+    local LocalPlayer = Players.LocalPlayer
+    local Enabled = false
+    local Character = nil
+    local Humanoid = nil
+    local RootPart = nil
+    local Motors = {}
+    local MotorConns = {}
+    local StateConn = nil
+    local PlatformConn = nil
+    local DescendantConn = nil
+    local HeartbeatConn = nil
+    local LockedPos = nil
+    local LastSetPos = nil
+    local ExternalUntil = 0
+    local LastVelMag = 0
+    local RagdollStates = {
+        [Enum.HumanoidStateType.Ragdoll] = true,
+        [Enum.HumanoidStateType.FallingDown] = true,
+        [Enum.HumanoidStateType.Physics] = true
+    }
+    local function ClearMotors()
+        for _, Conn in pairs(MotorConns) do
+            Conn:Disconnect()
+        end
+        table.clear(MotorConns)
+        table.clear(Motors)
+    end
+    local function CacheMotor(Motor)
+        if Motors[Motor] then
+            return
+        end
+        Motors[Motor] = {
+            C0 = Motor.C0,
+            C1 = Motor.C1,
+            Part0 = Motor.Part0,
+            Part1 = Motor.Part1,
+            Name = Motor.Name
+        }
+        MotorConns[Motor] = Motor:GetPropertyChangedSignal("Enabled"):Connect(function()
+            if Enabled and not Motor.Enabled then
+                Motor.Enabled = true
+            end
+        end)
+    end
+    local function RecreateMotor(OldMotor, Data)
+        if not Data.Part0 or not Data.Part1 then
+            return
+        end
+        local NewMotor = Instance.new("Motor6D")
+        NewMotor.Name = Data.Name
+        NewMotor.Part0 = Data.Part0
+        NewMotor.Part1 = Data.Part1
+        NewMotor.C0 = Data.C0
+        NewMotor.C1 = Data.C1
+        NewMotor.Parent = Data.Part0
+        Motors[OldMotor] = nil
+        if MotorConns[OldMotor] then
+            MotorConns[OldMotor]:Disconnect()
+            MotorConns[OldMotor] = nil
+        end
+        CacheMotor(NewMotor)
+    end
+    local function DisconnectHumanoid()
+        if StateConn then
+            StateConn:Disconnect()
+            StateConn = nil
+        end
+        if PlatformConn then
+            PlatformConn:Disconnect()
+            PlatformConn = nil
+        end
+        if DescendantConn then
+            DescendantConn:Disconnect()
+            DescendantConn = nil
+        end
+        if HeartbeatConn then
+            HeartbeatConn:Disconnect()
+            HeartbeatConn = nil
+        end
+        LockedPos = nil
+        LastSetPos = nil
+        ClearMotors()
+    end
+    local function ForceStand(Dt)
+        Dt = Dt or 1 / 60
+        if not Enabled then
+            return
+        end
+        if not Humanoid or not RootPart then
+            return
+        end
+        local Now = os.clock()
+        if Humanoid.PlatformStand and Now >= ExternalUntil then
+            Humanoid.PlatformStand = false
+        end
+        local State = Humanoid:GetState()
+        if RagdollStates[State] then
+            Humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+            RootPart.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+        end
+        local ToRecreate = {}
+        for Motor, Data in pairs(Motors) do
+            if not Motor.Parent then
+                table.insert(ToRecreate, {Motor, Data})
+            elseif not Motor.Enabled then
+                Motor.Enabled = true
+            elseif Motor.C0 ~= Data.C0 or Motor.C1 ~= Data.C1 then
+                Motor.C0 = Data.C0
+                Motor.C1 = Data.C1
+            end
+        end
+        for _, Entry in ipairs(ToRecreate) do
+            RecreateMotor(Entry[1], Entry[2])
+        end
+        local CurrentPos = RootPart.Position
+        local MoveMag = Humanoid.MoveDirection.Magnitude
+        local IsIdle = MoveMag < 0.1
+        local IsGrounded = Humanoid.FloorMaterial ~= Enum.Material.Air and State ~= Enum.HumanoidStateType.Freefall and State ~= Enum.HumanoidStateType.Jumping
+        local VelMag = RootPart.AssemblyLinearVelocity.Magnitude
+        local PhysMax = math.max(VelMag, LastVelMag) * Dt * 1.5 + 0.02 + Dt * 2
+        LastVelMag = VelMag
+        if LastSetPos then
+            local Moved = (CurrentPos - LastSetPos).Magnitude
+            local MovedXZ = Vector3.new(CurrentPos.X - LastSetPos.X, 0, CurrentPos.Z - LastSetPos.Z).Magnitude
+            if Moved > PhysMax or (IsIdle and IsGrounded and MovedXZ > 0.15 and VelMag < 8) then
+                ExternalUntil = Now + 0.25
+            end
+        end
+        if Now < ExternalUntil then
+            LockedPos = CurrentPos
+            LastSetPos = CurrentPos
+            return
+        end
+        RootPart.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+        if IsIdle and IsGrounded then
+            if not LockedPos then
+                LockedPos = CurrentPos
+            end
+            local _, Yaw = RootPart.CFrame:ToOrientation()
+            local TargetCFrame = CFrame.new(LockedPos) * CFrame.Angles(0, Yaw, 0)
+            if (RootPart.CFrame.Position - LockedPos).Magnitude > 0.02 or RootPart.CFrame.UpVector.Y < 0.99 then
+                RootPart.CFrame = TargetCFrame
+            end
+            RootPart.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+            LastSetPos = LockedPos
+        else
+            LockedPos = CurrentPos
+            if State ~= Enum.HumanoidStateType.Seated and State ~= Enum.HumanoidStateType.Swimming and State ~= Enum.HumanoidStateType.Climbing then
+                if RootPart.CFrame.UpVector.Y < 0.99 then
+                    local Pos = RootPart.Position
+                    local _, Yaw2 = RootPart.CFrame:ToOrientation()
+                    RootPart.CFrame = CFrame.new(Pos) * CFrame.Angles(0, Yaw2, 0)
+                end
+            end
+            LastSetPos = RootPart.Position
+        end
+        if RootPart.Anchored then
+            RootPart.Anchored = false
+        end
+    end
+    local function SetupCharacter(Char)
+        DisconnectHumanoid()
+        Character = Char
+        Humanoid = Char:WaitForChild("Humanoid")
+        RootPart = Char:WaitForChild("HumanoidRootPart")
+        for _, Desc in ipairs(Char:GetDescendants()) do
+            if Desc:IsA("Motor6D") then
+                CacheMotor(Desc)
+            end
+        end
+        Humanoid.BreakJointsOnDeath = false
+        Humanoid.AutoRotate = true
+        Humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+        Humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+        Humanoid:SetStateEnabled(Enum.HumanoidStateType.Physics, false)
+        StateConn = Humanoid.StateChanged:Connect(function(_, NewState)
+            if Enabled and RagdollStates[NewState] then
+                Humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+            end
+        end)
+        PlatformConn = Humanoid:GetPropertyChangedSignal("PlatformStand"):Connect(function()
+            if Enabled and Humanoid.PlatformStand and os.clock() >= ExternalUntil then
+                Humanoid.PlatformStand = false
+            end
+        end)
+        DescendantConn = Char.DescendantAdded:Connect(function(Desc)
+            if Desc:IsA("Motor6D") then
+                CacheMotor(Desc)
+            elseif Desc:IsA("BallSocketConstraint") or Desc:IsA("HingeConstraint") or Desc:IsA("RodConstraint") then
+                if Enabled then
+                    Desc:Destroy()
+                end
+            end
+        end)
+        HeartbeatConn = RunService.Heartbeat:Connect(ForceStand)
+    end
+    local function SetEnabled(Value)
+        Enabled = Value and true or false
+        if not Enabled then
+            if Humanoid then
+                Humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
+                Humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
+                Humanoid:SetStateEnabled(Enum.HumanoidStateType.Physics, true)
+            end
+            DisconnectHumanoid()
+            return
+        end
+        if LocalPlayer.Character then
+            task.spawn(SetupCharacter, LocalPlayer.Character)
+        end
+    end
+    LocalPlayer.CharacterAdded:Connect(function(Char)
+        if Enabled then
+            task.wait(0.1)
+            SetupCharacter(Char)
+        end
+    end)
+    local function AllowMove(Duration)
+        ExternalUntil = os.clock() + (Duration or 1)
+    end
+    pcall(function()
+        local Env = (getgenv and getgenv()) or _G
+        Env.AntiRagdollAllowMove = AllowMove
+    end)
+    return {
+        Set = SetEnabled,
+        IsEnabled = function() return Enabled end,
+        AllowMove = AllowMove
+    }
+end)()
+
 function SPHINX:CreateWindow(C)
     C = C or {}
     SPHINX._tk = 1.25 -- ukuran teks sesuai video: judul baris ~14, deskripsi ~11, tab ~14
@@ -1428,8 +1643,8 @@ function SPHINX:CreateWindow(C)
     end
 
     NOANIM = (C.NoAnim == true) or (F.UINoAnim == true)
-    ANIM_SPEED = math.clamp((tonumber(F.AnimSpeed) or 100) / 100, 0.5, 2)
-    DEFAULT_STYLE = ANIM_STYLES[F.AnimStyle] or QUINT
+    ANIM_SPEED = 1
+    DEFAULT_STYLE = QUINT
     if F.SphinxSkin ~= true then F.SphinxSkin, F.UITheme = true, "Sphinx" persist() end -- sekali saja: pindah ke tema Sphinx
     local curTheme = (type(F.UITheme) == "string" and THEMES[F.UITheme]) and F.UITheme or ORDER[1]
     applyTheme(curTheme, true)
@@ -1491,7 +1706,7 @@ function SPHINX:CreateWindow(C)
     -- BLUR (BlurEffect di Lighting, hanya aktif saat window terbuka)
     ------------------------------------------------------------------
     local isOpen = false
-    local blurOn = F.UIBlur == true
+    local blurOn = false
     local blurSize = math.clamp(tonumber(F.UIBlurSize) or 18, 0, 56)
     local function ensureBlur()
         if blurFx and blurFx.Parent then return blurFx end
@@ -3309,7 +3524,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         end
 
         buildDashboard = function(p)
-            local root, N = p.dL, 40
+            local root, N, SAMPLE_S = p.dL, 40, 2 -- SAMPLE_S = detik per sampel statistik (makin besar = update makin jarang)
             local ord = -100 -- negatif: isi Dashboard selalu di atas komponen lain yang ditambahkan user
             local function nextO() ord = ord + 1 return ord end
             local function rowF(h) return new("Frame", {Size = UDim2.new(1, 0, 0, h), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = nextO()}, root) end
@@ -3486,7 +3701,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             local plot = new("Frame", {Position = UDim2.new(0.4, 0, 0, 14), Size = UDim2.new(0.6, -12, 0, 100), BackgroundColor3 = T.bg:Lerp(T.field, 0.5), BackgroundTransparency = 0, BorderSizePixel = 0, ClipsDescendants = true}, pf)
             corner(plot, 8) -- area grafik gelap (inset) seperti di video
             local ax = new("Frame", {Position = UDim2.new(0.4, 0, 0, 118), Size = UDim2.new(0.6, -12, 0, 11), BackgroundTransparency = 1, BorderSizePixel = 0}, pf)
-            for i, s in ipairs({"20s", "15s", "10s", "5s", "Now"}) do
+            for i, s in ipairs({math.floor(N * SAMPLE_S) .. "s", math.floor(N * SAMPLE_S * 0.75) .. "s", math.floor(N * SAMPLE_S * 0.5) .. "s", math.floor(N * SAMPLE_S * 0.25) .. "s", "Now"}) do
                 local l = text(ax, {Text = s, AnchorPoint = Vector2.new((i == 1) and 0 or ((i == 5) and 1 or 0.5), 0), Position = UDim2.fromScale((i - 1) / 4, 0), Size = UDim2.fromOffset(30, 11),
                     TextXAlignment = (i == 1) and XL or ((i == 5) and XR or XC), W = (i == 5) and 3 or 1, TextSize = 8, TextColor3 = T.faint, TextTruncate = NOTRUNC})
                 if i == 5 then skin(l, "TextColor3", "accentL") end
@@ -3565,7 +3780,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             bind(RunService.Heartbeat, function(dt)
                 if not isOpen then acc, frames = 0, 0 return end -- window tertutup: jangan sampling
                 acc, frames = acc + dt, frames + 1
-                if acc < 0.5 then return end
+                if acc < SAMPLE_S then return end
                 local fps, ping = math.floor(frames / acc + 0.5), math.floor(getPing() + 0.5)
                 acc, frames = 0, 0
                 if not primed then
@@ -4872,8 +5087,8 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         local function resetWindow()
             winSize, winPos = DEFAULT, nil
             userScale = autoScale()
-            sizeUI.w:Set(DEFAULT.X)
-            sizeUI.h:Set(DEFAULT.Y)
+            if sizeUI.w then sizeUI.w:Set(DEFAULT.X) end
+            if sizeUI.h then sizeUI.h:Set(DEFAULT.Y) end
             if scaleS then scaleS:Set(math.floor(userScale * 100 + 0.5)) end
             F.UIW, F.UIH = nil, nil
             applyScale()
@@ -4918,8 +5133,6 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             OnChange = function(k) if k then toggleKey = k end end})
         g1:Dropdown({Title = "Startup behavior", Desc = "What the menu does when the script loads", Flag = "StartMode",
             Options = {"Open menu", "Stay minimized"}, Default = "Open menu"})
-        g1:Info({Title = "Place ID", Value = tostring(placeId), Copy = true})
-        g1:Info({Title = "Active config", Value = curName .. ".lua"})
 
         local g2 = gen:Accordion({Title = "Configs", Icon = "save", Column = 2})
         local cname = g2:Textbox({Title = "Config name", Desc = "Saved in " .. CFGS, Flag = "UICfgName", Default = curName})
@@ -4939,22 +5152,6 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         })
 
         local g3 = gen:Accordion({Title = "Maintenance", Icon = "folder", Column = 1})
-        g3:Button({Title = "Clear image cache", Desc = "Remove downloaded logo and banner files", Callback = function()
-            if not (listfiles and delfile) then
-                notify("Cache", "This executor cannot delete files", T.warn, 2.5)
-                return
-            end
-            local n = 0
-            pcall(function()
-                for _, p in ipairs(listfiles(CFG)) do
-                    local name = tostring(p):match("([^/\\]+)$") or tostring(p)
-                    if name:match("^sphinx_banner_") or name:match("^logo_") then
-                        if pcall(delfile, p) then n = n + 1 end
-                    end
-                end
-            end)
-            notify("Cache cleared", n .. " file(s) removed, rebuilt on next run", T.ok, 2.5)
-        end})
         local rstRef = {}
         rstRef.b = g3:Button({Title = "Reset UI settings", Desc = "Restore every setting in this window", Callback = twoTap(rstRef, "Restore every setting in this window", function()
             resetAll()
@@ -4976,6 +5173,8 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
                     end)
                 end)
             end})
+        g4:Toggle({Title = "Anti-Ragdoll", Desc = "Stays still and cannot be pushed, teleport and tween still work", Flag = "AntiRagdoll", Default = false,
+            Callback = function(v) SPHINX.AntiRagdoll.Set(v) end})
         local rejoinConn, rejoinTok = nil, 0
         g4:Toggle({Title = "Auto rejoin", Desc = "Rejoin automatically after a disconnect or kick", Flag = "AutoRejoin", Default = false,
             Callback = function(v)
@@ -5028,37 +5227,13 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         end})
         g4:Toggle({Title = "Streamer mode", Desc = "Hide your name, ID and avatar in this UI", Flag = "StreamerMode", Default = false,
             Callback = function() Stream.apply() end})
-        g4:Button({Title = "Copy config", Desc = "Copy this game's config (JSON) to the clipboard", Callback = function()
-            copy(Http:JSONEncode(Data))
-            notify("Config", "Copied to clipboard", T.accent, 2)
-        end})
 
         local ap = S:SubTab({Title = "Appearance", Icon = "palette"})
-        local a1 = ap:Accordion({Title = "Theme", Icon = "palette", Column = 1})
-        a1:Dropdown({Title = "Accent color", Desc = "Pick an accent color preset", Flag = "UITheme", Options = ORDER, Default = curTheme,
-            Swatch = function(n) return THEMES[n] and THEMES[n][1] or nil end,
-            Callback = function(v)
-                if type(v) == "string" and THEMES[v] then
-                    curTheme = v
-                    applyTheme(v)
-                end
-            end})
+        local a1 = ap:Accordion({Title = "Display", Icon = "palette", Column = 1})
         a1:Toggle({Title = "Top pill", Desc = "Show the name + FPS pill at the top", Flag = "UIPill", Default = true,
             Callback = function(v) launcher.Visible = v and true or false end})
-        a1:Slider({Title = "Pill size", Desc = "Size of the top pill (name + FPS)", Flag = "UIPillScale", Min = 60, Max = 160, Step = 5, Suffix = "%", Default = 100,
-            Callback = function(v) setPillScale((tonumber(v) or 100) / 100) end})
 
-        local a2 = ap:Accordion({Title = "Window size", Icon = "sliders", Column = 2})
-        sizeUI.w = a2:Slider({Title = "Width", Flag = "UIW", Min = MINS.X, Max = MAXS.X, Step = 5, Suffix = " px", Default = math.floor(winSize.X + 0.5),
-            Callback = function(v)
-                winSize = Vector2.new(v, winSize.Y)
-                layoutWin()
-            end})
-        sizeUI.h = a2:Slider({Title = "Height", Flag = "UIH", Min = MINS.Y, Max = MAXS.Y, Step = 5, Suffix = " px", Default = math.floor(winSize.Y + 0.5),
-            Callback = function(v)
-                winSize = Vector2.new(winSize.X, v)
-                layoutWin()
-            end})
+        local a2 = ap:Accordion({Title = "Window", Icon = "sliders", Column = 2})
         scaleS = a2:Slider({Title = "UI scale", Flag = "UIScale", Min = 60, Max = 150, Step = 5, Suffix = "%", Default = math.floor(userScale * 100 + 0.5),
             OnRelease = function(v) userScale = v / 100 applyScale() end})
         a2:Button({Title = "Reset window", Desc = "Back to the default size and scale", Callback = function()
@@ -5066,25 +5241,10 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             notify("Window reset", "Size and scale restored", T.accent, 2)
         end})
 
-        local a3 = ap:Accordion({Title = "Blur", Icon = "eye", Column = 1})
-        a3:Toggle({Title = "Background blur", Desc = "Only active while the menu is open", Flag = "UIBlur", Default = false,
-            Callback = function(v)
-                blurOn = v and true or false
-                blurUpdate()
-            end})
-        a3:Slider({Title = "Blur intensity", Flag = "UIBlurSize", Min = 2, Max = 56, Step = 1, Default = blurSize,
-            Callback = function(v)
-                blurSize = v
-                if blurOn and isOpen and blurFx and blurFx.Parent then blurFx.Size = v end
-            end})
 
         local a4 = ap:Accordion({Title = "Motion", Icon = "activity", Column = 2})
         a4:Toggle({Title = "Reduce animation", Desc = "Instant changes, lightest on weak devices", Flag = "UINoAnim", Default = NOANIM,
             Callback = function(v) NOANIM = v and true or false end})
-        a4:Slider({Title = "Animation speed", Desc = "Faster or slower transitions", Flag = "AnimSpeed", Min = 50, Max = 200, Step = 10, Suffix = "%", Default = 100,
-            Callback = function(v) ANIM_SPEED = math.clamp((tonumber(v) or 100) / 100, 0.5, 2) end})
-        a4:Dropdown({Title = "Animation style", Desc = "Easing used by every transition", Flag = "AnimStyle", Options = {"Smooth", "Snappy", "Soft"}, Default = "Smooth",
-            Callback = function(v) DEFAULT_STYLE = ANIM_STYLES[v] or QUINT end})
 
         ---------------- PERFORMANCE ----------------
         local pf = S:SubTab({Title = "Performance", Icon = "zap"})
@@ -5093,29 +5253,8 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             Callback = function(v) Overlay.Show(v) end})
         p1:Toggle({Title = "Expanded details", Desc = "1% low, packet loss and GPU usage", Flag = "OvExpanded", Default = true,
             Callback = function(v) Overlay.Expand(v, booting) end})
-        p1:Slider({Title = "Overlay size", Desc = "Scale of the stats pill", Flag = "OvScale", Min = 60, Max = 140, Step = 5, Suffix = "%", Default = 90,
-            Callback = function(v) Overlay.SetScale(v) end})
-        p1:Dropdown({Title = "Update rate", Desc = "How often the numbers refresh", Flag = "OvRate", Options = {"Fast", "Normal", "Slow"}, Default = "Normal",
-            Callback = function(v) Overlay.SetRate(v) end})
-        p1:Toggle({Title = "Lock position", Desc = "Stop the pill from being dragged", Flag = "OvLock", Default = false,
-            Callback = function(v) Overlay.Lock(v) end})
-        p1:Keybind({Title = "Overlay key", Desc = "Show or hide the pill", Flag = "OvKey", Callback = function() Overlay.Toggle() end})
-        p1:Button({Title = "Reset position", Desc = "Move the pill back to the top-left", Callback = function()
-            Overlay.ResetPos()
-            notify("FPS Overlay", "Position reset", T.accent, 1.8)
-        end})
 
         local p2 = pf:Accordion({Title = "Optimization", Icon = "zap", Column = 2})
-        p2:Dropdown({Title = "Optimization mode", Desc = "Performance = no animation, no blur, slow overlay", Flag = "OptMode",
-            Options = {"Performance", "Balanced", "Quality"}, Default = "Balanced",
-            Callback = function(v)
-                if booting then return end
-                local fast = (v == "Performance")
-                if Reg.UINoAnim then Reg.UINoAnim:Set(fast, true) end
-                if fast and Reg.UIBlur then Reg.UIBlur:Set(false, true) end
-                if Reg.OvRate then Reg.OvRate:Set(fast and "Slow" or ((v == "Quality") and "Fast" or "Normal"), true) end
-                notify("Optimization", v .. " mode applied", T.accent, 2)
-            end})
         local capChanged = false
         p2:Dropdown({Title = "FPS cap", Desc = "Needs executor support (setfpscap)", Flag = "FpsCap",
             Options = {"Default", "30", "60", "120", "144", "240", "Unlimited"}, Default = "Default",
@@ -5651,11 +5790,6 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         Boost.status = function(msg) pcall(function() boostTg:SetDesc(msg or BOOST_IDLE) end) end -- progres tampil di deskripsi toggle
         bst:Dropdown({Title = "Boost level", Desc = "Light = effects off, Medium = no textures, Ultra = gray potato", Flag = "BoostLevel", Options = {"Light", "Medium", "Ultra"}, Default = "Ultra",
             Callback = function(v) Boost.level = v if not booting then Boost.reapply() end end})
-        bst:Toggle({Title = "Keep characters colored", Desc = "Players stay normal while the world turns gray", Flag = "BoostChars", Default = true,
-            Callback = function(v) Boost.keep = v and true or false if not booting then Boost.reapply() end end})
-        bst:Button({Title = "Re-scan world", Desc = "Optimize objects that loaded after boosting", Callback = function()
-            if Boost.on then Boost.rescan() else notify("FPS Boost", "Turn it on first", T.warn, 2, "zap") end
-        end})
         gui.Destroying:Connect(function() if Boost.on then Boost.disable() end end)
 
         ---------------- GRAPHICS & AUDIO ----------------
@@ -5701,44 +5835,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
                     end
                 end)
             end})
-        local fbConn, fbOrig
-        gx:Toggle({Title = "Fullbright", Desc = "Bright, shadowless lighting at all times", Flag = "Fullbright", Default = false,
-            Callback = function(v)
-                if fbConn then fbConn:Disconnect() fbConn = nil end
-                if v then
-                    fbOrig = fbOrig or {Lighting.Brightness, Lighting.ClockTime, Lighting.FogEnd, Lighting.GlobalShadows, Lighting.Ambient, Lighting.OutdoorAmbient}
-                    fbConn = RunService.Heartbeat:Connect(function()
-                        Lighting.Brightness, Lighting.ClockTime, Lighting.FogEnd, Lighting.GlobalShadows = 2, 14, 9e9, false
-                        Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(178, 178, 178), Color3.fromRGB(178, 178, 178)
-                    end)
-                elseif fbOrig then
-                    Lighting.Brightness, Lighting.ClockTime, Lighting.FogEnd, Lighting.GlobalShadows, Lighting.Ambient, Lighting.OutdoorAmbient = table.unpack(fbOrig)
-                    fbOrig = nil
-                end
-            end})
-        local fovConn, fovOrig, fovVal = nil, nil, 70
-        local function fovApply(on)
-            if fovConn then fovConn:Disconnect() fovConn = nil end
-            local cam = workspace.CurrentCamera
-            if on and cam then
-                fovOrig = fovOrig or cam.FieldOfView
-                fovConn = RunService.RenderStepped:Connect(function()
-                    local c = workspace.CurrentCamera
-                    if c then c.FieldOfView = fovVal end
-                end)
-            elseif fovOrig and cam then
-                cam.FieldOfView = fovOrig
-                fovOrig = nil
-            end
-        end
-        gx:Toggle({Title = "Custom field of view", Desc = "Keep the camera FOV at the value below", Flag = "FovOn", Default = false,
-            Callback = function(v) fovApply(v) end})
-        gx:Slider({Title = "Field of view", Flag = "FovVal", Min = 40, Max = 120, Step = 1, Default = 70, Suffix = "°",
-            Callback = function(v) fovVal = tonumber(v) or 70 end})
         gui.Destroying:Connect(function()
-            if fbConn then fbConn:Disconnect() end
-            if fbOrig then pcall(function() Lighting.Brightness, Lighting.ClockTime, Lighting.FogEnd, Lighting.GlobalShadows, Lighting.Ambient, Lighting.OutdoorAmbient = table.unpack(fbOrig) end) end
-            fovApply(false)
             if volOrig then pcall(function() UserSettings():GetService("UserGameSettings").MasterVolume = volOrig end) end
         end)
 
@@ -5749,53 +5846,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         n1:Dropdown({Title = "Toast position", Desc = "Where the pop-ups appear", Flag = "NotifPos",
             Options = {"Bottom right", "Bottom left", "Top right", "Top left"}, Default = "Top right",
             Callback = function(v) Toast.setPos(v) end})
-        n1:Slider({Title = "Toast duration", Desc = "How long each toast stays", Flag = "NotifDurPct", Min = 50, Max = 200, Step = 10, Suffix = "%", Default = 100})
-        n1:Toggle({Title = "Notify on load", Desc = "Toast when the script finishes loading", Flag = "NotifLoad", Default = true})
 
-        local n2 = nf:Accordion({Title = "History", Icon = "list", Column = 2})
-        n2:Button({Title = "Send test toast", Desc = "Preview the position and duration", Callback = function()
-            notify("Test", "This is how a toast looks", T.accent, 3)
-        end})
-        n2:Button({Title = "Clear history", Desc = "Empty the list behind the bell", Callback = function()
-            notifs = {}
-            unread = 0
-            updateBadge()
-            rebuildNotifs()
-        end})
-
-        ---------------- ACCOUNT ----------------
-        local ac = S:SubTab({Title = "Account", Icon = "user"})
-        local c1 = ac:Accordion({Title = "Profile", Icon = "user", Column = 1})
-        Stream.infos[1] = c1:Info({Title = "Username", Value = LPS.Name, Copy = true})
-        Stream.infos[2] = c1:Info({Title = "Display name", Value = LPS.DisplayName, Copy = true})
-        Stream.infos[3] = c1:Info({Title = "User ID", Value = tostring(LPS.UserId), Copy = true})
-        c1:Info({Title = "Account age", Value = tostring(LPS.AccountAge) .. " days"})
-        c1:Info({Title = "Membership", Value = (LPS.MembershipType == Enum.MembershipType.Premium) and "Premium" or "Standard"})
-        c1:Info({Title = "Role", Value = tostring(C.Role or "OWNER")})
-        c1:Info({Title = "Plan", Value = tostring(C.Plan or "Lifetime")})
-
-        local c2 = ac:Accordion({Title = "Session", Icon = "activity", Column = 2})
-        c2:Info({Title = "Place ID", Value = tostring(game.PlaceId), Copy = true})
-        c2:Info({Title = "Server ID", Value = (#game.JobId > 0) and (game.JobId:sub(1, 8) .. "...") or "Studio",
-            Callback = function()
-                if #game.JobId > 0 then
-                    copy(game.JobId)
-                    notify("Copied", "Server ID copied", T.accent, 1.4)
-                end
-            end})
-        local plInfo = c2:Info({Title = "Players", Value = #Players:GetPlayers() .. " / " .. Players.MaxPlayers})
-        c2:Buttons({
-            {Title = "Rejoin server", Callback = function()
-                local TS = game:GetService("TeleportService")
-                notify("Rejoin", "Teleporting...", T.accent, 2)
-                pcall(function()
-                    if #game.JobId > 0 then TS:TeleportToPlaceInstance(game.PlaceId, game.JobId, LPS) else TS:Teleport(game.PlaceId, LPS) end
-                end)
-            end},
-            {Title = "Refresh", Callback = function()
-                plInfo:Set(#Players:GetPlayers() .. " / " .. Players.MaxPlayers)
-            end},
-        })
 
         ---------------- ABOUT ----------------
         local ab = S:SubTab({Title = "About", Icon = "info"})
@@ -5809,15 +5860,9 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         local b1 = ab:Accordion({Title = SX.Name, Icon = "info", Column = 1})
         b1:Info({Title = "Version", Value = "v" .. VERSION})
         b1:Info({Title = "Executor", Value = exeName})
-        b1:Info({Title = "Config folder", Value = CFG})
-        b1:Paragraph({Title = "About", Desc = "A dark interface with a live FPS pill, 45 accent themes, per-game configs and a full settings page."})
 
-        local b2 = ab:Accordion({Title = "What's new in v" .. VERSION, Icon = "star", Column = 2})
-        b2:Paragraph({Title = "FPS Boost", Desc = "Performance > FPS Boost turns the world into flat gray graphics (Light, Medium or Ultra). Characters stay colored."})
-        b2:Paragraph({Title = "12 new settings", Desc = "Anti-AFK, auto rejoin, server hop, streamer mode, copy config, animation speed and style, graphics quality, unfocused FPS limit, mute, fullbright and FOV."})
-        b2:Paragraph({Title = "Smoother motion", Desc = "Opening and closing, page changes, toggles, buttons and dropdowns were re-animated."})
 
-        local b3 = ab:Accordion({Title = "Actions", Icon = "send", Column = 1})
+        local b3 = ab:Accordion({Title = "Actions", Icon = "send", Column = 2})
         b3:Button({Title = "Copy debug info", Desc = "Version, executor, place and user", Callback = function()
             copy(SX.Name .. " v" .. VERSION .. " | " .. exeName .. " | place " .. tostring(game.PlaceId) .. " | " .. LPS.Name)
             notify("Copied", "Debug info copied", T.accent, 1.6)
