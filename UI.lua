@@ -2871,9 +2871,9 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
 
     local pageVeil = new("Frame", {Name = "PageVeil", Position = UDim2.fromOffset(0, TOP0), Size = UDim2.new(1, 0, 1, -TOP0), BackgroundColor3 = T.bg, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 30, Visible = false}, main)
     local pvTok = 0
-    -- GESER HALAMAN (sesuai video): halaman baru masuk dari kanan, halaman lama bergeser ke kiri (lebih pendek = efek paralaks), ~0,36 dtk.
+    -- GESER HALAMAN (sesuai video): halaman baru masuk dari kanan, halaman lama keluar ke kiri dengan jarak & kecepatan SAMA (carousel, tidak saling menimpa), ~0,42 dtk.
     -- Hanya 2 frame induk yang di-tween (bukan tiap elemen), jadi ringan. Klik tab lagi di tengah animasi = animasi sebelumnya langsung diselesaikan.
-    local SLIDE_T = 0.36
+    local SLIDE_T = 0.42
     local slideOld, slideNew
     local function endSlide()
         if slideOld then slideOld.frame.Visible = false slideOld.frame.Position = UDim2.fromOffset(0, slideOld.top) slideOld.frame.ZIndex = 1 slideOld = nil end
@@ -2890,7 +2890,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             old.frame.Visible, old.frame.ZIndex, p.frame.ZIndex = true, 1, 2
             p.frame.Position = UDim2.new(1, 0, 0, p.top)
             play(p.frame, {Position = UDim2.new(0, 0, 0, p.top)}, SLIDE_T, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-            play(old.frame, {Position = UDim2.new(-0.45, 0, 0, old.top)}, SLIDE_T, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+            play(old.frame, {Position = UDim2.new(-1, 0, 0, old.top)}, SLIDE_T, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
             task.delay(aT(SLIDE_T + 0.04), function() if pvTok == my then endSlide() end end)
         else
             if old and old ~= p then old.frame.Visible = false end
