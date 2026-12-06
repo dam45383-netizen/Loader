@@ -2036,11 +2036,13 @@ function SPHINX:CreateWindow(C)
         return s
     end
     local function fitOf(vp) return math.clamp(math.min(vp.X / REF.X, vp.Y / REF.Y), 0.4, 5) end
-    local function autoScale() -- HP/tablet: window ~82% tinggi layar
+    local VID_H = 323 / 720 -- video Napoleon: window 564x323 di layar 1616x720 -> tinggi window = 44,9% tinggi layar
+    local function autoScale() -- HP/tablet: tinggi window ~45% tinggi layar (sama seperti video)
         if not UIS.TouchEnabled then return 1 end
         local vp = viewport()
-        return math.clamp(0.82 * vp.Y / (winSize.Y * fitOf(vp)), 0.6, 1.5)
+        return math.clamp(VID_H * vp.Y / (winSize.Y * fitOf(vp)), 0.6, 1.5)
     end
+    if F.SizeVideo ~= true then F.SizeVideo, F.UIScale = true, nil persist() end -- sekali saja: buang skala lama tersimpan supaya ukuran baru (sesuai video) dipakai
     local userScale = math.clamp(C.Scale or ((tonumber(F.UIScale) or (autoScale() * 100)) / 100), 0.6, 1.5)
     local function applyScale()
         local vp = viewport()
@@ -2098,7 +2100,8 @@ function SPHINX:CreateWindow(C)
     ------------------------------------------------------------------
     -- TOAST (kanan bawah, maksimal 5, klik untuk menutup) + riwayat untuk lonceng
     ------------------------------------------------------------------
-    local toastHolder = new("Frame", {Name = "Toasts", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 12), Size = UDim2.new(0, 280, 1, -20), BackgroundTransparency = 1, ZIndex = 200}, root)
+    local TW = 321 -- lebar toast (video: 385px / 1,2 skala)
+    local toastHolder = new("Frame", {Name = "Toasts", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(0.928, 0, 0.146, 0), Size = UDim2.new(0, TW, 0.854, 0), BackgroundTransparency = 1, ZIndex = 200}, root)
     local toastLay = new("UIListLayout", {Padding = UDim.new(0, 0), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Top}, toastHolder)
     local Toast = {side = 1} -- side: 1 = toast masuk dari kanan, -1 = dari kiri
     function Toast.setPos(name) -- "Bottom right" / "Bottom left" / "Top right" / "Top left"
@@ -2106,7 +2109,8 @@ function SPHINX:CreateWindow(C)
         local left, top = name:find("left", 1, true) ~= nil, name:find("Top", 1, true) ~= nil
         Toast.side = left and -1 or 1
         toastHolder.AnchorPoint = Vector2.new(left and 0 or 1, top and 0 or 1)
-        toastHolder.Position = UDim2.new(left and 0 or 1, left and 20 or -20, top and 0 or 1, top and 12 or -20)
+        if top and not left then toastHolder.Position = UDim2.new(0.928, 0, 0.146, 0) -- "Top right" = posisi di video
+        else toastHolder.Position = UDim2.new(left and 0 or 1, left and 20 or -20, top and 0 or 1, top and 12 or -20) end
         toastLay.VerticalAlignment = top and Enum.VerticalAlignment.Top or Enum.VerticalAlignment.Bottom
     end
     local toasts, toastN = {}, 0
@@ -2124,27 +2128,25 @@ function SPHINX:CreateWindow(C)
         unread = unread + 1
         if notifHook then notifHook() end
         if F.NotifToasts == false then return end -- toast dimatikan: tetap masuk riwayat lonceng
-        local GAP = 8 -- jarak antar toast ada DI DALAM wrap (di atas kartu), jadi tumpukan bisa menutup tanpa loncat
-        local H = acts and 88 or 58
+        local GAP = 10 -- jarak antar toast ada DI DALAM wrap (di atas kartu), jadi tumpukan bisa menutup tanpa loncat
+        local H = acts and 112 or 81 -- video: kartu 321x81
         local wrap = new("Frame", {Size = UDim2.new(1, 0, 0, NOANIM and (H + GAP) or 0), BackgroundTransparency = 1, LayoutOrder = toastN}, toastHolder)
-        local m = new("Frame", {Position = UDim2.fromOffset(310 * Toast.side, GAP), Size = UDim2.new(1, 0, 1, -GAP), BackgroundColor3 = T.bg:Lerp(T.el, 0.55), BackgroundTransparency = 0.04, BorderSizePixel = 0, ClipsDescendants = true}, wrap)
-        corner(m, 12)
-        stroke(m, WHITE, 1, 0.92) -- tepi tipis netral (tanpa garis warna di samping)
-        local ic = new("Frame", {Position = UDim2.fromOffset(12, 11), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = T.chip, BorderSizePixel = 0}, m)
-        corner(ic, 8)
-        staticMark(ic, 18, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5)}) -- logo SPHINX di tiap toast (video)
-        local dot = new("Frame", {AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 2, 1, 2), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = color, BorderSizePixel = 0}, ic) -- titik status (ok / warn / error)
-        corner(dot, "full")
-        stroke(dot, T.bg, 1.5, 0)
-        mkIcon(m, "close", 10, T.dim, {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10)})
-        text(m, {Text = tostring(title or ""), Position = UDim2.fromOffset(50, 8), Size = UDim2.new(1, -76, 0, 15), W = 3, TextSize = 12, TextColor3 = T.text})
-        text(m, {Text = tostring(msg or ""), Position = UDim2.fromOffset(50, 24), Size = UDim2.new(1, -76, 0, 22), TextSize = 10, W = 2, TextColor3 = T.mid, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
+        local m = new("Frame", {Position = UDim2.fromOffset((TW + 30) * Toast.side, GAP), Size = UDim2.new(1, 0, 1, -GAP), BackgroundColor3 = Color3.fromRGB(14, 14, 16), BackgroundTransparency = 0.08, BorderSizePixel = 0, ClipsDescendants = true}, wrap)
+        corner(m, 8)
+        stroke(m, WHITE, 1.2, 0.62) -- tepi abu terang seperti video
+        local ic = new("Frame", {Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Color3.fromRGB(176, 173, 176), BorderSizePixel = 0}, m)
+        corner(ic, 6)
+        staticMark(ic, 16, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5)}) -- logo di tiap toast (video)
+        mkIcon(m, "close", 12, Color3.fromRGB(235, 235, 240), {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12)})
+        text(m, {Text = tostring(C.Title or C.Name or LOGONAME), Position = UDim2.fromOffset(36, 6), Size = UDim2.new(1, -66, 0, 24), W = 3, TextSize = 10, TextColor3 = WHITE, TextTruncate = NOTRUNC}) -- nama script di samping ikon
+        text(m, {Text = tostring(title or ""), Position = UDim2.fromOffset(6, 31), Size = UDim2.new(1, -36, 0, 15), W = 3, TextSize = 10, TextColor3 = WHITE})
+        text(m, {Text = tostring(msg or ""), Position = UDim2.fromOffset(6, 47), Size = UDim2.new(1, -36, 0, 28), TextSize = 8, W = 3, TextColor3 = Color3.fromRGB(200, 200, 205), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
         local gone, entry = false, {}
         local function leave()
             if gone then return end
             gone = true
             for i, e in ipairs(toasts) do if e == entry then table.remove(toasts, i) break end end
-            play(m, {Position = UDim2.fromOffset(310 * Toast.side, GAP)}, 0.45, QUINT, Enum.EasingDirection.In)
+            play(m, {Position = UDim2.fromOffset((TW + 30) * Toast.side, GAP)}, 0.45, QUINT, Enum.EasingDirection.In)
             if NOANIM then wrap:Destroy() return end
             task.delay(aT(0.3), function() play(wrap, {Size = UDim2.new(1, 0, 0, 0)}, 0.28) end) -- tinggi menutup, toast lain bergeser mulus
             task.delay(aT(0.62), function() wrap:Destroy() end)
@@ -2156,7 +2158,7 @@ function SPHINX:CreateWindow(C)
         if acts then
             local lum = color.R * 0.299 + color.G * 0.587 + color.B * 0.114
             local onCol = (lum > 0.62) and Color3.fromRGB(14, 14, 20) or WHITE
-            local row = new("Frame", {Position = UDim2.fromOffset(50, 52), Size = UDim2.new(1, -62, 0, 22), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 8}, m)
+            local row = new("Frame", {Position = UDim2.fromOffset(6, 82), Size = UDim2.new(1, -12, 0, 22), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 8}, m)
             new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, row)
             for i, a in ipairs(acts) do
                 if type(a) ~= "table" then a = {Text = tostring(a)} end
@@ -2869,20 +2871,30 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
 
     local pageVeil = new("Frame", {Name = "PageVeil", Position = UDim2.fromOffset(0, TOP0), Size = UDim2.new(1, 0, 1, -TOP0), BackgroundColor3 = T.bg, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 30, Visible = false}, main)
     local pvTok = 0
-    local function showPage(p)
+    -- GESER HALAMAN (sesuai video): halaman baru masuk dari kanan, halaman lama bergeser ke kiri (lebih pendek = efek paralaks), ~0,36 dtk.
+    -- Hanya 2 frame induk yang di-tween (bukan tiap elemen), jadi ringan. Klik tab lagi di tengah animasi = animasi sebelumnya langsung diselesaikan.
+    local SLIDE_T = 0.36
+    local slideOld, slideNew
+    local function endSlide()
+        if slideOld then slideOld.frame.Visible = false slideOld.frame.Position = UDim2.fromOffset(0, slideOld.top) slideOld.frame.ZIndex = 1 slideOld = nil end
+        if slideNew then slideNew.frame.Position = UDim2.fromOffset(0, slideNew.top) slideNew.frame.ZIndex = 1 slideNew = nil end
+    end
+    local function showPage(p, old)
         p.frame.Visible = true
         p.chips.Visible = #p.subs > 0
         if #p.subs == 0 then p.dScroll.Visible = true end
-        p.frame.Position = UDim2.fromOffset(0, p.top)
-        if false then -- animasi geser + tirai tiap ganti halaman dimatikan (menggerakkan ratusan elemen tiap frame = berat)
-            p.frame.Position = UDim2.fromOffset(16, p.top)
-            play(p.frame, {Position = UDim2.fromOffset(0, p.top)}, 0.4)
+        if old and old ~= p and not NOANIM and shell.Visible and main.AbsoluteSize.X > 2 then
             pvTok = pvTok + 1
             local my = pvTok
-            pageVeil.BackgroundColor3 = T.bg
-            pageVeil.BackgroundTransparency, pageVeil.Visible = 0.05, true -- isi halaman "muncul" dari latar
-            play(pageVeil, {BackgroundTransparency = 1}, 0.32, Enum.EasingStyle.Sine)
-            task.delay(aT(0.34), function() if pvTok == my then pageVeil.Visible = false end end)
+            slideOld, slideNew = old, p
+            old.frame.Visible, old.frame.ZIndex, p.frame.ZIndex = true, 1, 2
+            p.frame.Position = UDim2.new(1, 0, 0, p.top)
+            play(p.frame, {Position = UDim2.new(0, 0, 0, p.top)}, SLIDE_T, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+            play(old.frame, {Position = UDim2.new(-0.45, 0, 0, old.top)}, SLIDE_T, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+            task.delay(aT(SLIDE_T + 0.04), function() if pvTok == my then endSlide() end end)
+        else
+            if old and old ~= p then old.frame.Visible = false end
+            p.frame.Position = UDim2.fromOffset(0, p.top)
         end
     end
     -- PIL MELAR: pil bayangan berjalan dari tab lama ke tab baru (memanjang dulu, lalu menyusut & memantul di tujuan).
@@ -2930,9 +2942,10 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
     go = function(key)
         if key == cur or not pages[key] then return end
         local old = pages[cur]
+        pvTok = pvTok + 1 -- batalkan timer geser sebelumnya
+        endSlide()
         slideTo(old, pages[key])
         if old then
-            old.frame.Visible = false
             old.chips.Visible = false
             if old.hidden then paintSettingsBtn(false) else paintItem(old, false) end
         end
@@ -2946,7 +2959,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             play(titleL, {TextTransparency = 0}, 0.3)
             play(subL, {TextTransparency = 0}, 0.38)
         end
-        showPage(p)
+        showPage(p, old)
         updateStar()
     end
 
