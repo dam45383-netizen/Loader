@@ -833,10 +833,25 @@ function SPHINX:KeySystem(cfg)
     local pl = Players.LocalPlayer
     local pg = pl:WaitForChild("PlayerGui")
     local host = pg
-    pcall(function() if gethui then host = gethui() end end)
-    for _, h in ipairs({host, pg}) do
-        local old = h:FindFirstChild("SPHINX_KEY")
-        if old then old:Destroy() end
+    pcall(function() if gethui then host = gethui() end end) -- cadangan: gethui()
+    pcall(function() -- UTAMA: CoreGui (dites dulu pakai Folder; kalau ditolak executor, tetap gethui() / PlayerGui)
+        local cg = game:GetService("CoreGui")
+        local t = Instance.new("Folder")
+        t.Parent = cg
+        local okp = (t.Parent == cg)
+        t:Destroy()
+        if okp then host = cg end
+    end)
+    do -- hapus sisa UI lama di semua tempat yang mungkin (CoreGui, gethui, PlayerGui)
+        local list = {host, pg}
+        pcall(function() if gethui then list[#list + 1] = gethui() end end)
+        pcall(function() list[#list + 1] = game:GetService("CoreGui") end)
+        for _, h in ipairs(list) do
+            pcall(function()
+                local old = h:FindFirstChild("SPHINX_KEY")
+                if old then old:Destroy() end
+            end)
+        end
     end
     pcall(function() local ob = Lighting:FindFirstChild("SPHINX_KeyBlur") if ob then ob:Destroy() end end)
     local gui = new("ScreenGui", {Name = "SPHINX_KEY", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 120})
@@ -1933,10 +1948,25 @@ function SPHINX:CreateWindow(C)
     local pl = Players.LocalPlayer
     local pg = pl:WaitForChild("PlayerGui")
     local host = pg
-    pcall(function() if gethui then host = gethui() end end)
-    for _, h in ipairs({host, pg}) do
-        local old = h:FindFirstChild("SPHINX_HUB")
-        if old then old:Destroy() end
+    pcall(function() if gethui then host = gethui() end end) -- cadangan: gethui()
+    pcall(function() -- UTAMA: CoreGui (dites dulu pakai Folder; kalau ditolak executor, tetap gethui() / PlayerGui)
+        local cg = game:GetService("CoreGui")
+        local t = Instance.new("Folder")
+        t.Parent = cg
+        local okp = (t.Parent == cg)
+        t:Destroy()
+        if okp then host = cg end
+    end)
+    do -- hapus sisa UI lama di semua tempat yang mungkin (CoreGui, gethui, PlayerGui)
+        local list = {host, pg}
+        pcall(function() if gethui then list[#list + 1] = gethui() end end)
+        pcall(function() list[#list + 1] = game:GetService("CoreGui") end)
+        for _, h in ipairs(list) do
+            pcall(function()
+                local old = h:FindFirstChild("SPHINX_HUB")
+                if old then old:Destroy() end
+            end)
+        end
     end
     pcall(function()
         local ob = Lighting:FindFirstChild("SPHINX_Blur")
