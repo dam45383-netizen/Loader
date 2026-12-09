@@ -3918,6 +3918,70 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             return s .. "s"
         end
 
+        -- LABEL DI ATAS KEPALA: "Member | Rank" (BillboardGui di CoreGui, jatuh ke gethui / PlayerGui kalau CoreGui ditolak).
+        -- Hanya terlihat di layarmu sendiri. Rank naik otomatis, warna ikut tema, nyala / mati: Settings > Appearance > Overhead tag.
+        -- Role diambil dari CreateWindow({Role = "..."}), default "Member". Script lain: Window._tag.show(true / false)
+        local OHT = {role = tostring(C.Role or "Member")}
+        OHT.staff = (OHT.role:lower() == "owner" or OHT.role:lower() == "admin") -- hanya owner / admin yang dapat mahkota + pill emas
+        function OHT.init(rankFn)
+            local TH, FS = 22, 11
+            local function tw(str)
+                local ok, v = pcall(function() return TextService:GetTextSize(tostring(str), FS, Enum.Font.GothamBold, Vector2.new(400, 30)).X end)
+                return math.ceil(ok and v or (#tostring(str) * FS * 0.66))
+            end
+            local okc, cg = pcall(game.GetService, game, "CoreGui")
+            local hosts = {okc and cg or false, host, pg}
+            for _, h in ipairs(hosts) do -- sisa label dari run sebelumnya
+                if h then pcall(function() local o = h:FindFirstChild("SPHINX_TAG") if o then o:Destroy() end end) end
+            end
+            local bb = new("BillboardGui", {Name = "SPHINX_TAG", AlwaysOnTop = true, LightInfluence = 0, ResetOnSpawn = false, MaxDistance = 250,
+                Size = UDim2.fromOffset(120, TH), StudsOffsetWorldSpace = Vector3.new(0, 2.7, 0), Enabled = F.OverheadTag ~= false})
+            local box = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.bg, BackgroundTransparency = 0.1, BorderSizePixel = 0}, bb)
+            corner(box, "full")
+            new("UIGradient", {Rotation = 90, Color = ColorSequence.new(T.el:Lerp(WHITE, 0.1), T.bg)}, box)
+            skin(stroke(box, T.accent, 1.2, 0.3), "Color", "accent")
+            local row = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0}, box)
+            new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+                VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6)}, row)
+            local paw = mkIcon(row, "paw", 10, T.accentL, {LayoutOrder = 1})
+            themeFns[#themeFns + 1] = function() paw.tint(T.accentL, 0) end
+            local function lab(order, col)
+                return new("TextLabel", {LayoutOrder = order, BackgroundTransparency = 1, BorderSizePixel = 0, FontFace = FONT[4], TextSize = FS, Text = "",
+                    TextColor3 = col, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.None, Size = UDim2.fromOffset(10, 14)}, row)
+            end
+            local rl = lab(2, T.text)
+            rl.Text = OHT.role
+            local div = new("Frame", {LayoutOrder = 3, Size = UDim2.fromOffset(1, 10), BackgroundTransparency = 0.5, BorderSizePixel = 0}, row)
+            skin(div, "BackgroundColor3", "accent")
+            local kl = lab(4, T.accentL)
+            skin(kl, "TextColor3", "accentL")
+            function OHT.refresh()
+                local rk = tostring(rankFn())
+                kl.Text = rk
+                local a, b = tw(OHT.role), tw(rk)
+                rl.Size, kl.Size = UDim2.fromOffset(a, 14), UDim2.fromOffset(b, 14)
+                bb.Size = UDim2.fromOffset(10 + 10 + 6 + a + 6 + 1 + 6 + b + 10, TH)
+            end
+            function OHT.show(v) bb.Enabled = v and true or false end
+            for _, h in ipairs(hosts) do -- CoreGui dulu; kalau ditolak executor, pakai gethui / PlayerGui
+                if h and pcall(function() bb.Parent = h end) and bb.Parent == h then break end
+            end
+            local function attach(ch)
+                if not ch then return end
+                local hd = ch:FindFirstChild("Head") or ch:WaitForChild("Head", 8)
+                if hd and bb.Parent then bb.Adornee = hd end
+            end
+            local cn = LP.CharacterAdded:Connect(function(ch) task.spawn(attach, ch) end) -- respawn: pindah ke kepala yang baru
+            task.spawn(attach, LP.Character)
+            local function kill()
+                pcall(function() cn:Disconnect() end)
+                pcall(function() bb:Destroy() end)
+            end
+            SPHINX.OnUnload(kill)
+            gui.Destroying:Connect(kill)
+            OHT.refresh()
+        end
+
         buildDashboard = function(p)
             local root, N, SAMPLE_S = p.dL, 40, 2 -- SAMPLE_S = detik per sampel statistik (makin besar = update makin jarang)
             local ord = -100 -- negatif: isi Dashboard selalu di atas komponen lain yang ditambahkan user
@@ -3978,13 +4042,13 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             lb(pc, LP.DisplayName, 78, 27, 110, 18, {W = 3, TextSize = 14})
             do -- badge di samping nama: mahkota (role) + jejak kaki kucing (digambar dari Frame; emoji tidak tampil di font ini)
                 local bxr = 78 + math.min(textW(LP.DisplayName, 14), 108) + 8
-                mkIcon(pc, "crown", 14, T.warn, {Position = UDim2.fromOffset(bxr, 29)})
-                local pw = mkIcon(pc, "paw", 13, T.accentL, {Position = UDim2.fromOffset(bxr + 19, 29)})
+                if OHT.staff then mkIcon(pc, "crown", 14, T.warn, {Position = UDim2.fromOffset(bxr, 29)}) end
+                local pw = mkIcon(pc, "paw", 13, T.accentL, {Position = UDim2.fromOffset(bxr + (OHT.staff and 19 or 0), 29)})
                 themeFns[#themeFns + 1] = function() pw.tint(T.accentL, 0) end
             end
             lb(pc, "@" .. LP.Name, 78, 47, 150, 12, {W = 1, TextSize = 9, TextColor3 = T.faint})
             new("Frame", {Position = UDim2.fromOffset(14, 82), Size = UDim2.new(1, -28, 0, 1), BackgroundColor3 = T.outline, BackgroundTransparency = 0.5, BorderSizePixel = 0}, pc)
-            local bx = pill(pc, tostring(C.Role or "OWNER"):upper(), T.warn, 14, 92)
+            local bx = pill(pc, OHT.role:upper(), OHT.staff and T.warn or T.accent, 14, 92, not OHT.staff)
             bx = pill(pc, tostring(C.Version or "V1.0"), T.accent, bx, 92, true)
             pill(pc, tostring(C.Plan or "Lifetime"), Color3.fromRGB(110, 118, 255), bx, 92)
 
@@ -4035,6 +4099,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
                 for i = 1, DIAL_N do ticks[i].BackgroundColor3 = (i <= lit) and T.accentL or off end -- garis menyala = progres menuju level berikutnya
                 local dimC = T.outline:Lerp(T.faint, 0.45)
                 for i = 1, #LV do paws[i].tint(i == ri and WHITE or (i < ri and T.accentL or dimC), 0) end -- rank sekarang putih, yang sudah dilewati aksen
+                if OHT.refresh then OHT.refresh() end -- label di atas kepala ikut rank terbaru
             end
 
             ---------------- BARIS 2: executions + time spent ----------------
@@ -4355,6 +4420,8 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             infoV[3].Text = os.date("%H:%M:%S")
             updLevel()
             updTime()
+            OHT.init(function() local _, lv = lvInfo() return LV[math.min(lv, #LV)] end)
+            Window._tag = OHT
             task.spawn(function()
                 local n = 0
                 while gui.Parent do
@@ -5625,6 +5692,8 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         local a1 = ap:Accordion({Title = "Display", Icon = "palette", Column = 1})
         a1:Toggle({Title = "Top pill", Desc = "Show the name + FPS pill at the top", Flag = "UIPill", Default = true,
             Callback = function(v) launcher.Visible = v and true or false end})
+        a1:Toggle({Title = "Overhead tag", Desc = "Show Member | rank above your character's head", Flag = "OverheadTag", Default = true,
+            Callback = function(v) if Window._tag and Window._tag.show then Window._tag.show(v) end end})
 
         local a2 = ap:Accordion({Title = "Window", Icon = "sliders", Column = 2})
         scaleS = a2:Slider({Title = "UI scale", Flag = "UIScale", Min = 60, Max = 150, Step = 5, Suffix = "%", Default = math.floor(userScale * 100 + 0.5),
