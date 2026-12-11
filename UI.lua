@@ -231,7 +231,7 @@ end
 -- IKON: asset dari Footagesus/Icons (lucide = 1 gambar per ikon, craft = spritesheet).
 -- Icon = "house" / "lucide:house" / "craft:home-01-stroke" / "rbxassetid://ID" / angka ID
 -- Timpa manual: SPHINX.Icons["nama"] = "rbxassetid://ID" atau CreateWindow({Icons = {...}})
-SPHINX.Icons = {} -- rekomendasi/switch pake icon dari sini https://raw.githubusercontent.com/dam45383-netizen/Loader/refs/heads/main/Icons.lua
+SPHINX.Icons = {}
 local ICO = {alias = { -- nama lama / nama pendek -> nama lucide
     home = "house", sliders = "sliders-horizontal", chevron = "chevron-down", close = "x", cross = "x", paw = "paw-print", sort = "arrow-up-down", starfill = "star",
     trash = "trash-2", trash2 = "trash-2", delete = "trash-2", refresh = "refresh-cw", checkcircle = "circle-check", success = "circle-check", xcircle = "circle-x", error = "circle-x",
@@ -272,6 +272,16 @@ function ICO.get(name) -- -> image, rectOffset, rectSize (nil kalau tidak ketemu
     local from, rest = name:match("^(%a+):(.+)$")
     if from then name = rest end
     local key = name:lower()
+    if from == "my" then -- icon buatan sendiri: "my:sword", "my:vehicle/tank"
+        if ICO.my == nil then
+            local ok, res = pcall(function() return loadstring(game:HttpGet("https://raw.githubusercontent.com/dam45383-netizen/Loader/main/Icons.lua"))() end)
+            ICO.my = (ok and type(res) == "table") and res or false
+            if not ICO.my then warn("[SPHINX] gagal memuat icon pack sendiri") end
+        end
+        local t = {}
+        if ICO.my and ICO.my.apply(t, key) then return t.Image, t.ImageRectOffset, t.ImageRectSize end
+        return nil
+    end
     if from ~= "craft" then
         local img = (from == "lucide" and ICO.lucide[key]) or ICO.lucide[ICO.alias[key] or key]
         if img then return img end
