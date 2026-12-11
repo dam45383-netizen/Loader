@@ -228,275 +228,75 @@ local function textW(s, size)
     return ok and v or (#tostring(s) * size * 0.62)
 end
 
--- IKON. Semua ikon bawaan DIGAMBAR dari Frame (tabel ICONS di bawah, tanpa asset id). Isi SPHINX.Icons["nama"] = "rbxassetid://ID" hanya kalau mau menimpa dengan gambar sendiri.
--- Bisa juga langsung kasih "rbxassetid://ID" / angka ID di Icon = ... pada Tab / SubTab / Accordion / Group.
+-- IKON: asset dari Footagesus/Icons (lucide = 1 gambar per ikon, craft = spritesheet).
+-- Icon = "house" / "lucide:house" / "craft:home-01-stroke" / "rbxassetid://ID" / angka ID
+-- Timpa manual: SPHINX.Icons["nama"] = "rbxassetid://ID" atau CreateWindow({Icons = {...}})
 SPHINX.Icons = {}
-local ICONS = { -- ikon vektor 24x24 buatan sendiri: l/L garis (L = tebal), p garis sambung, c lingkaran, d bulatan isi, r kotak membulat
-    home = {{"p",3,11,12,3,21,11},{"p",5,9.5,5,20,19,20,19,9.5},{"p",10,20,10,14,14,14,14,20}},
-    user = {{"c",12,8,4},{"p",4,21.1,5.8,18.2,8.6,16.2,12,15.5,15.4,16.2,18.2,18.2,20,21.1}},
-    users = {{"c",9,8,3.5},{"p",2.5,20,3.5,16.5,6.5,14.5,11.5,14.5,14.5,16.5,15.5,20},{"c",17.5,9,2.6},{"p",17.5,14.5,20.5,15.5,21.5,19}},
-    zap = {{"p",13,2.5,4.5,13.5,12,13.5,11,21.5,19.5,10.5,12,10.5,13,2.5}},
-    pickaxe = {{"l",4,20,15,9},{"p",3.3,9.7,4.8,6.7,7.2,4.4,10.3,3.2,13.7,3.2,16.8,4.4,19.2,6.7,20.7,9.7}},
-    sliders = {{"l",3,6,21,6},{"l",3,12,21,12},{"l",3,18,21,18},{"d",8,6,2.4},{"d",16,12,2.4},{"d",10,18,2.4}},
-    save = {{"r",3,3,18,18,3},{"p",7,3,7,9,16,9,16,3},{"p",7,21,7,14,17,14,17,21}},
-    info = {{"c",12,12,9.5},{"l",12,11,12,17},{"d",12,7.6,1.2}},
-    activity = {{"p",2,12,6,12,9,4,15,20,18,12,22,12}},
-    wrench = {{"p",20.9,6.3,21.1,8,20.6,9.6,19.5,11,18,11.8,16.3,12.1,14.7,11.7,13.2,10.8,12.3,9.3,11.9,7.7,12.2,6,13,4.5,14.4,3.4,16,2.9,17.7,3.1},{"l",13.3,10.8,5,19},{"d",4.8,19.2,1.5}},
-    settings = {{"c",12,12,3},{"c",12,12,7.2},{"l",12,2.5,12,4.8},{"l",12,19.2,12,21.5},{"l",2.5,12,4.8,12},{"l",19.2,12,21.5,12},{"l",5.3,5.3,6.9,6.9},{"l",17.1,17.1,18.7,18.7},{"l",5.3,18.7,6.9,17.1},{"l",17.1,6.9,18.7,5.3}},
-    palette = {{"c",12,12,9.5},{"d",8,10.2,1.4},{"d",12,7.4,1.4},{"d",16,10.2,1.4},{"d",8.8,15,1.4}},
-    gauge = {{"p",3.5,19.1,3.1,14.8,4.6,10.8,7.8,8,12,7,16.2,8,19.4,10.8,20.9,14.8,20.5,19.1},{"l",12,16,16.5,10.8},{"d",12,16,1.7}},
-    eraser = {{"p",5,14.5,12.5,7,19.5,14,12,21.5,5,14.5},{"l",8.8,18.2,15.8,11.2},{"l",14.5,21.5,21,21.5}},
-    target = {{"c",12,12,9.5},{"c",12,12,5.5},{"d",12,12,1.7}},
-    crosshair = {{"c",12,12,6.8},{"l",12,2.5,12,7},{"l",12,17,12,21.5},{"l",2.5,12,7,12},{"l",17,12,21.5,12},{"d",12,12,1.3}},
-    star = {{"p",12,2.8,14.9,8.9,21.5,9.8,16.7,14.4,17.9,21,12,17.8,6.1,21,7.3,14.4,2.5,9.8,9.1,8.9,12,2.8}},
-    starfill = {{"p",12,2.8,14.9,8.9,21.5,9.8,16.7,14.4,17.9,21,12,17.8,6.1,21,7.3,14.4,2.5,9.8,9.1,8.9,12,2.8},{"d",12,12.6,4.6},{"L",12,12.6,12,6.2},{"L",12,12.6,17,10},{"L",12,12.6,15.5,17},{"L",12,12.6,8.5,17},{"L",12,12.6,7,10}},
-    sprout = {{"l",12,21.5,12,11.5},{"p",12,14,7.5,14.2,4.2,11,3.8,6.8,8,7.2,11.2,10,12,14},{"p",12,11,12.6,7,16,4.2,20,4.2,20.2,8,17,10.8,12,11}},
-    send = {{"p",21.5,2.5,2.5,10.5,10.5,13.5,13.5,21.5,21.5,2.5},{"l",21.5,2.5,10.5,13.5}},
-    list = {{"l",8,6,21,6},{"l",8,12,21,12},{"l",8,18,21,18},{"d",3.8,6,1.2},{"d",3.8,12,1.2},{"d",3.8,18,1.2}},
-    layers = {{"p",12,2.5,2.5,7.5,12,12.5,21.5,7.5,12,2.5},{"p",2.5,12,12,17,21.5,12},{"p",2.5,16.5,12,21.5,21.5,16.5}},
-    folder = {{"p",2.5,6,2.5,19.5,21.5,19.5,21.5,8.5,11,8.5,9,5.5,2.5,5.5,2.5,6}},
-    eye = {{"p",2,12,5,8,8.5,5.8,12,5,15.5,5.8,19,8,22,12,19,16,15.5,18.2,12,19,8.5,18.2,5,16,2,12},{"c",12,12,3.2}},
-    hammer = {{"l",4.5,19.5,14.5,9.5},{"L",10,5.5,18.5,14}},
-    box = {{"p",12,2.5,21,7,21,17,12,21.5,3,17,3,7,12,2.5},{"p",3,7,12,11.5,21,7},{"l",12,11.5,12,21.5}},
-    wheat = {{"l",12,22,12,3.5},{"l",12,8,8,5},{"l",12,8,16,5},{"l",12,12.5,8,9.5},{"l",12,12.5,16,9.5},{"l",12,17,8,14},{"l",12,17,16,14},{"d",12,3.4,1.4}},
-    sort = {{"l",8,4,8,20},{"p",4.5,7.5,8,4,11.5,7.5},{"l",16,4,16,20},{"p",12.5,16.5,16,20,19.5,16.5}},
-    smile = {{"c",12,12,9.5},{"p",8,14.5,10,16.5,14,16.5,16,14.5},{"d",9,9.5,1.2},{"d",15,9.5,1.2}},
-    dot = {{"d",12,12,3.4}},
-    paw = {{"d",5.6,11.2,2.2},{"d",9.5,6.5,2.4},{"d",14.5,6.5,2.4},{"d",18.4,11.2,2.2},{"d",12,16.2,4.2},{"d",8.6,18.2,2.9},{"d",15.4,18.2,2.9}},
-    cat = {{"p",4.5,4,9.2,7.6,14.8,7.6,19.5,4,20.5,12,18.2,18.2,12,20.8,5.8,18.2,3.5,12,4.5,4},{"d",8.8,12.6,1.15},{"d",15.2,12.6,1.15},{"d",12,15.4,0.9},{"l",1.5,14.2,5.2,14.8},{"l",1.5,17,5.2,16.2},{"l",22.5,14.2,18.8,14.8},{"l",22.5,17,18.8,16.2}},
-    close = {{"l",5,5,19,19},{"l",19,5,5,19}},
-    check = {{"p",4,12.5,9.5,18,20,6.5}},
-    play = {{"p",7,4,19,12,7,20,7,4}},
-    chevron = {{"p",5,9,12,16,19,9}},
-    sword = {{"l",19.5,4.5,8.5,15.5},{"l",6.5,11.5,12.5,17.5},{"l",9,15,4.5,19.5},{"d",4,20,1.5}},
-    shield = {{"p",12,2.5,20,5.5,20,12,17,17.5,12,21.5,7,17.5,4,12,4,5.5,12,2.5}},
-    heart = {{"p",12,20.5,4.5,12.5,3.5,8.5,5.5,5.5,9,5,12,8,15,5,18.5,5.5,20.5,8.5,19.5,12.5,12,20.5}},
-    lock = {{"r",4.5,10.5,15,10.5,2.5},{"p",8,10.5,8,7,9.5,4.5,12,3.5,14.5,4.5,16,7,16,10.5},{"d",12,15.7,1.4}},
-    key = {{"c",8,15,4.5},{"l",11.5,12,20.5,3},{"l",17,6.5,19.5,9},{"l",14.5,9,16.5,11}},
-    flag = {{"l",5,22,5,3},{"p",5,4,19.5,4,16,8.5,19.5,13,5,13}},
-    plus = {{"l",12,4.5,12,19.5},{"l",4.5,12,19.5,12}},
-    minus = {{"l",4.5,12,19.5,12}},
-    trash = {{"l",3.5,6.5,20.5,6.5},{"p",9,6.5,9,4,15,4,15,6.5},{"p",5.5,6.5,6.5,20.5,17.5,20.5,18.5,6.5},{"l",10,10.5,10,16.5},{"l",14,10.5,14,16.5}},
-    refresh = {{"p",18.1,6.9,19.8,10.3,19.7,14.1,17.9,17.4,14.7,19.5,11,19.9,7.4,18.6,4.9,15.7,4,12,4.9,8.3,7.4,5.4},{"p",17.5,3.5,18.5,7.2,14.8,8.3}},
-    globe = {{"c",12,12,9.5},{"l",2.5,12,21.5,12},{"p",12,2.5,14.2,3.8,15.9,7.3,16.5,12,15.9,16.8,14.2,20.2,12,21.5,9.8,20.2,8.1,16.8,7.5,12,8.1,7.2,9.7,3.8,12,2.5}},
-    cpu = {{"r",6,6,12,12,2},{"r",9.5,9.5,5,5,0.8},{"l",9,2.5,9,6},{"l",15,2.5,15,6},{"l",9,18,9,21.5},{"l",15,18,15,21.5},{"l",2.5,9,6,9},{"l",2.5,15,6,15},{"l",18,9,21.5,9},{"l",18,15,21.5,15}},
-    code = {{"p",8,7,3,12,8,17},{"p",16,7,21,12,16,17},{"l",14,5,10,19}},
-    arrowup = {{"l",12,20,12,4},{"p",5.5,10.5,12,4,18.5,10.5}},
-    arrowdown = {{"l",12,4,12,20},{"p",5.5,13.5,12,20,18.5,13.5}},
-    arrowleft = {{"l",20,12,4,12},{"p",10.5,5.5,4,12,10.5,18.5}},
-    arrowright = {{"l",4,12,20,12},{"p",13.5,5.5,20,12,13.5,18.5}},
-    chevronup = {{"p",5,15,12,8,19,15}},
-    chevronleft = {{"p",15,5,8,12,15,19}},
-    chevronright = {{"p",9,5,16,12,9,19}},
-    external = {{"p",10,5,5,5,4,6,4,19,5,20,18,20,19,19,19,14},{"p",14,4,20,4,20,10},{"l",20,4,10.5,13.5}},
-    download = {{"l",12,3.5,12,15},{"p",6.5,10,12,15.5,17.5,10},{"p",4,16,4,20,20,20,20,16}},
-    upload = {{"l",12,15.5,12,4},{"p",6.5,9.5,12,4,17.5,9.5},{"p",4,16,4,20,20,20,20,16}},
-    menu = {{"l",4,6,20,6},{"l",4,12,20,12},{"l",4,18,20,18}},
-    more = {{"d",5,12,1.7},{"d",12,12,1.7},{"d",19,12,1.7}},
-    maximize = {{"p",4,9,4,4,9,4},{"p",15,4,20,4,20,9},{"p",20,15,20,20,15,20},{"p",9,20,4,20,4,15}},
-    minimize = {{"p",4,9,9,9,9,4},{"p",15,4,15,9,20,9},{"p",20,15,15,15,15,20},{"p",9,20,9,15,4,15}},
-    move = {{"l",12,3,12,21},{"l",3,12,21,12},{"p",9,6,12,3,15,6},{"p",9,18,12,21,15,18},{"p",6,9,3,12,6,15},{"p",18,9,21,12,18,15}},
-    filter = {{"p",3,5,21,5,14,13,14,20,10,18,10,13,3,5}},
-    pencil = {{"p",4,20,5,15,16,4,20,8,9,19,4,20},{"l",13.5,6.5,17.5,10.5}},
-    copy = {{"r",9,9,12,12,2.5},{"p",15,6,15,4.5,13.5,3,4.5,3,3,4.5,3,13.5,4.5,15,6,15}},
-    link = {{"r",2,9,12,6,3},{"r",10,9,12,6,3},{"l",9,12,15,12}},
-    pin = {{"p",12,22,5.5,12,5.5,8.5,8,4.5,12,3,16,4.5,18.5,8.5,18.5,12,12,22},{"c",12,9.5,2.5}},
-    bookmark = {{"p",6,3,18,3,18,21,12,16.5,6,21,6,3}},
-    tag = {{"p",3,3,12,3,21,12,12,21,3,12,3,3},{"d",7.5,7.5,1.4}},
-    power = {{"p",16,6.1,18.6,8.4,19.9,11.6,19.7,15.1,18.1,18.1,15.4,20.3,12,21,8.6,20.3,5.9,18.1,4.3,15.1,4.1,11.6,5.4,8.4,8,6.1},{"l",12,3,12,12}},
-    logout = {{"p",10,4,5,4,4,5,4,19,5,20,10,20},{"l",9,12,20,12},{"p",16,8,20,12,16,16}},
-    undo = {{"p",8,5,4,9,8,13},{"p",4,9,14,9,18,10.5,20,14,18,18,14,19.5,8,19.5}},
-    alert = {{"p",12,3,22,20,2,20,12,3},{"l",12,9.5,12,14},{"d",12,17,1.1}},
-    checkcircle = {{"c",12,12,9.5},{"p",7.5,12.5,10.5,15.5,16.5,9}},
-    xcircle = {{"c",12,12,9.5},{"l",9,9,15,15},{"l",15,9,9,15}},
-    help = {{"c",12,12,9.5},{"p",9.5,9.5,10,8,11.5,7,13,7,14.5,8,15,9.5,14.5,11,12,12.5,12,14},{"d",12,17,1.1}},
-    ban = {{"c",12,12,9.5},{"l",5.5,5.5,18.5,18.5}},
-    shieldcheck = {{"p",12,2.5,20,5.5,20,12,17,17.5,12,21.5,7,17.5,4,12,4,5.5,12,2.5},{"p",8.5,12,11,14.5,15.5,9.5}},
-    gamepad = {{"r",2.5,7,19,11,5},{"l",7,10.5,7,14.5},{"l",5,12.5,9,12.5},{"d",15.5,11.5,1.1},{"d",17.5,13.5,1.1}},
-    skull = {{"p",4,10,4.4,7.5,5.5,5.3,7.3,3.5,9.5,2.4,12,2,14.5,2.4,16.7,3.5,18.5,5.3,19.6,7.5,20,10},{"p",20,10,20,14.5,16.5,17,16.5,21,7.5,21,7.5,17,4,14.5,4,10},{"d",8.8,11.5,1.8},{"d",15.2,11.5,1.8}},
-    flame = {{"p",12,2.5,15.5,7,18.5,10.5,19,14.5,17,18.5,12,21.5,7,18.5,5,14.5,6,10.5,9,8.5,9.5,5.5,12,2.5},{"p",12,21.5,9.5,18,10,14.5,12,12,14,14.5,14.5,18,12,21.5}},
-    trophy = {{"p",7,3,17,3,17,10,15,14,9,14,7,10,7,3},{"p",7,5,3.5,5,3.5,8,7,10},{"p",17,5,20.5,5,20.5,8,17,10},{"l",12,14,12,18},{"p",8,21,8,18.5,16,18.5,16,21,8,21}},
-    gift = {{"r",3.5,10.5,17,10.5,1.5},{"r",2.5,7,19,3.5,1.5},{"l",12,7,12,21},{"p",12,7,8.5,7,7,5.5,7,4,8.5,3,10.5,3.5,12,7},{"p",12,7,15.5,7,17,5.5,17,4,15.5,3,13.5,3.5,12,7}},
-    dollar = {{"c",12,12,9.5},{"l",12,5,12,7},{"l",12,17,12,19},{"p",15,9.2,13.5,8.2,10.5,8.2,9,9.2,9,11,10.5,12,13.5,12,15,13,15,14.8,13.5,15.8,10.5,15.8,9,14.8}},
-    dice = {{"r",3.5,3.5,17,17,3.5},{"d",8.5,8.5,1.3},{"d",15.5,8.5,1.3},{"d",12,12,1.3},{"d",8.5,15.5,1.3},{"d",15.5,15.5,1.3}},
-    rocket = {{"p",12,2.5,16,7,16,14,14,17,10,17,8,14,8,7,12,2.5},{"c",12,10,1.8},{"p",8,12,4.5,15.5,4.5,19,8,16},{"p",16,12,19.5,15.5,19.5,19,16,16},{"l",12,19.5,12,22}},
-    car = {{"p",3,16,3,12,5,7,8.5,5,15.5,5,19,7,21,12,21,16,3,16},{"l",3.5,12,20.5,12},{"c",7.5,17,2},{"c",16.5,17,2}},
-    map = {{"p",3,6,9,3,15,6,21,3,21,18,15,21,9,18,3,21,3,6},{"l",9,3,9,18},{"l",15,6,15,21}},
-    compass = {{"c",12,12,9.5},{"p",15.5,8.5,13.5,13.5,8.5,15.5,10.5,10.5,15.5,8.5}},
-    anchor = {{"c",12,5,2.2},{"l",12,7.2,12,21},{"l",7.5,11,16.5,11},{"p",20,13,19.4,16.1,17.7,18.7,15.1,20.4,12,21,8.9,20.4,6.3,18.7,4.6,16.1,4,13}},
-    bug = {{"p",17,14,16.6,16.5,15.5,18.6,13.9,20,12,20.5,10.1,20,8.5,18.6,7.4,16.5,7,14,7.4,11.5,8.5,9.4,10.1,8,12,7.5,13.9,8,15.5,9.4,16.6,11.5,17,14},{"c",12,6.5,2.4},{"l",7,10,3.5,8},{"l",7,14,3,14},{"l",7.5,18,4,20.5},{"l",17,10,20.5,8},{"l",17,14,21,14},{"l",16.5,18,20,20.5},{"l",12,8,12,20}},
-    terminal = {{"r",2.5,4.5,19,15,3},{"p",6.5,9.5,9.5,12,6.5,14.5},{"l",12,15,17,15}},
-    database = {{"p",20,6,19.2,7.3,17,8.3,13.8,8.9,10.2,8.9,7,8.3,4.8,7.3,4,6,4.8,4.7,7,3.7,10.2,3.1,13.8,3.1,17,3.7,19.2,4.7,20,6},{"l",4,6,4,18},{"l",20,6,20,18},{"p",20,18,19.6,18.9,18.5,19.8,16.7,20.4,14.5,20.9,12,21,9.5,20.9,7.3,20.4,5.5,19.8,4.4,18.9,4,18},{"p",20,12,19.6,12.9,18.5,13.8,16.7,14.4,14.5,14.9,12,15,9.5,14.9,7.3,14.4,5.5,13.8,4.4,12.9,4,12}},
-    server = {{"r",3,4,18,6,2},{"r",3,14,18,6,2},{"d",7,7,1},{"d",7,17,1}},
-    wifi = {{"p",8.1,14.6,9.9,13.4,12,13,14.1,13.4,15.9,14.6},{"p",4.9,11.4,7,9.8,9.4,8.8,12,8.5,14.6,8.8,17,9.8,19.1,11.4},{"p",1.7,8.2,3.9,6.4,6.5,5.1,9.2,4.3,12,4,14.8,4.3,17.5,5.1,20.1,6.4,22.3,8.2},{"d",12,19,1.4}},
-    battery = {{"r",2.5,7,17,10,2.5},{"l",21.5,10.5,21.5,13.5},{"L",6.5,12,14,12}},
-    cloud = {{"p",7,18.5,5,18.5,2.8,16.5,2.8,13.5,5,11.5,5.5,9.5,8,8,10.5,8.5,12.5,6.5,16,6.5,18.5,9,19,11.5,21,12.5,21.5,15.5,19.5,18.5,7,18.5}},
-    sun = {{"c",12,12,4},{"l",18.8,12,21.5,12},{"l",16.8,16.8,18.7,18.7},{"l",12,18.8,12,21.5},{"l",7.2,16.8,5.3,18.7},{"l",5.2,12,2.5,12},{"l",7.2,7.2,5.3,5.3},{"l",12,5.2,12,2.5},{"l",16.8,7.2,18.7,5.3}},
-    moon = {{"p",21,12,20.5,15,19,17.6,16.8,19.6,14,20.8,11,20.9,8.1,20.1,5.6,18.4,3.9,15.9,3.1,13,3.2,10,4.4,7.2,6.4,5,9,3.5,12,3},{"p",12,3,10.6,5.1,10.1,7.5,10.6,9.9,12,12,14.1,13.4,16.5,13.9,18.9,13.4,21,12}},
-    sparkles = {{"p",12,3,14,10,21,12,14,14,12,21,10,14,3,12,10,10,12,3}},
-    image = {{"r",3,3,18,18,3},{"d",8.5,8.5,1.6},{"p",3,17,8.5,12,13,16.5,16,13.5,21,18.5}},
-    camera = {{"r",2.5,7,19,13,3},{"c",12,13.5,3.5},{"p",8,7,9.5,4,14.5,4,16,7}},
-    video = {{"r",2.5,6,13,12,3},{"p",15.5,10.5,21.5,7,21.5,17,15.5,13.5}},
-    music = {{"l",9,18,9,5.5},{"p",9,5.5,19,3.5,19,15.5},{"c",6.5,18,2.6},{"c",16.5,15.5,2.6}},
-    volume = {{"p",3,9.5,7,9.5,12,5,12,19,7,14.5,3,14.5,3,9.5},{"p",15.9,8.1,17.1,9.9,17.5,12,17.1,14.1,15.9,15.9},{"p",18.7,5.3,20.8,8.4,21.5,12,20.8,15.6,18.7,18.7}},
-    mute = {{"p",3,9.5,7,9.5,12,5,12,19,7,14.5,3,14.5,3,9.5},{"l",16,9.5,21,14.5},{"l",21,9.5,16,14.5}},
-    mic = {{"r",9,3,6,11,3},{"p",5.5,11,5.5,12,8,16,12,17.5,16,16,18.5,12,18.5,11},{"l",12,17.5,12,21},{"l",8.5,21,15.5,21}},
-    clock = {{"c",12,12,9.5},{"p",12,6.5,12,12,15.5,14}},
-    calendar = {{"r",3.5,5,17,16,3},{"l",3.5,10,20.5,10},{"l",8,2.5,8,6.5},{"l",16,2.5,16,6.5}},
-    hourglass = {{"p",6.5,3,17.5,3,17.5,7,12,12,17.5,17,17.5,21,6.5,21,6.5,17,12,12,6.5,7,6.5,3}},
-    mail = {{"r",2.5,5,19,14,3},{"p",3.5,7,12,13.5,20.5,7}},
-    message = {{"p",4,4.5,20,4.5,21,5.5,21,16.5,20,17.5,12,17.5,7,21.5,7,17.5,4,17.5,3,16.5,3,5.5,4,4.5}},
-    lightbulb = {{"p",7.4,14.1,6.1,12.3,5.5,10.2,5.7,8.1,6.5,6,7.9,4.4,9.9,3.4,12,3,14.1,3.4,16.1,4.4,17.5,6,18.3,8.1,18.5,10.2,17.9,12.3,16.6,14.1},{"p",7.4,14.1,9,17,15,17,16.6,14.1},{"l",10,20,14,20}},
-    leaf = {{"p",5,19,4,14,7,8,13,4.5,20,4,19.5,11,16,16,10.5,18,5,19},{"l",5,19,12,12}},
-    drop = {{"p",12,2.5,18,10,19.5,14.5,17.5,19,12,21.5,6.5,19,4.5,14.5,6,10,12,2.5}},
-    snow = {{"l",12,2.5,12,21.5},{"l",3.5,7.2,20.5,16.8},{"l",20.5,7.2,3.5,16.8}},
-    hash = {{"l",9,4,7,20},{"l",17,4,15,20},{"l",4,9,20,9},{"l",3.5,15,19.5,15}},
-    zoomin = {{"c",10.5,10.5,7},{"l",15.5,15.5,21,21},{"l",10.5,7.5,10.5,13.5},{"l",7.5,10.5,13.5,10.5}},
-    zoomout = {{"c",10.5,10.5,7},{"l",15.5,15.5,21,21},{"l",7.5,10.5,13.5,10.5}},
-    magnet = {{"l",5,3,5,12},{"l",19,3,19,12},{"p",19,12,18.7,14.2,17.7,16.1,16.1,17.7,14.2,18.7,12,19,9.8,18.7,7.9,17.7,6.3,16.1,5.3,14.2,5,12},{"l",2.5,6,7.5,6},{"l",16.5,6,21.5,6}},
-    pointer = {{"p",5,3,5,19,9.5,15,13,21,15.5,19.5,12,14,18,14,5,3}},
-    userplus = {{"c",10,8,4},{"p",2,21.1,3.8,18.2,6.6,16.2,10,15.5,13.4,16.2,16.2,18.2,18,21.1},{"l",19,8,19,14},{"l",16,11,22,11}},
-    eyeoff = {{"p",2,12,5,8,8.5,5.8,12,5,15.5,5.8,19,8,22,12,19,16,15.5,18.2,12,19,8.5,18.2,5,16,2,12},{"c",12,12,3.2},{"l",3.5,3.5,20.5,20.5}},
-    unlock = {{"r",4.5,10.5,15,10.5,2.5},{"p",8,10.5,8,7,9.5,4.5,12,3.5,14.5,4.5,16,7},{"d",12,15.7,1.4}},
-    medal = {{"c",12,15,5.5},{"p",8,2.5,10.5,10},{"p",16,2.5,13.5,10},{"d",12,15,1.4}},
-    fish = {{"p",18,12,17.4,13.9,15.8,15.5,13.4,16.6,10.5,17,7.6,16.6,5.2,15.5,3.6,13.9,3,12,3.6,10.1,5.2,8.5,7.6,7.4,10.5,7,13.4,7.4,15.8,8.5,17.4,10.1,18,12},{"p",18,12,22,8,22,16,18,12},{"d",7,10.5,1}},
-    tree = {{"p",12,2.5,18,11,15,11,19.5,17,4.5,17,9,11,6,11,12,2.5},{"l",12,17,12,21.5}},
-    mountain = {{"p",2.5,20,9,8,13,14,15.5,10.5,21.5,20,2.5,20}},
-    signal = {{"l",5,19,5,16},{"l",10,19,10,12},{"l",15,19,15,8},{"l",20,19,20,4}},
-    toggle = {{"r",2,7,20,10,5},{"d",16,12,2.6}},
-    layout = {{"r",3,3,18,18,3},{"l",3,9,21,9},{"l",9,9,9,21}},
-    columns = {{"r",3,3,18,18,3},{"l",12,3,12,21}},
-    sidebar = {{"r",3,3,18,18,3},{"l",9,3,9,21}},
-    apps = {{"r",3.5,3.5,7,7,2},{"r",13.5,3.5,7,7,2},{"r",3.5,13.5,7,7,2},{"r",13.5,13.5,7,7,2}},
-    timer = {{"c",12,13.5,8},{"l",12,13.5,12,9.5},{"l",9.5,2.5,14.5,2.5},{"l",12,2.5,12,5.5}},
-    ghost = {{"p",5,10,5.5,7.3,7.1,5.1,9.3,3.5,12,3,14.7,3.5,16.9,5.1,18.5,7.3,19,10},{"p",19,10,19,21,16.5,19,14.25,21,12,19,9.75,21,7.5,19,5,21,5,10},{"d",9.5,10,1.2},{"d",14.5,10,1.2}},
-    barchart = {{"L",5,20,5,12},{"L",12,20,12,5},{"L",19,20,19,9}},
-    trending = {{"p",3,17,9,11,13,15,21,7},{"p",15,7,21,7,21,13}},
-}
-local ICONALIAS = { -- nama lain -> nama ikon (huruf besar/kecil tidak masalah)
-    gear = "settings", cog = "settings", x = "close", cross = "close", trash2 = "trash", chevrondown = "chevron", lightning = "zap", bolt = "zap", flash = "zap", swords = "sword", crosshairs = "crosshair", aim = "crosshair", location = "pin", mappin = "pin", sound = "volume", speaker = "volume", chat = "message", comment = "message", email = "mail", time = "clock", watch = "clock", picture = "image", photo = "image", movie = "video", edit = "pencil", pen = "pencil", warning = "alert", warn = "alert", error = "xcircle", success = "checkcircle", question = "help", world = "globe", web = "globe", internet = "wifi", cash = "dollar", money = "dollar", coin = "dollar", award = "medal", cup = "trophy", fire = "flame", exit = "logout", signout = "logout", hamburger = "menu", dots = "more", controller = "gamepad", gaming = "gamepad", vehicle = "car", delete = "trash", add = "plus", remove = "minus", download2 = "download", fullscreen = "maximize", expand = "maximize", collapse = "minimize", stats = "barchart", chart = "barchart", graph = "trending", night = "moon", day = "sun", magic = "sparkles", idea = "lightbulb", hourglass2 = "hourglass", password = "key", secure = "lock",
-}
-local GLYPH = {
-    grid = "▦", home = "⌂", sprout = "✿", sliders = "☰", pickaxe = "⚒", hammer = "⚒", zap = "ϟ", wrench = "✎", save = "▣", eraser = "▱",
-    box = "◧", layers = "≋", wheat = "✾", gauge = "◔", activity = "∿", target = "◎", star = "☆", starfill = "★", sort = "⇅", crosshair = "⌖",
-    user = "☺", send = "➤", smile = "☺", info = "ⓘ", palette = "◐", dot = "•", close = "✕", check = "✓", settings = "⚙", folder = "▤", list = "≡", play = "▶", eye = "◉",
-}
-local function mkIcon(parent, name, size, color, props)
-    local ic = {}
+local ICO = {alias = { -- nama lama / nama pendek -> nama lucide
+    home = "house", sliders = "sliders-horizontal", chevron = "chevron-down", close = "x", cross = "x", paw = "paw-print", sort = "arrow-up-down", starfill = "star",
+    trash = "trash-2", trash2 = "trash-2", delete = "trash-2", refresh = "refresh-cw", checkcircle = "circle-check", success = "circle-check", xcircle = "circle-x", error = "circle-x",
+    help = "circle-question-mark", question = "circle-question-mark", shieldcheck = "shield-check", alert = "triangle-alert", warning = "triangle-alert", warn = "triangle-alert",
+    logout = "log-out", exit = "log-out", signout = "log-out", external = "external-link", more = "ellipsis", dots = "ellipsis", filter = "funnel",
+    pin = "map-pin", location = "map-pin", mappin = "map-pin", undo = "undo-2", dollar = "circle-dollar-sign", cash = "circle-dollar-sign", money = "circle-dollar-sign", coin = "circle-dollar-sign",
+    dice = "dice-5", drop = "droplet", snow = "snowflake", zoomin = "zoom-in", zoomout = "zoom-out", userplus = "user-plus", unlock = "lock-open", mute = "volume-x", volume = "volume-2", sound = "volume-2",
+    message = "message-square", chat = "message-square", comment = "message-square", tree = "tree-pine", toggle = "toggle-right", layout = "layout-dashboard", columns = "columns-2", sidebar = "panel-left",
+    apps = "layout-grid", grid = "layout-grid", barchart = "chart-column", stats = "chart-column", chart = "chart-column", trending = "trending-up", graph = "trending-up", rank = "chevrons-up",
+    arrowup = "arrow-up", arrowdown = "arrow-down", arrowleft = "arrow-left", arrowright = "arrow-right", chevronup = "chevron-up", chevrondown = "chevron-down", chevronleft = "chevron-left", chevronright = "chevron-right",
+    eyeoff = "eye-off", gear = "settings", cog = "settings", lightning = "zap", bolt = "zap", flash = "zap", crosshairs = "crosshair", aim = "crosshair", email = "mail", time = "clock",
+    picture = "image", photo = "image", movie = "video", edit = "pencil", world = "globe", web = "globe", internet = "wifi", award = "medal", cup = "trophy", fire = "flame",
+    hamburger = "menu", controller = "gamepad", gaming = "gamepad", vehicle = "car", add = "plus", remove = "minus", download2 = "download", fullscreen = "maximize", expand = "maximize", collapse = "minimize",
+    night = "moon", day = "sun", magic = "sparkles", idea = "lightbulb", hourglass2 = "hourglass", password = "key", secure = "lock",
+}}
+do
+    local BASE = "https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/"
+    local function pack(name)
+        for i = 1, 3 do
+            local ok, res = pcall(function() return loadstring(game:HttpGet(BASE .. name .. "/dist/Icons.lua"))() end)
+            if ok and type(res) == "table" then return res end
+            task.wait(0.4 * i)
+        end
+        warn("[SPHINX] gagal memuat ikon " .. name)
+        return {}
+    end
+    ICO.lucide = pack("lucide")
+    function ICO.getCraft() -- craft baru diunduh saat dipakai, biar start tetap ringan
+        ICO.craft = ICO.craft or pack("craft")
+        return ICO.craft
+    end
+end
+function ICO.get(name) -- -> image, rectOffset, rectSize (nil kalau tidak ketemu)
     name = tostring(name or "dot")
-    do -- nama lain / huruf besar-kecil -> nama ikon baku (tidak menyentuh asset id)
-        local ln = name:lower()
-        if ICONALIAS[ln] then name = ICONALIAS[ln]
-        elseif ICONS[ln] or ln == "search" or ln == "grid" or ln == "bell" or ln == "crown" or ln == "gem" or ln == "rank" then name = ln end
+    name = SPHINX.Icons[name] or SPHINX.Icons[name:lower()] or name
+    if name:match("^%d%d%d+$") then return "rbxassetid://" .. name end
+    if name:match("^rbx") then return name end
+    local from, rest = name:match("^(%a+):(.+)$")
+    if from then name = rest end
+    local key = name:lower()
+    if from ~= "craft" then
+        local img = (from == "lucide" and ICO.lucide[key]) or ICO.lucide[ICO.alias[key] or key]
+        if img then return img end
     end
-    local src = SPHINX.Icons[name] or name
-    local o
-    if src:match("^rbxasset") or src:match("^%d%d%d+$") then
-        o = new("ImageLabel", {BackgroundTransparency = 1, Image = src:match("^%d+$") and ("rbxassetid://" .. src) or src, ImageColor3 = color, ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromOffset(size, size)}, parent)
-        function ic.tint(c, t) play(o, {ImageColor3 = c}, t or 0.2) end
-    elseif name == "search" then -- lensa dibuat dari Frame (lingkaran + gagang)
-        o = new("Frame", {BackgroundTransparency = 1, Size = UDim2.fromOffset(size, size)}, parent)
-        local ring = new("Frame", {BackgroundTransparency = 1, Size = UDim2.fromOffset(size * 0.66, size * 0.66)}, o)
-        corner(ring, "full")
-        local rs = stroke(ring, color, 1.5, 0)
-        local h = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(size * 0.82, size * 0.82), Size = UDim2.fromOffset(size * 0.4, 1.5), Rotation = 45, BackgroundColor3 = color, BorderSizePixel = 0}, o)
-        corner(h, "full")
-        function ic.tint(c, t) play(rs, {Color = c}, t or 0.2) play(h, {BackgroundColor3 = c}, t or 0.2) end
-    elseif name == "grid" then -- ikon dashboard: 4 kotak membulat dari Frame
-        o = new("Frame", {BackgroundTransparency = 1, Size = UDim2.fromOffset(size, size)}, parent)
-        local parts, cs = {}, size * 0.42
-        for i = 0, 3 do
-            local f = new("Frame", {Position = UDim2.fromOffset((i % 2) * (size - cs), math.floor(i / 2) * (size - cs)), Size = UDim2.fromOffset(cs, cs), BackgroundColor3 = color, BorderSizePixel = 0}, o)
-            corner(f, math.max(1, size * 0.14))
-            parts[#parts + 1] = f
-        end
-        function ic.tint(c, t) for _, f in ipairs(parts) do play(f, {BackgroundColor3 = c}, t or 0.2) end end
-    elseif name == "bell" then -- lonceng dibuat dari Frame (kubah + dasar + pemukul)
-        o = new("Frame", {BackgroundTransparency = 1, Size = UDim2.fromOffset(size, size)}, parent)
-        local parts = {}
-        local function part(x, y, w, h, r)
-            local f = new("Frame", {Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundColor3 = color, BorderSizePixel = 0}, o)
-            corner(f, r)
-            parts[#parts + 1] = f
-        end
-        part(size * 0.2, size * 0.08, size * 0.6, size * 0.6, "full")
-        part(size * 0.2, size * 0.4, size * 0.6, size * 0.28, 1)
-        part(size * 0.08, size * 0.64, size * 0.84, math.max(1.5, size * 0.12), "full")
-        part(size * 0.38, size * 0.82, size * 0.24, size * 0.16, "full")
-        function ic.tint(c, t) for _, f in ipairs(parts) do play(f, {BackgroundColor3 = c}, t or 0.2) end end
-    elseif name == "crown" or name == "gem" or name == "rank" then -- ikon rank dari Frame (tidak bergantung font/emoji, jadi tidak jadi "[]")
-        o = new("Frame", {BackgroundTransparency = 1, Size = UDim2.fromOffset(size, size)}, parent)
-        local parts = {}
-        local function part(cx, cy, w, h, rot, r, col, tr) -- pusat (cx, cy) & ukuran (w, h) dalam fraksi `size`
-            local f = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(size * cx, size * cy), Size = UDim2.fromOffset(math.max(1, size * w), math.max(1, size * h)),
-                Rotation = rot or 0, BackgroundColor3 = col or color, BackgroundTransparency = tr or 0, BorderSizePixel = 0}, o)
-            if r then corner(f, r) end
-            if not col then parts[#parts + 1] = f end
-        end
-        if name == "crown" then
-            part(0.5, 0.58, 0.84, 0.30, 0)           -- badan
-            part(0.5, 0.82, 0.84, 0.12, 0, 1)        -- alas
-            part(0.17, 0.40, 0.26, 0.26, 45)         -- 3 ujung runcing
-            part(0.5, 0.33, 0.32, 0.32, 45)
-            part(0.83, 0.40, 0.26, 0.26, 45)
-        elseif name == "gem" then
-            part(0.5, 0.5, 0.60, 0.60, 45, 1)        -- berlian
-            part(0.5, 0.5, 0.26, 0.26, 45, 1, WHITE, 0.55) -- kilau di tengah
-        else -- "rank": 3 chevron bertumpuk (lencana pangkat)
-            for _, y0 in ipairs({0.12, 0.37, 0.62}) do
-                part(0.5 - 0.22, y0 + 0.17, 0.56, 0.14, -38, 1)
-                part(0.5 + 0.22, y0 + 0.17, 0.56, 0.14, 38, 1)
-            end
-        end
-        function ic.tint(c, t) for _, f in ipairs(parts) do play(f, {BackgroundColor3 = c}, t or 0.2) end end
-    elseif ICONS[name] then -- ikon vektor: garis / lingkaran / kotak digambar dari Frame (tanpa asset id), warna lewat ic.tint
-        o = new("Frame", {BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromOffset(size, size)}, parent)
-        local parts, cur = {}, color
-        local k, th = size / 24, math.max(1, size * 0.085)
-        local function fill(cx, cy, w, h, rot, r)
-            local f = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(cx * k, cy * k), Size = UDim2.fromOffset(math.max(1, w), math.max(1, h)),
-                Rotation = rot or 0, BackgroundColor3 = cur, BorderSizePixel = 0}, o)
-            if r then corner(f, r) end
-            parts[#parts + 1] = {f}
-        end
-        local function ring(cx, cy, w, h, r)
-            local f = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(cx * k, cy * k), Size = UDim2.fromOffset(math.max(1, w - th), math.max(1, h - th)),
-                BackgroundTransparency = 1, BorderSizePixel = 0}, o)
-            corner(f, r)
-            parts[#parts + 1] = {f, stroke(f, cur, th, 0)}
-        end
-        local function seg(x1, y1, x2, y2, w)
-            local dx, dy = (x2 - x1) * k, (y2 - y1) * k
-            fill((x1 + x2) / 2, (y1 + y2) / 2, math.sqrt(dx * dx + dy * dy) + w, w, math.deg(math.atan2(dy, dx)), "full")
-        end
-        local function build(nm)
-            for _, p in ipairs(parts) do p[1]:Destroy() end
-            parts = {}
-            for _, sh in ipairs(ICONS[nm]) do
-                local t = sh[1]
-                if t == "l" then seg(sh[2], sh[3], sh[4], sh[5], th)
-                elseif t == "L" then seg(sh[2], sh[3], sh[4], sh[5], th * 2.4)
-                elseif t == "p" then for i = 2, #sh - 3, 2 do seg(sh[i], sh[i + 1], sh[i + 2], sh[i + 3], th) end
-                elseif t == "c" then ring(sh[2], sh[3], sh[4] * 2 * k, sh[4] * 2 * k, "full")
-                elseif t == "d" then fill(sh[2], sh[3], sh[4] * 2 * k, sh[4] * 2 * k, 0, "full")
-                elseif t == "r" then ring(sh[2] + sh[4] / 2, sh[3] + sh[5] / 2, sh[4] * k, sh[5] * k, math.max(1, sh[6] * k))
-                end
-            end
-        end
-        build(name)
-        function ic.tint(c, t)
-            cur = c
-            for _, p in ipairs(parts) do
-                if p[2] then play(p[2], {Color = c}, t or 0.2) else play(p[1], {BackgroundColor3 = c}, t or 0.2) end
-            end
-        end
-        function ic.set(nm) if ICONS[nm] then build(nm) end end -- ganti bentuk ikon (dipakai bintang favorit)
-    else
-        o = text(parent, {Text = GLYPH[name] or name, Size = UDim2.fromOffset(size, size), TextXAlignment = XC, TextYAlignment = YC, W = 3, TextSize = math.floor(size * 1.05), TextColor3 = color, TextTruncate = NOTRUNC})
-        function ic.tint(c, t) play(o, {TextColor3 = c}, t or 0.2) end
+    if from ~= "lucide" then
+        local craft = ICO.getCraft()
+        local set = craft.Icons
+        local c = set and (set[name] or set[key] or set[key .. "-stroke"])
+        if c then return craft.Spritesheets[tostring(c.Image)], c.ImageRectPosition, c.ImageRectSize end
     end
+end
+local function mkIcon(parent, name, size, color, props)
+    local o = new("ImageLabel", {BackgroundTransparency = 1, BorderSizePixel = 0, ImageColor3 = color, ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromOffset(size, size)}, parent)
+    local ic = {inst = o}
+    function ic.set(nm)
+        local img, off, rect = ICO.get(nm)
+        if not img then
+            if next(ICO.lucide) then warn("[SPHINX] ikon tidak ada: " .. tostring(nm)) end
+            img = ICO.lucide.dot or ""
+        end
+        o.Image, o.ImageRectOffset, o.ImageRectSize = img, off or Vector2.new(), rect or Vector2.new()
+    end
+    function ic.tint(c, t) play(o, {ImageColor3 = c}, t or 0.2) end
+    ic.set(name)
     for k, v in pairs(props or {}) do o[k] = v end
-    ic.inst = o
     return ic
 end
 
@@ -833,25 +633,10 @@ function SPHINX:KeySystem(cfg)
     local pl = Players.LocalPlayer
     local pg = pl:WaitForChild("PlayerGui")
     local host = pg
-    pcall(function() if gethui then host = gethui() end end) -- cadangan: gethui()
-    pcall(function() -- UTAMA: CoreGui (dites dulu pakai Folder; kalau ditolak executor, tetap gethui() / PlayerGui)
-        local cg = game:GetService("CoreGui")
-        local t = Instance.new("Folder")
-        t.Parent = cg
-        local okp = (t.Parent == cg)
-        t:Destroy()
-        if okp then host = cg end
-    end)
-    do -- hapus sisa UI lama di semua tempat yang mungkin (CoreGui, gethui, PlayerGui)
-        local list = {host, pg}
-        pcall(function() if gethui then list[#list + 1] = gethui() end end)
-        pcall(function() list[#list + 1] = game:GetService("CoreGui") end)
-        for _, h in ipairs(list) do
-            pcall(function()
-                local old = h:FindFirstChild("SPHINX_KEY")
-                if old then old:Destroy() end
-            end)
-        end
+    pcall(function() if gethui then host = gethui() end end)
+    for _, h in ipairs({host, pg}) do
+        local old = h:FindFirstChild("SPHINX_KEY")
+        if old then old:Destroy() end
     end
     pcall(function() local ob = Lighting:FindFirstChild("SPHINX_KeyBlur") if ob then ob:Destroy() end end)
     local gui = new("ScreenGui", {Name = "SPHINX_KEY", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 120})
@@ -1301,621 +1086,6 @@ function SPHINX:KeySystem(cfg)
     return result
 end
 
--- ANTI MENTAL + ANTI RAGDOLL (Settings > General > Utilities). AUTO ON, tidak ada toggle & tidak bisa dimatikan.
--- 10 LAPIS pertahanan, semuanya ON default. Satu lapis bisa dimatikan lewat kode: SPHINX.AntiRagdoll.SetLayer("Nama", false)  (atau getgenv().AntiRagdollSetLayer)
---   1 State    : state Ragdoll/FallingDown/Physics dikunci OFF, kalau tetap masuk langsung dibalikin ke GettingUp
---   2 Platform : PlatformStand dipaksa false
---   3 Joints   : Motor6D di-cache (Enabled/C0/C1 dipulihkan, kalau dihapus dibuat ulang) + constraint ragdoll (BallSocket/Hinge/Rod) dihapus
---   4 Clamp    : kecepatan & putaran (spin) di-cap DUA kali per frame (Stepped sebelum fisika + Heartbeat sesudahnya), anggota badan yang lepas ikut di-nol-kan
---   5 Mover    : BodyMover / constraint mover berkekuatan ekstrem di karakter dihapus (BodyVelocity, BodyAngularVelocity, LinearVelocity, VectorForce, Torque, dll)
---   6 Collide  : bagian tubuh pemain lain CanCollide=false tiap frame (anti fling lewat tabrakan)
---   7 Mass     : HumanoidRootPart dibuat berat + tidak mantul (CustomPhysicalProperties), dikembalikan saat refresh
---   8 Void     : kalau terlempar sampai mau jatuh ke void, balik ke posisi aman terakhir
---   9 Flag     : atribut / BoolValue bernama "ragdoll" di karakter dipaksa false
---  10 Watchdog : tiap 0.25 dtk cek semua lapis masih hidup (karakter/humanoid diganti, game meng-enable state lagi, koneksi putus) lalu dipasang ulang
--- Deteksi mental : lonjakan kecepatan (relatif ke WalkSpeed, jadi jalan biasa tidak ke-freeze) atau spin berlebihan -> kecepatan di-cap, spin dibuang, balik ke posisi aman terakhir.
--- Teleport & tween CFrame tetap lolos. Tween yang pakai Anchored / PlatformStand / BodyMover kencang: panggil SPHINX.AntiRagdoll.AllowMove(detik) atau getgenv().AntiRagdollAllowMove(detik) sebelum mulai.
-SPHINX.AntiRagdoll = (function()
-    local LocalPlayer = Players.LocalPlayer
-    local Workspace = game:GetService("Workspace")
-    local Enabled = true
-    local Character = nil
-    local Humanoid = nil
-    local RootPart = nil
-    local Motors = {}
-    local MotorConns = {}
-    local StateConn = nil
-    local PlatformConn = nil
-    local DescendantConn = nil
-    local HeartbeatConn = nil
-    local LastStableCF = nil
-    local LastSave = 0
-    local Busy = false
-    local LastSetPos = nil
-    local ExternalUntil = 0
-    local LastVelMag = 0
-    local LastVoidFix = 0
-    local WatchAcc = 0
-    local SetupToken = 0
-    local OrigPhys = nil
-    local SetupCharacter = nil
-    local VelThreshold = 110
-    local AngLimit = 50 -- rad/s, di atas ini dianggap spin fling
-    local MoverLinearMax = 400
-    local MoverAngularMax = 150
-    local MoverForceMax = 50000
-    local MassDensity = 30
-    local ZERO = Vector3.new(0, 0, 0)
-    local Layers = {
-        State = true,
-        Platform = true,
-        Joints = true,
-        Clamp = true,
-        Mover = true,
-        Collide = true,
-        Mass = true,
-        Void = true,
-        Flag = true
-    }
-    local RagdollStates = {
-        [Enum.HumanoidStateType.Ragdoll] = true,
-        [Enum.HumanoidStateType.FallingDown] = true,
-        [Enum.HumanoidStateType.Physics] = true
-    }
-    local RagdollJoints = {
-        BallSocketConstraint = true,
-        HingeConstraint = true,
-        RodConstraint = true
-    }
-    local MoverClasses = {
-        BodyVelocity = true,
-        BodyAngularVelocity = true,
-        BodyThrust = true,
-        BodyForce = true,
-        BodyPosition = true,
-        LinearVelocity = true,
-        AngularVelocity = true,
-        VectorForce = true,
-        Torque = true
-    }
-    local function Active(Name)
-        return Enabled and Layers[Name] == true
-    end
-
-    -- LAPIS 3: Joints
-    local function ClearMotors()
-        for _, Conn in pairs(MotorConns) do
-            Conn:Disconnect()
-        end
-        table.clear(MotorConns)
-        table.clear(Motors)
-    end
-    local function CacheMotor(Motor)
-        if Motors[Motor] then
-            return
-        end
-        Motors[Motor] = {
-            C0 = Motor.C0,
-            C1 = Motor.C1,
-            Part0 = Motor.Part0,
-            Part1 = Motor.Part1,
-            Name = Motor.Name
-        }
-        MotorConns[Motor] = Motor:GetPropertyChangedSignal("Enabled"):Connect(function()
-            if Active("Joints") and not Motor.Enabled then
-                Motor.Enabled = true
-            end
-        end)
-    end
-    local function RecreateMotor(OldMotor, Data)
-        if not Data.Part0 or not Data.Part1 then
-            return
-        end
-        local NewMotor = Instance.new("Motor6D")
-        NewMotor.Name = Data.Name
-        NewMotor.Part0 = Data.Part0
-        NewMotor.Part1 = Data.Part1
-        NewMotor.C0 = Data.C0
-        NewMotor.C1 = Data.C1
-        NewMotor.Parent = Data.Part0
-        Motors[OldMotor] = nil
-        if MotorConns[OldMotor] then
-            MotorConns[OldMotor]:Disconnect()
-            MotorConns[OldMotor] = nil
-        end
-        CacheMotor(NewMotor)
-    end
-
-    -- LAPIS 4: Clamp (anggota badan yang terlepas dari assembly utama ikut di-nol-kan)
-    local function ZeroLimbs()
-        if not Character or not RootPart then
-            return
-        end
-        pcall(function()
-            local Main = RootPart.AssemblyRootPart
-            for _, Part in ipairs(Character:GetChildren()) do
-                if Part:IsA("BasePart") and Part.AssemblyRootPart ~= Main then
-                    Part.AssemblyLinearVelocity = ZERO
-                    Part.AssemblyAngularVelocity = ZERO
-                end
-            end
-        end)
-    end
-    -- batas relatif ke WalkSpeed, jadi jalan biasa (termasuk speed tinggi) tidak kena. return true kalau ada yang di-cap
-    local function ClampNow(State)
-        local Vel = RootPart.AssemblyLinearVelocity
-        local Ang = RootPart.AssemblyAngularVelocity
-        local Horizontal = Vector3.new(Vel.X, 0, Vel.Z)
-        local WalkSpeed = Humanoid.WalkSpeed
-        local Walking = State == Enum.HumanoidStateType.Running or State == Enum.HumanoidStateType.RunningNoPhysics
-        local Limit = math.max(VelThreshold, WalkSpeed * 1.6 + 30)
-        if Walking then
-            Limit = Limit * 1.5
-        end
-        if Horizontal.Magnitude > Limit or (Vel.Y > Limit and State ~= Enum.HumanoidStateType.Jumping) then
-            if Horizontal.Magnitude > WalkSpeed then
-                Horizontal = Horizontal.Unit * WalkSpeed
-            end
-            RootPart.AssemblyLinearVelocity = Vector3.new(Horizontal.X, math.clamp(Vel.Y, -35, 35), Horizontal.Z)
-            RootPart.AssemblyAngularVelocity = ZERO
-            ZeroLimbs()
-            return true
-        elseif Ang.Magnitude > AngLimit then
-            RootPart.AssemblyAngularVelocity = ZERO
-            ZeroLimbs()
-            return true
-        end
-        return false
-    end
-    -- jalan SEBELUM fisika tiap frame (Stepped): lonjakan dibuang sebelum sempat menggerakkan karakter
-    local function PreClamp()
-        if not Active("Clamp") or not Humanoid or not RootPart or not RootPart.Parent then
-            return
-        end
-        if os.clock() < ExternalUntil then
-            return
-        end
-        local State = Humanoid:GetState()
-        if State == Enum.HumanoidStateType.Seated or State == Enum.HumanoidStateType.Dead then
-            return
-        end
-        ClampNow(State)
-    end
-
-    -- LAPIS 5: Mover
-    local function MoverTooStrong(Obj)
-        local Ok, Bad = pcall(function()
-            local C = Obj.ClassName
-            if C == "BodyVelocity" then
-                return Obj.Velocity.Magnitude > MoverLinearMax
-            elseif C == "BodyAngularVelocity" then
-                return Obj.AngularVelocity.Magnitude > MoverAngularMax
-            elseif C == "BodyThrust" or C == "BodyForce" then
-                return Obj.Force.Magnitude > MoverForceMax
-            elseif C == "BodyPosition" then
-                return RootPart ~= nil and (Obj.Position - RootPart.Position).Magnitude > 600
-            elseif C == "LinearVelocity" then
-                return Obj.VectorVelocity.Magnitude > MoverLinearMax
-            elseif C == "AngularVelocity" then
-                return Obj.AngularVelocity.Magnitude > MoverAngularMax
-            elseif C == "VectorForce" then
-                return Obj.Force.Magnitude > MoverForceMax
-            elseif C == "Torque" then
-                return Obj.Torque.Magnitude > MoverForceMax
-            end
-            return false
-        end)
-        return Ok and Bad == true
-    end
-    local function CheckMover(Obj)
-        if not Active("Mover") or os.clock() < ExternalUntil then
-            return
-        end
-        if MoverClasses[Obj.ClassName] and MoverTooStrong(Obj) then
-            pcall(function()
-                Obj:Destroy()
-            end)
-        end
-    end
-
-    -- LAPIS 6: Collide (anti fling tabrakan). Bagian tubuh langsung dicek tiap frame, aksesori/tool (descendant) dicek tiap tick watchdog
-    local function NoCollideChar(Char, Deep)
-        local List = Deep and Char:GetDescendants() or Char:GetChildren()
-        for _, Obj in ipairs(List) do
-            if Obj:IsA("BasePart") and Obj.CanCollide then
-                Obj.CanCollide = false
-            end
-        end
-    end
-    local function NoCollideOthers(Deep)
-        for _, P in ipairs(Players:GetPlayers()) do
-            if P ~= LocalPlayer then
-                local Char = P.Character
-                if Char then
-                    NoCollideChar(Char, Deep)
-                end
-            end
-        end
-    end
-
-    -- LAPIS 7: Mass
-    local function ApplyMass()
-        if not Active("Mass") or not RootPart then
-            return
-        end
-        pcall(function()
-            if OrigPhys == nil then
-                OrigPhys = {Part = RootPart, Props = RootPart.CustomPhysicalProperties or false}
-            end
-            RootPart.CustomPhysicalProperties = PhysicalProperties.new(MassDensity, 0.3, 0, 1, 1)
-        end)
-    end
-    local function RestoreMass()
-        local Old = OrigPhys
-        OrigPhys = nil
-        if Old and Old.Part and Old.Part.Parent then
-            pcall(function()
-                Old.Part.CustomPhysicalProperties = Old.Props or nil
-            end)
-        end
-    end
-
-    -- LAPIS 9: Flag
-    local function IsRagdollName(Name)
-        return type(Name) == "string" and string.find(string.lower(Name), "ragdoll", 1, true) ~= nil
-    end
-    local function ClearFlagsOn(Holder)
-        for Name, Value in pairs(Holder:GetAttributes()) do
-            if type(Value) == "boolean" and Value and IsRagdollName(Name) then
-                Holder:SetAttribute(Name, false)
-            end
-        end
-        for _, Child in ipairs(Holder:GetChildren()) do
-            if Child:IsA("BoolValue") and Child.Value and IsRagdollName(Child.Name) then
-                Child.Value = false
-            end
-        end
-    end
-    local function ClearFlags()
-        if not Active("Flag") then
-            return
-        end
-        pcall(function()
-            if Character then
-                ClearFlagsOn(Character)
-            end
-            if Humanoid then
-                ClearFlagsOn(Humanoid)
-            end
-            if RootPart then
-                ClearFlagsOn(RootPart)
-            end
-            ClearFlagsOn(LocalPlayer)
-        end)
-    end
-
-    local function DisconnectHumanoid()
-        if StateConn then
-            StateConn:Disconnect()
-            StateConn = nil
-        end
-        if PlatformConn then
-            PlatformConn:Disconnect()
-            PlatformConn = nil
-        end
-        if DescendantConn then
-            DescendantConn:Disconnect()
-            DescendantConn = nil
-        end
-        if HeartbeatConn then
-            HeartbeatConn:Disconnect()
-            HeartbeatConn = nil
-        end
-        RestoreMass()
-        LastStableCF = nil
-        LastSetPos = nil
-        Humanoid = nil
-        RootPart = nil
-        ClearMotors()
-    end
-
-    -- LAPIS 1-3: pemulihan penuh
-    local function Recover(Snap)
-        if Busy or not Enabled or not Character or not Humanoid or not RootPart then
-            return
-        end
-        local External = os.clock() < ExternalUntil
-        if External then
-            Snap = false
-        end
-        Busy = true
-        local Char = Character
-        task.wait(0.01)
-        pcall(function()
-            for _, Desc in ipairs(Char:GetDescendants()) do
-                if RagdollJoints[Desc.ClassName] then
-                    Desc:Destroy()
-                end
-            end
-            if not External then
-                Humanoid.PlatformStand = false
-            end
-            Humanoid.AutoRotate = true
-            RootPart.AssemblyLinearVelocity = ZERO
-            RootPart.AssemblyAngularVelocity = ZERO
-            ZeroLimbs()
-            if Snap and LastStableCF then
-                RootPart.CFrame = LastStableCF
-                LastSetPos = LastStableCF.Position
-            end
-            Humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-        end)
-        task.wait(0.02)
-        pcall(function()
-            Humanoid:ChangeState(Enum.HumanoidStateType.Running)
-        end)
-        Busy = false
-    end
-
-    local function ForceStand(Dt)
-        Dt = Dt or 1 / 60
-        if not Enabled then
-            return
-        end
-        if not Humanoid or not RootPart then
-            return
-        end
-        local Now = os.clock()
-        if Layers.Platform and Humanoid.PlatformStand and Now >= ExternalUntil then
-            Humanoid.PlatformStand = false
-        end
-        local State = Humanoid:GetState()
-        if Layers.State and RagdollStates[State] then
-            task.spawn(Recover, true)
-        end
-        if Layers.Joints then
-            local ToRecreate = {}
-            for Motor, Data in pairs(Motors) do
-                if not Motor.Parent then
-                    table.insert(ToRecreate, {Motor, Data})
-                elseif not Motor.Enabled then
-                    Motor.Enabled = true
-                elseif Motor.C0 ~= Data.C0 or Motor.C1 ~= Data.C1 then
-                    Motor.C0 = Data.C0
-                    Motor.C1 = Data.C1
-                end
-            end
-            for _, Entry in ipairs(ToRecreate) do
-                RecreateMotor(Entry[1], Entry[2])
-            end
-        end
-        local CurrentPos = RootPart.Position
-        local Vel = RootPart.AssemblyLinearVelocity
-        local VelMag = Vel.Magnitude
-        local PhysMax = math.max(VelMag, LastVelMag) * Dt * 1.5 + 0.02 + Dt * 2
-        LastVelMag = VelMag
-        if LastSetPos and (CurrentPos - LastSetPos).Magnitude > PhysMax then
-            ExternalUntil = Now + 0.25
-        end
-        LastSetPos = CurrentPos
-        if Now < ExternalUntil or State == Enum.HumanoidStateType.Seated or State == Enum.HumanoidStateType.Dead then
-            LastStableCF = RootPart.CFrame
-            return
-        end
-        -- LAPIS 8: Void. Terlempar sampai mau kena FallenPartsDestroyHeight -> balik ke posisi aman terakhir
-        if Layers.Void and LastStableCF and Now - LastVoidFix > 1 then
-            local VoidY = Workspace.FallenPartsDestroyHeight
-            if VoidY > -1e6 and CurrentPos.Y < VoidY + 40 and LastStableCF.Position.Y > VoidY + 40 then
-                LastVoidFix = Now
-                pcall(function()
-                    RootPart.AssemblyLinearVelocity = ZERO
-                    RootPart.AssemblyAngularVelocity = ZERO
-                    ZeroLimbs()
-                    RootPart.CFrame = LastStableCF + Vector3.new(0, 3, 0)
-                    LastSetPos = RootPart.Position
-                end)
-                return
-            end
-        end
-        -- LAPIS 4 (sesudah fisika): cap lagi kalau masih ada yang lolos dari Stepped
-        local Hit = false
-        if Layers.Clamp then
-            Hit = ClampNow(State)
-        end
-        local Walking = State == Enum.HumanoidStateType.Running or State == Enum.HumanoidStateType.RunningNoPhysics
-        if not Hit and Walking and Now - LastSave > 0.15 then
-            LastStableCF = RootPart.CFrame
-            LastSave = Now
-        end
-        if RootPart.Anchored then
-            RootPart.Anchored = false
-        end
-    end
-
-    -- LAPIS 10: Watchdog (tiap 0.25 dtk)
-    local function Watchdog()
-        local Char = LocalPlayer.Character
-        if Char and Char.Parent and Char ~= Character then
-            task.spawn(SetupCharacter, Char)
-            return
-        end
-        if not Character or not Humanoid or not RootPart then
-            return
-        end
-        if not Humanoid.Parent or not RootPart.Parent then
-            if Character.Parent and Character:FindFirstChildOfClass("Humanoid") and Character:FindFirstChild("HumanoidRootPart") then
-                task.spawn(SetupCharacter, Character)
-            end
-            return
-        end
-        if not (HeartbeatConn and HeartbeatConn.Connected and StateConn and StateConn.Connected and PlatformConn and PlatformConn.Connected and DescendantConn and DescendantConn.Connected) then
-            task.spawn(SetupCharacter, Character)
-            return
-        end
-        if Layers.State then
-            for State in pairs(RagdollStates) do
-                if Humanoid:GetStateEnabled(State) then
-                    Humanoid:SetStateEnabled(State, false)
-                end
-            end
-        end
-        Humanoid.RequiresNeck = false
-        if Layers.Mass then
-            local P = RootPart.CustomPhysicalProperties
-            if not P or P.Density ~= MassDensity then
-                ApplyMass()
-            end
-        end
-        if Layers.Mover and os.clock() >= ExternalUntil then
-            for _, Obj in ipairs(Character:GetDescendants()) do
-                if MoverClasses[Obj.ClassName] then
-                    CheckMover(Obj)
-                end
-            end
-        end
-        if Layers.Collide then
-            NoCollideOthers(true)
-        end
-        ClearFlags()
-    end
-
-    SetupCharacter = function(Char)
-        SetupToken = SetupToken + 1
-        local Token = SetupToken
-        DisconnectHumanoid()
-        Character = Char
-        local Hum = Char:WaitForChild("Humanoid")
-        local Root = Char:WaitForChild("HumanoidRootPart")
-        if Token ~= SetupToken or not Enabled then
-            return
-        end
-        Humanoid = Hum
-        RootPart = Root
-        for _, Desc in ipairs(Char:GetDescendants()) do
-            if Desc:IsA("Motor6D") then
-                CacheMotor(Desc)
-            end
-        end
-        Hum.BreakJointsOnDeath = false
-        Hum.RequiresNeck = false
-        Hum.AutoRotate = true
-        if Layers.State then
-            for State in pairs(RagdollStates) do
-                Hum:SetStateEnabled(State, false)
-            end
-        end
-        StateConn = Hum.StateChanged:Connect(function(_, NewState)
-            if Active("State") and RagdollStates[NewState] then
-                Hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-                task.spawn(Recover, true)
-            end
-        end)
-        PlatformConn = Hum:GetPropertyChangedSignal("PlatformStand"):Connect(function()
-            if Active("Platform") and Hum.PlatformStand and os.clock() >= ExternalUntil then
-                Hum.PlatformStand = false
-                task.spawn(Recover, true)
-            end
-        end)
-        DescendantConn = Char.DescendantAdded:Connect(function(Desc)
-            if Desc:IsA("Motor6D") then
-                CacheMotor(Desc)
-            elseif RagdollJoints[Desc.ClassName] then
-                if Active("Joints") then
-                    Desc:Destroy()
-                end
-            elseif MoverClasses[Desc.ClassName] then
-                task.defer(CheckMover, Desc)
-            elseif Desc:IsA("BoolValue") and Active("Flag") and IsRagdollName(Desc.Name) then
-                Desc.Value = false
-            end
-        end)
-        LastStableCF = Root.CFrame
-        ApplyMass()
-        ClearFlags()
-        HeartbeatConn = RunService.Heartbeat:Connect(ForceStand)
-    end
-    local function SetEnabled(_)
-        Enabled = true -- auto ON, tidak bisa dimatikan
-        if LocalPlayer.Character and not HeartbeatConn then
-            task.spawn(SetupCharacter, LocalPlayer.Character)
-        end
-    end
-    local CharAddedConn = LocalPlayer.CharacterAdded:Connect(function(Char)
-        if Enabled then
-            task.wait(0.1)
-            SetupCharacter(Char)
-        end
-    end)
-    -- jalan SEBELUM fisika: LAPIS 6 (Collide) + LAPIS 4 (Clamp pra-fisika)
-    local SteppedConn = RunService.Stepped:Connect(function()
-        if not Enabled then
-            return
-        end
-        if Layers.Collide then
-            pcall(NoCollideOthers, false)
-        end
-        pcall(PreClamp)
-    end)
-    local WatchConn = RunService.Heartbeat:Connect(function(Dt)
-        if not Enabled then
-            return
-        end
-        WatchAcc = WatchAcc + Dt
-        if WatchAcc < 0.25 then
-            return
-        end
-        WatchAcc = 0
-        pcall(Watchdog)
-    end)
-    SPHINX.OnUnload(function() -- refresh: matikan instance lama (semua koneksi) supaya tidak numpuk
-        Enabled = false
-        pcall(function() CharAddedConn:Disconnect() end)
-        pcall(function() SteppedConn:Disconnect() end)
-        pcall(function() WatchConn:Disconnect() end)
-        pcall(DisconnectHumanoid)
-    end)
-    SetEnabled(true)
-    local function AllowMove(Duration)
-        ExternalUntil = os.clock() + (Duration or 1)
-    end
-    local function SetLayer(Name, Value)
-        if Layers[Name] == nil then
-            return false
-        end
-        Layers[Name] = Value and true or false
-        if Name == "Mass" then
-            if Layers.Mass then
-                ApplyMass()
-            else
-                RestoreMass()
-            end
-        elseif Name == "State" and not Layers.State and Humanoid then
-            for State in pairs(RagdollStates) do
-                pcall(function() Humanoid:SetStateEnabled(State, true) end)
-            end
-        end
-        return true
-    end
-    pcall(function()
-        local Env = (getgenv and getgenv()) or _G
-        Env.AntiRagdollAllowMove = AllowMove
-        Env.AntiRagdollSetLayer = SetLayer
-    end)
-    return {
-        Set = SetEnabled,
-        IsEnabled = function() return Enabled end,
-        AllowMove = AllowMove,
-        SetLayer = SetLayer,
-        GetLayers = function()
-            local Copy = {}
-            for K, V in pairs(Layers) do
-                Copy[K] = V
-            end
-            return Copy
-        end
-    }
-end)()
-
 function SPHINX:CreateWindow(C)
     C = C or {}
     SPHINX._tk = 1.25 -- ukuran teks sesuai video: judul baris ~14, deskripsi ~11, tab ~14
@@ -1948,25 +1118,10 @@ function SPHINX:CreateWindow(C)
     local pl = Players.LocalPlayer
     local pg = pl:WaitForChild("PlayerGui")
     local host = pg
-    pcall(function() if gethui then host = gethui() end end) -- cadangan: gethui()
-    pcall(function() -- UTAMA: CoreGui (dites dulu pakai Folder; kalau ditolak executor, tetap gethui() / PlayerGui)
-        local cg = game:GetService("CoreGui")
-        local t = Instance.new("Folder")
-        t.Parent = cg
-        local okp = (t.Parent == cg)
-        t:Destroy()
-        if okp then host = cg end
-    end)
-    do -- hapus sisa UI lama di semua tempat yang mungkin (CoreGui, gethui, PlayerGui)
-        local list = {host, pg}
-        pcall(function() if gethui then list[#list + 1] = gethui() end end)
-        pcall(function() list[#list + 1] = game:GetService("CoreGui") end)
-        for _, h in ipairs(list) do
-            pcall(function()
-                local old = h:FindFirstChild("SPHINX_HUB")
-                if old then old:Destroy() end
-            end)
-        end
+    pcall(function() if gethui then host = gethui() end end)
+    for _, h in ipairs({host, pg}) do
+        local old = h:FindFirstChild("SPHINX_HUB")
+        if old then old:Destroy() end
     end
     pcall(function()
         local ob = Lighting:FindFirstChild("SPHINX_Blur")
@@ -2766,7 +1921,6 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         if p.badge then set(p.badge, {BackgroundTransparency = 1}) end
         set(p.bar, {Size = UDim2.fromOffset(3, 0)}) -- tanpa garis indikator (video)
         set(p.barGlow, {Size = UDim2.fromOffset(7, 0), BackgroundTransparency = 1})
-        if p.iconGlow then set(p.iconGlow, {Transparency = 1}) end
     end
     local function paintSettingsBtn(on)
         play(setBtn, {BackgroundTransparency = on and 0.9 or 0.935}, 0.2)
@@ -2776,8 +1930,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
     local function updateStar()
         local p = pages[cur]
         local on = p ~= nil and not p.hidden and favs[p.key] == true
-        if starIc.inst:IsA("TextLabel") then starIc.inst.Text = on and "★" or "☆" elseif starIc.set then starIc.set(on and "starfill" or "star") end
-        starIc.tint(on and T.accentL or T.mid)
+        starIc.tint(on and T.accentL or T.faint)
     end
 
     local function createPage(gname, name, icon, subtitle, columns, hidden)
@@ -2798,17 +1951,14 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             corner(p.badge, 6)
             new("UIGradient", {Rotation = 45, Color = ColorSequence.new(WHITE, Color3.fromRGB(170, 170, 182))}, p.badge)
             p.icon = mkIcon(p.badge, icon or "dot", 14, T.navIc, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5)})
-            if p.icon.inst:IsA("TextLabel") then -- ikon teks: outline lembut supaya terlihat bercahaya saat aktif
-                p.iconGlow = skin(new("UIStroke", {Thickness = 1.5, Transparency = 1}, p.icon.inst), "Color", "accentL")
-            end
             p.label = text(p.item, {Text = name, Position = UDim2.fromOffset(30, 0), Size = UDim2.new(1, -30, 1, 0), W = 2, TextSize = 12, TextColor3 = T.nav})
             -- garis glow di tepi kiri pil
             p.barGlow = new("Frame", {Name = "IndicatorGlow", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(7, 0), BackgroundTransparency = 1, BorderSizePixel = 0}, p.item)
             corner(p.barGlow, "full")
             p.bar = new("Frame", {Name = "Indicator", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 3, 0.5, 0), Size = UDim2.fromOffset(3, 0), BorderSizePixel = 0}, p.item)
             corner(p.bar, "full")
-            p.star = text(p.item, {Text = "★", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -20, 0.5, 0), Size = UDim2.fromOffset(12, 12), TextXAlignment = XC, TextSize = 9, TextTruncate = NOTRUNC, Visible = favs[key] == true})
-            skin(p.star, "TextColor3", "accentL")
+            p.star = mkIcon(p.item, "star", 10, T.accentL, {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -20, 0.5, 0), Visible = favs[key] == true}).inst
+            skin(p.star, "ImageColor3", "accentL")
             p.dot = new("Frame", {Name = "Dot", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), Size = UDim2.fromOffset(6, 6), BackgroundTransparency = 1, BorderSizePixel = 0}, p.item)
             corner(p.dot, "full")
             skin(p.dot, "BackgroundColor3", "accent")
@@ -4315,7 +3465,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             lb(np, "Players online", 40, 70, 100, 22, {W = 1, TextSize = 10, TextColor3 = T.faint})
             local plN = lb(np, "0", 0, 70, UDim2.new(1, -14, 0, 22), nil, {W = 3, TextSize = 11, TextXAlignment = XR})
             local infoV = {}
-            for i, d in ipairs({{">_", "Executor"}, {"target", "Region"}, {"gauge", "Time"}}) do
+            for i, d in ipairs({{"terminal", "Executor"}, {"target", "Region"}, {"gauge", "Time"}}) do
                 local c = card(r4, UDim2.new(0.5, -5, 0, 30), UDim2.new(0.5, 5, 0, (i - 1) * 35))
                 chip(c, d[1], 8, 4)
                 lb(c, d[2], 36, 0, 80, 30, {W = 1, TextSize = 10, TextColor3 = T.faint})
@@ -5221,27 +4371,6 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
             themeFns[#themeFns + 1] = paint
             return function(frac) fl.Size = UDim2.fromScale(math.clamp(frac, 0, 1), 1) end
         end
-        local function chipIcon(parent, cx, cy, S, z) -- ikon chip (memory): badan + kotak dalam + kaki
-            local box = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(cx, cy), Size = UDim2.fromOffset(S, S), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = z}, parent)
-            local pad = S * 0.2
-            local inner = S - 2 * pad
-            local body = new("Frame", {Position = UDim2.fromOffset(pad, pad), Size = UDim2.fromOffset(inner, inner), BorderSizePixel = 0, ZIndex = z}, box)
-            skin(body, "BackgroundColor3", "accent")
-            corner(body, 2)
-            local core = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.46, 0.46), BackgroundColor3 = WHITE, BackgroundTransparency = 0.8, BorderSizePixel = 0, ZIndex = z}, body)
-            corner(core, 1)
-            for i = 1, 3 do
-                local c = pad + (i - 0.5) / 3 * inner
-                for side = 1, 4 do
-                    local horiz = (side <= 2)
-                    local pw, ph = horiz and 1.5 or pad, horiz and pad or 1.5
-                    local px = horiz and (c - 0.75) or ((side == 3) and 0 or (S - pad))
-                    local py = horiz and ((side == 1) and 0 or (S - pad)) or (c - 0.75)
-                    local pin = new("Frame", {Position = UDim2.fromOffset(px, py), Size = UDim2.fromOffset(pw, ph), BorderSizePixel = 0, ZIndex = z}, box)
-                    skin(pin, "BackgroundColor3", "accent")
-                end
-            end
-        end
         local function spark(parent, x, y, w, h, n, fill, z) -- garis grafik + isi gradien memudar ke bawah
             local f = new("Frame", {Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = z}, parent)
             local step = w / (n - 1)
@@ -5306,7 +4435,7 @@ local dragLogo = new("Frame", {Name = "LogoArea", Size = UDim2.new(0, SIDE_W - 1
         vline(bar, 300, 11, 26)
         lbl(bar, "MEMORY", 312, 6, 70, 12, 9, 2, T.mid)
         local bMem = lbl(bar, "--", 312, 18, 80, 22, 16, 4, fpsCol)
-        chipIcon(bar, 376, OH / 2, 17, 3)
+        skin(mkIcon(bar, "cpu", 17, T.accent, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(376, OH / 2), ZIndex = 3}).inst, "ImageColor3", "accent")
         local chevB = new("TextButton", {Name = "Expand", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(423, OH / 2), Size = UDim2.fromOffset(28, 28), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 6}, bar)
         local chev = mkIcon(chevB, "chevron", 15, WHITE, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = 180, ZIndex = 7})
 
