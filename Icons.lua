@@ -1,7 +1,7 @@
 -- ICON PACK (1030 icon). Tanpa upload ke Roblox, tanpa asset id (khusus executor).
 -- 1) Upload semua file .png + Icons.lua ini ke repo GitHub PUBLIC
 -- 2) Ganti BASE di bawah jadi link raw repo kamu (akhiri dengan /)
-local BASE = "https://raw.githubusercontent.com/USERNAME/REPO/main/"
+local BASE = "https://raw.githubusercontent.com/dam45383-netizen/Loader/main/"
 local FOLDER = "MyIcons"
 local VERSION = "1" -- naikkan angka ini kalau PNG di GitHub kamu ganti
 
