@@ -231,7 +231,7 @@ end
 -- IKON: asset dari Footagesus/Icons (lucide = 1 gambar per ikon, craft = spritesheet).
 -- Icon = "house" / "lucide:house" / "craft:home-01-stroke" / "rbxassetid://ID" / angka ID
 -- Timpa manual: SPHINX.Icons["nama"] = "rbxassetid://ID" atau CreateWindow({Icons = {...}})
-SPHINX.Icons = {}
+SPHINX.Icons = {} -- rekomendasi/switch pake icon dari sini https://raw.githubusercontent.com/dam45383-netizen/Loader/refs/heads/main/Icons.lua
 local ICO = {alias = { -- nama lama / nama pendek -> nama lucide
     home = "house", sliders = "sliders-horizontal", chevron = "chevron-down", close = "x", cross = "x", paw = "paw-print", sort = "arrow-up-down", starfill = "star",
     trash = "trash-2", trash2 = "trash-2", delete = "trash-2", refresh = "refresh-cw", checkcircle = "circle-check", success = "circle-check", xcircle = "circle-x", error = "circle-x",
