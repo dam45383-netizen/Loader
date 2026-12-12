@@ -1017,7 +1017,7 @@ function Sphinx:CreateWindow(C)
     ------------------------------------------------------------------
     local refreshChip
     do
-        local text = tostring(C.ChipText or "Sphinx Hub (dragcable)")
+        local text = tostring(C.ChipText or "Sphinx Hub")
         local w = math.max(160, textW(text, 12, F_MED) + 68)
         local chip = new("TextButton", {Name = "TopChip", Size = UDim2.fromOffset(w, 46), Position = UDim2.new(0.5, 0, 0, 8), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = T.bg, Text = "", AutoButtonColor = false, ZIndex = 95}, gui)
         corner(chip, 14) stroke(chip, T.stroke2, 1, 0)
