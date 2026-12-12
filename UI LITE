@@ -1,5 +1,5 @@
 local Sphinx = {}
-Sphinx.Version = "5.1"
+Sphinx.Version = "1.0"
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -584,7 +584,6 @@ function Sphinx:CreateWindow(C)
     local brand = new("Frame", {Name = "Brand", Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 1, Active = true}, side)
     local logo = new("ImageLabel", {Name = "Logo", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(12, 13), BackgroundColor3 = Color3.fromRGB(30, 30, 34), BorderSizePixel = 0, Image = ICON, ScaleType = Enum.ScaleType.Crop}, brand)
     corner(logo, 7)
-    logo.BackgroundTransparency = (ICON ~= "") and 1 or 0
     local titleText = C.Title or "Sphinx"
     if ICON == "" then
         label(logo, {Text = string.upper(string.sub(titleText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 14})
@@ -784,7 +783,7 @@ function Sphinx:CreateWindow(C)
     local tabOrder = {}
     local qRefresh = function() end
 
-    local qpanel = new("CanvasGroup", {Name = "SphinxQuickPanel", Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.04, 0), BackgroundColor3 = T.bg, BorderSizePixel = 0, GroupTransparency = 1, Visible = false, ZIndex = 20}, shell)
+    local qpanel = new("Frame", {Name = "SphinxQuickPanel", Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.04, 0), BackgroundColor3 = T.bg, BorderSizePixel = 0, Visible = false, ZIndex = 20}, shell)
     corner(qpanel, 12) stroke(qpanel, T.stroke2, 1, 0)
     label(qpanel, {Text = "Quick Settings", Position = UDim2.fromOffset(16, 14), Size = UDim2.new(1, -56, 0, 22), Font = F_BOLD, TextSize = 15, ZIndex = 21})
     local qclose = new("TextButton", {Name = "QClose", Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -10, 0, 11), AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = T.chip, BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 22}, qpanel)
@@ -801,7 +800,7 @@ function Sphinx:CreateWindow(C)
 
     local qscroll = new("ScrollingFrame", {Size = UDim2.new(1, -20, 1, -98), Position = UDim2.fromOffset(10, 88), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = T.scroll, ScrollBarImageTransparency = 0.4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = 21}, qpanel)
     new("UIListLayout", {Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder}, qscroll)
-    new("UIPadding", {PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8)}, qscroll)
+    new("UIPadding", {PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 6)}, qscroll)
 
     local qhandle = new("TextButton", {Name = "QHandle", Size = UDim2.fromOffset(18, 54), Position = UDim2.new(1, -4, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = T.bg, Text = "", AutoButtonColor = false, ZIndex = 21}, shell)
     corner(qhandle, 9) stroke(qhandle, T.stroke2, 1, 0)
@@ -902,15 +901,14 @@ function Sphinx:CreateWindow(C)
         qRefresh()
         qpanel.Visible = true
         qpanel.Position = UDim2.fromScale(0.04, 0)
-        qpanel.GroupTransparency = 1
-        play(qpanel, {Position = UDim2.fromScale(0, 0), GroupTransparency = 0}, 0.3)
+        play(qpanel, {Position = UDim2.fromScale(0, 0)}, 0.3)
         play(qhandle, {BackgroundTransparency = 1}, 0.15)
         qhandle.Visible = false
     end
     local function closeQuick()
         if not qOpen then return end
         qOpen = false
-        play(qpanel, {Position = UDim2.fromScale(0.04, 0), GroupTransparency = 1}, 0.22)
+        play(qpanel, {Position = UDim2.fromScale(0.04, 0)}, 0.22)
         qhandle.Visible = true
         task.delay(0.24, function() if not qOpen then qpanel.Visible = false end end)
     end
@@ -1017,7 +1015,7 @@ function Sphinx:CreateWindow(C)
     ------------------------------------------------------------------
     local refreshChip
     do
-        local text = tostring(C.ChipText or "Sphinx Hub")
+        local text = tostring(C.ChipText or "Sphinx Hub (dragcable)")
         local w = math.max(160, textW(text, 12, F_MED) + 68)
         local chip = new("TextButton", {Name = "TopChip", Size = UDim2.fromOffset(w, 46), Position = UDim2.new(0.5, 0, 0, 8), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = T.bg, Text = "", AutoButtonColor = false, ZIndex = 95}, gui)
         corner(chip, 14) stroke(chip, T.stroke2, 1, 0)
@@ -1087,12 +1085,12 @@ function Sphinx:CreateWindow(C)
 
         local function card(h, clickable, key)
             local hf = holder(h)
-            local props = {Name = "Body", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.card, BackgroundTransparency = 0, BorderSizePixel = 0}
+            local props = {Name = "Body", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.card, BackgroundTransparency = 0.3, BorderSizePixel = 0}
             if clickable then props.Text = "" props.AutoButtonColor = false end
             local f = new(clickable and "TextButton" or "Frame", props, hf)
             corner(f, 10)
-            local st = stroke(f, T.stroke, 1, 0)
-            if clickable then hoverFx(f, st, T.card2, T.card, 0) end
+            local st = stroke(f, T.stroke, 1, 0.4)
+            if clickable then hoverFx(f, st, T.card2, T.card, 0.3) end
             reg(hf, key)
             return f, st, hf
         end
@@ -1100,8 +1098,32 @@ function Sphinx:CreateWindow(C)
         local function rowTitle(f, o, defaultTitle, rightPad, h, hasDesc)
             label(f, {Text = tostring(o.Title or defaultTitle), Position = UDim2.fromOffset(14, hasDesc and 8 or 0), Size = UDim2.new(1, -rightPad, 0, hasDesc and 18 or h), Font = F_BOLD, TextSize = 14})
             if hasDesc then
-                label(f, {Text = tostring(o.Desc), Position = UDim2.fromOffset(14, 28), Size = UDim2.new(1, -rightPad, 0, 16), TextSize = 11, TextColor3 = T.dim})
+                label(f, {Text = tostring(o.Desc), Position = UDim2.fromOffset(14, 28), Size = UDim2.new(1, -rightPad, 0, 16), TextSize = 12, TextColor3 = T.dim})
             end
+        end
+
+        -- kartu tinggi otomatis (Desc membungkus ke bawah, gaya Chloeex)
+        local function autoCard(clickable, key, pad)
+            local hf = holder(0, true)
+            local props = {Name = "Body", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.card, BackgroundTransparency = 0.3, BorderSizePixel = 0}
+            if clickable then props.Text = "" props.AutoButtonColor = false end
+            local f = new(clickable and "TextButton" or "Frame", props, hf)
+            corner(f, 10)
+            local st = stroke(f, T.stroke, 1, 0.4)
+            if clickable then hoverFx(f, st, T.card2, T.card, 0.3) end
+            new("UIPadding", {PaddingTop = UDim.new(0, pad[1]), PaddingBottom = UDim.new(0, pad[2]), PaddingLeft = UDim.new(0, pad[3]), PaddingRight = UDim.new(0, pad[4])}, f)
+            reg(hf, key)
+            return f, st, hf
+        end
+
+        local function textCol(parent, title, desc, rightPad, pos)
+            local c = new("Frame", {Name = "Text", Position = pos or UDim2.new(), Size = UDim2.new(1, -rightPad, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, BorderSizePixel = 0}, parent)
+            new("UIListLayout", {Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder}, c)
+            label(c, {Text = tostring(title), Size = UDim2.new(1, 0, 0, 20), Font = F_BOLD, TextSize = 14, LayoutOrder = 1})
+            if desc ~= nil then
+                label(c, {Text = tostring(desc), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextSize = 12, TextColor3 = T.dim, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None, LayoutOrder = 2})
+            end
+            return c
         end
 
         ----------------------------------------------------------------
@@ -1139,10 +1161,11 @@ function Sphinx:CreateWindow(C)
             -- SupportCard (dump): bg (21,21,24) transp 0.3, radius 10, padding 10, jarak judul-isi 3
             local f = new("Frame", {Name = "Body", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.card, BackgroundTransparency = 0.3, BorderSizePixel = 0}, hf)
             corner(f, 10)
-            new("UIPadding", {PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}, f)
+            stroke(f, T.stroke, 1, 0.4)
+            new("UIPadding", {PaddingTop = UDim.new(0, 11), PaddingBottom = UDim.new(0, 11), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14)}, f)
             new("UIListLayout", {Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder}, f)
             local t = label(f, {Text = tostring(o.Title or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = F_BOLD, TextSize = 14, TextWrapped = true, RichText = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None, LayoutOrder = 1})
-            local d = label(f, {Text = tostring(o.Desc or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, RichText = true, TextSize = 11, TextColor3 = T.dim, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None, LayoutOrder = 2})
+            local d = label(f, {Text = tostring(o.Desc or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, RichText = true, TextSize = 13, TextColor3 = Color3.fromRGB(196, 196, 204), TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None, LayoutOrder = 2})
             return {Set = function(_, title, desc) if title then t.Text = tostring(title) end if desc then d.Text = tostring(desc) end end}
         end
 
@@ -1182,11 +1205,9 @@ function Sphinx:CreateWindow(C)
             local val = o.Default and true or false
             local sv = flag and Data.Features[flag]
             if type(sv) == "boolean" then val = sv end
-            local hasDesc = o.Desc ~= nil
-            local h = hasDesc and 54 or 44
-            local f = card(h, true, o.Title)
-            rowTitle(f, o, flag or "Toggle", 52, h, hasDesc)
-            local box = new("Frame", {Name = "box", Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -14, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = val and T.text or T.card2, BorderSizePixel = 0}, f)
+            local f = autoCard(true, o.Title, {0, 11, 0, 0})
+            textCol(f, o.Title or flag or "Toggle", o.Desc, 54, UDim2.fromOffset(14, 11))
+            local box = new("Frame", {Name = "box", Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -14, 0, 10), AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = val and T.text or T.card2, BorderSizePixel = 0}, f)
             corner(box, 7)
             local bst = stroke(box, T.stroke2, 1, val and 1 or 0)
             local chk = new("ImageLabel", {Name = "Check", Size = UDim2.fromOffset(val and 16 or 0, val and 16 or 0), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, ImageColor3 = T.bg}, box)
@@ -1234,16 +1255,17 @@ function Sphinx:CreateWindow(C)
             local val = o.Default or mn
             if flag and type(Data.Features[flag]) == "number" then val = Data.Features[flag] end
             val = math.clamp(val, mn, mx)
-            local f = card(56, false, o.Title)
-            label(f, {Text = tostring(o.Title or flag or "Slider"), Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -90, 0, 18), Font = F_BOLD, TextSize = 14})
-            local chipV = new("Frame", {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 8), Size = UDim2.fromOffset(44, 22), BackgroundColor3 = T.card2, BorderSizePixel = 0}, f)
-            corner(chipV, 7) stroke(chipV, T.stroke, 1, 0)
-            local vl = label(chipV, {Text = "", Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 12, TextTruncate = Enum.TextTruncate.None})
-            local hit = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 32), Size = UDim2.new(1, -16, 0, 20)}, f)
-            local bar = new("Frame", {Position = UDim2.new(0, 6, 0.5, -3), Size = UDim2.new(1, -12, 0, 6), BackgroundColor3 = T.stroke2, BorderSizePixel = 0}, hit)
-            corner(bar, 3)
+            local f = autoCard(false, o.Title, {10, 10, 14, 14})
+            new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, f)
+            local headF = new("Frame", {Name = "Head", Size = UDim2.new(1, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 1}, f)
+            textCol(headF, o.Title or flag or "Slider", o.Desc, 72)
+            local vl = new("TextBox", {Name = "SliderInput", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(60, 24), BackgroundColor3 = T.card2, BorderSizePixel = 0, Text = "", ClearTextOnFocus = false, TextColor3 = T.text, Font = F_BOLD, TextSize = 12}, headF)
+            corner(vl, 6) stroke(vl, T.stroke, 1, 0)
+            local hit = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 2}, f)
+            local bar = new("Frame", {Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = Color3.fromRGB(46, 46, 52), BorderSizePixel = 0}, hit)
+            corner(bar, 2)
             local fill = new("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.text, BorderSizePixel = 0}, bar)
-            corner(fill, 3)
+            corner(fill, 2)
             local knob = new("Frame", {Size = UDim2.fromOffset(14, 14), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 3}, bar)
             corner(knob, 7)
             local kst = stroke(knob, T.bg, 0, 0.4)
@@ -1263,7 +1285,7 @@ function Sphinx:CreateWindow(C)
                 end
                 local txt = fmt(v)
                 vl.Text = txt
-                chipV.Size = UDim2.fromOffset(math.max(44, textW(txt, 12) + 20), 22)
+                vl.Size = UDim2.fromOffset(math.max(60, textW(txt, 12) + 20), 24)
             end
             local function set(v, silent, animate)
                 v = math.clamp(math.floor(v / step + 0.5) * step, mn, mx)
@@ -1295,6 +1317,12 @@ function Sphinx:CreateWindow(C)
                     if o.OnRelease then fire(o.OnRelease, val) end
                 end)
 
+            vl.FocusLost:Connect(function()
+                local n = tonumber((vl.Text:gsub("[^%d%.%-]", "")))
+                if n then set(n, false, true) persist(flag, val) if o.OnRelease then fire(o.OnRelease, val) end end
+                render(val, false)
+            end)
+
             set(val, true, false)
             if flag then
                 Data.Features[flag] = val
@@ -1309,11 +1337,10 @@ function Sphinx:CreateWindow(C)
             local flag = (not o.NoSave) and (o.Flag or o.Title) or nil
             local val = (o.Default ~= nil) and tostring(o.Default) or ""
             if flag and type(Data.Features[flag]) == "string" then val = Data.Features[flag] end
-            local hasDesc = o.Desc ~= nil
-            local h = hasDesc and 54 or 42
-            local f = card(h, false, o.Title)
-            rowTitle(f, {Title = o.Title or flag or "Textbox", Desc = o.Desc}, "Textbox", 190, h, hasDesc)
-            local wrap = new("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.new(0.42, 0, 0, 28), BackgroundColor3 = T.card2, BorderSizePixel = 0, ClipsDescendants = true}, f)
+            local f = autoCard(false, o.Title, {10, 12, 14, 14})
+            new("UIListLayout", {Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder}, f)
+            textCol(f, o.Title or flag or "Textbox", o.Desc, 0).LayoutOrder = 1
+            local wrap = new("Frame", {Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.card2, BorderSizePixel = 0, ClipsDescendants = true, LayoutOrder = 2}, f)
             corner(wrap, 8)
             local ws = stroke(wrap, T.stroke, 1, 0)
             local box = new("TextBox", {Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Text = val, PlaceholderText = o.Placeholder or "Type here...", PlaceholderColor3 = T.dimmer, TextColor3 = T.text, Font = F_MED, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = o.ClearOnFocus or false, ClipsDescendants = true}, wrap)
@@ -1366,8 +1393,6 @@ function Sphinx:CreateWindow(C)
             local flag = (not o.NoSave) and (o.Flag or o.Title) or nil
             local multi = o.Multi and true or false
             local opts = o.Options or {}
-            local hasDesc = o.Desc ~= nil
-            local h = hasDesc and 54 or 42
             local chosen, single = {}, nil
 
             local function setFrom(v)
@@ -1396,10 +1421,12 @@ function Sphinx:CreateWindow(C)
             end
             local function isSel(name) if multi then return chosen[name] == true end return single == name end
 
-            local f, st = card(h, true, o.Title)
-            rowTitle(f, {Title = o.Title or flag or "Dropdown", Desc = o.Desc}, "Dropdown", 170, h, hasDesc)
-            local valL = label(f, {Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 0), Size = UDim2.new(0, 120, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextSize = 12, TextColor3 = T.dim})
-            local arrow = chevron(f, {Name = "Chevron", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Rotation = 90, ImageColor3 = T.dimmer})
+            local f, st = autoCard(true, o.Title, {0, 11, 0, 0})
+            textCol(f, o.Title or flag or "Dropdown", o.Desc, 221, UDim2.fromOffset(14, 11))
+            local selF = new("Frame", {Name = "SelectOptionsFrame", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 7), Size = UDim2.fromOffset(197, 30), BackgroundColor3 = T.card2, BorderSizePixel = 0}, f)
+            corner(selF, 8) stroke(selF, T.stroke2, 1, 0)
+            local valL = label(selF, {Name = "OptionSelecting", Text = "", Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -34, 1, 0), Font = F_BOLD, TextSize = 13})
+            local arrow = chevron(selF, {Name = "OptionImg", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Rotation = 90, ImageColor3 = T.text})
 
             local function paintVal()
                 if multi then
@@ -1675,13 +1702,13 @@ function Sphinx:CreateWindow(C)
             corner(headB, 9)
             -- ikon di kiri judul (opsional): nama ikon, rbxassetid, sprite {id, x, y}, atau emoji / huruf
             local hasIcon = o.Icon ~= nil and o.Icon ~= ""
-            local textX = hasIcon and 38 or 10
+            local textX = hasIcon and 34 or 10
             local accIcon, accLetter, tint = nil, nil, false
             if hasIcon then
                 if isImageSpec(o.Icon) then
                     local raw = type(o.Icon) == "number" or (type(o.Icon) == "string" and (o.Icon:find("rbx", 1, true) == 1 or o.Icon:find("http", 1, true) == 1))
                     tint = not raw -- gambar sendiri tidak diwarnai ulang
-                    accIcon = new("ImageLabel", {Name = "SectionIcon", Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), BackgroundTransparency = 1, ImageColor3 = tint and T.dim or WHITE}, headB)
+                    accIcon = new("ImageLabel", {Name = "SectionIcon", Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), BackgroundTransparency = 1, ImageColor3 = tint and T.dim or WHITE}, headB)
                     setIcon(accIcon, o.Icon)
                 else
                     local txt = tostring(o.Icon)
@@ -1923,7 +1950,7 @@ function Sphinx:CreateWindow(C)
         local badgeL = label(badgeF, {Text = "", Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 10, TextColor3 = WHITE, TextTruncate = Enum.TextTruncate.None, ZIndex = 3})
         local tbtn = new("TextButton", {Name = "TabButton", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 2}, btnFrame)
 
-        local scroll = new("ScrollingFrame", {Name = "ScrolLayers", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = T.scroll, ScrollBarImageTransparency = 0.3, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, Visible = false}, layers)
+        local scroll = new("ScrollingFrame", {Name = "ScrolLayers", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = T.scroll, ScrollBarImageTransparency = 0.3, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, Visible = false, VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar}, layers)
         new("UIPadding", {PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 14)}, scroll)
         new("UIListLayout", {Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder}, scroll)
 
