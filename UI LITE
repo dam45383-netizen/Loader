@@ -1,47 +1,3 @@
---[[
-    SPHINX UI v5.1
-    Desain = dump "Chloeex" (ukuran, warna, font, radius diambil langsung dari dump): sidebar + group tab, header (title,
-    pill "N on", search, inbox, min, close), accordion section, Quick Settings (panel kanan), popup dropdown, resize handle.
-    Asset (icon + background) = base64 tanam, disimpan sekali (writefile + getcustomasset). Tanpa animasi.
-    API kompatibel dengan Sphinx lama (CreateWindow, Tab, Button, Toggle, Slider, Textbox,
-    Dropdown, Keybind, ColorPicker, Accordion/Group, Paragraph, Section, Divider, Label).
-
-    local Sphinx = loadstring(game:HttpGet("RAW_URL_FILE_INI"))()
-    local Window = Sphinx:CreateWindow({
-        Title = "Sphinx", Footer = nil,          -- Footer kosong = nama game otomatis
-        Tier = "Free", ToggleKey = Enum.KeyCode.RightShift,
-        Size = Vector2.new(640, 390), Demo = false, StartHidden = false,
-        Icon = nil, Background = nil,            -- opsional: asset sendiri (getcustomasset / rbxassetid)
-        IconUrl = nil, BackgroundUrl = nil,      -- opsional: link gambar lain (otomatis didownload + cache)
-        SupportedGames = {123}, KickIfNotSupported = false,
-    })
-    local Tab = Window:Tab({Title = "Home", Icon = "home", Group = "MAIN"})
-    local Acc = Tab:Accordion({Title = "Farm", Desc = "opsional", Open = true})
-    Acc:Toggle({Title = "Auto Farm", Flag = "AutoFarm", Default = false, Callback = function(v) end})
-    Acc:Slider({Title = "Speed", Flag = "Speed", Min = 1, Max = 100, Step = 1, Default = 50, Suffix = "%", Callback = function(v) end})
-    Acc:Dropdown({Title = "Mode", Flag = "Mode", Options = {"A", "B"}, Default = "A", Multi = false, Callback = function(v) end})
-    Acc:Textbox({Title = "Name", Flag = "Name", Placeholder = "...", Numeric = false, Callback = function(t) end})
-    Acc:Keybind({Title = "Hotkey", Flag = "Hotkey", Default = Enum.KeyCode.X, Callback = function(k) end})
-    Acc:ColorPicker({Title = "Color", Flag = "Color", Default = Color3.new(1, 1, 1), Callback = function(c) end})
-    Acc:Button({Title = "Run", Primary = false, Callback = function() end})   -- tanpa Desc = tombol Chloeex 30px
-    Acc:Button({Title = "Run", Desc = "dengan deskripsi", Callback = function() end})
-    Acc:Paragraph({Title = "Info", Desc = "teks, <b>rich text</b> aktif"})
-    Tab:Section("Judul") / Tab:Divider() / Tab:Label("teks") / Tab:Paragraph({Title, Desc})
-
-    Window:Notify(title, msg, "info" | "ok" | "warn" | "bad", detik)   -- juga masuk ke tombol Inbox di header
-    Tab:SetBadge(n)               -- badge merah di kanan tab (0 = sembunyi)
-    Tab Settings + Config (grup SYSTEM) otomatis ada; Window:SettingsTab() hanya mengembalikan tab itu.
-    CreateWindow({ChipText = "..."}) -- teks baris bawah chip FPS/ping
-    Window:Toggle() / Window:Destroy() / Window:SaveConfig(n) / Window:LoadConfig(n) / Window:ListConfigs()
-    Window:Get("Flag") -> nilai flag
-
-    Icon tab: nama ("home", "settings", "donate", "sword", "training", "pets", "shop", "shell",
-    "events", "bot", "chat"), angka/rbxassetid, atau {sheetId, x, y} (sprite 48x48).
-    Icon tab juga bisa nama dari pack: "house" / "lucide:house" (lucide), "craft:nama" (craft), "pack:sword" / "pack:vehicle/tank"
-    (Loader/Icons.lua). Dimuat lazy + di-cache. Icon launcher (tombol buka/tutup) = logo base64 -> disimpan ke SPHINX_HUB sekali;
-    CreateWindow({LauncherIcon = "rbxassetid://..."}) untuk ganti. Background tanam (base64) juga disimpan sekali; ganti via Background / BackgroundUrl.
-]]
-
 local Sphinx = {}
 Sphinx.Version = "5.1"
 
@@ -604,7 +560,7 @@ function Sphinx:CreateWindow(C)
                 notify("Game not supported", "Place ID " .. tostring(game.PlaceId), "bad", 5)
                 if C.KickIfNotSupported then
                     task.wait(5)
-                    pcall(function() lp:Kick("NOT SUPPORTED -  \n" .. tostring(game.PlaceId)) end)
+                    pcall(function() lp:Kick("NOT SUPPORTED - SPHINX\n" .. tostring(game.PlaceId)) end)
                 end
             end)
         end
@@ -1061,7 +1017,7 @@ function Sphinx:CreateWindow(C)
     ------------------------------------------------------------------
     local refreshChip
     do
-        local text = tostring(C.ChipText or "Sphinx Hub")
+        local text = tostring(C.ChipText or "Sphinx Hub (dragcable)")
         local w = math.max(160, textW(text, 12, F_MED) + 68)
         local chip = new("TextButton", {Name = "TopChip", Size = UDim2.fromOffset(w, 46), Position = UDim2.new(0.5, 0, 0, 8), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = T.bg, Text = "", AutoButtonColor = false, ZIndex = 95}, gui)
         corner(chip, 14) stroke(chip, T.stroke2, 1, 0)
@@ -1717,9 +1673,25 @@ function Sphinx:CreateWindow(C)
 
             local headB = new("TextButton", {Name = "SectionHeader", Size = UDim2.new(1, 0, 0, HEAD), BackgroundColor3 = T.card2, BackgroundTransparency = 1, Text = "", AutoButtonColor = false, LayoutOrder = 1}, sec)
             corner(headB, 9)
-            local titleL = label(headB, {Name = "SectionTitle", Text = titleStr, Position = UDim2.fromOffset(10, hasDesc and 6 or 0), Size = UDim2.new(1, -114, 0, hasDesc and 20 or HEAD), Font = F_BOLD, TextSize = 14, TextColor3 = T.dim})
+            -- ikon di kiri judul (opsional): nama ikon, rbxassetid, sprite {id, x, y}, atau emoji / huruf
+            local hasIcon = o.Icon ~= nil and o.Icon ~= ""
+            local textX = hasIcon and 38 or 10
+            local accIcon, accLetter, tint = nil, nil, false
+            if hasIcon then
+                if isImageSpec(o.Icon) then
+                    local raw = type(o.Icon) == "number" or (type(o.Icon) == "string" and (o.Icon:find("rbx", 1, true) == 1 or o.Icon:find("http", 1, true) == 1))
+                    tint = not raw -- gambar sendiri tidak diwarnai ulang
+                    accIcon = new("ImageLabel", {Name = "SectionIcon", Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), BackgroundTransparency = 1, ImageColor3 = tint and T.dim or WHITE}, headB)
+                    setIcon(accIcon, o.Icon)
+                else
+                    local txt = tostring(o.Icon)
+                    if txt:match("^[%a][%w%-_:/]+$") then txt = string.upper(string.sub(titleStr, 1, 1)) end -- nama ikon tidak ketemu
+                    accLetter = label(headB, {Name = "SectionIcon", Text = txt, Position = UDim2.fromOffset(7, 0), Size = UDim2.fromOffset(24, HEAD), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 15, TextColor3 = T.dim, TextTruncate = Enum.TextTruncate.None})
+                end
+            end
+            local titleL = label(headB, {Name = "SectionTitle", Text = titleStr, Position = UDim2.fromOffset(textX, hasDesc and 6 or 0), Size = UDim2.new(1, -104 - textX, 0, hasDesc and 20 or HEAD), Font = F_BOLD, TextSize = 14, TextColor3 = T.dim})
             if hasDesc then
-                label(headB, {Text = tostring(o.Desc), Position = UDim2.fromOffset(10, 26), Size = UDim2.new(1, -114, 0, 16), TextSize = 11, TextColor3 = T.dimmer})
+                label(headB, {Text = tostring(o.Desc), Position = UDim2.fromOffset(textX, 26), Size = UDim2.new(1, -104 - textX, 0, 16), TextSize = 11, TextColor3 = T.dimmer})
             end
             local pillL2 = label(headB, {Name = "StatusPill", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, 0), Size = UDim2.new(0, 70, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, Font = F_BOLD, TextSize = 12, TextColor3 = T.ok})
             local chev = chevron(headB, {Name = "Chevron", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0)})
@@ -1759,6 +1731,8 @@ function Sphinx:CreateWindow(C)
                 local my = tok
                 play(chev, {Rotation = v and 90 or 0}, 0.2)
                 play(titleL, {TextColor3 = v and T.text or T.dim}, 0.15)
+                if accIcon and tint then play(accIcon, {ImageColor3 = v and T.text or T.dim}, 0.15) end
+                if accLetter then play(accLetter, {TextColor3 = v and T.text or T.dim}, 0.15) end
                 if instant then
                     wrap.Visible = v
                     wrap.Size = UDim2.new(1, 0, 0, v and contentH() or 0)
@@ -2034,12 +2008,12 @@ function Sphinx:CreateWindow(C)
         buildingSys = true
         local t = Window:Tab({Title = "Settings", Icon = "settings", Group = "SYSTEM"})
         buildingSys = false
-        local ui = t:Accordion({Title = "Interface", Desc = "Menu key & background", Open = true})
+        local ui = t:Accordion({Title = "Interface", Icon = "settings", Desc = "Menu key & background", Open = true})
         ui:Keybind({Title = "Menu key", Flag = "UI_MenuKey", Default = toggleKey, OnChange = function(k) if k then toggleKey = k end end})
         ui:Slider({Title = "Background visibility", Flag = "UI_Dim", Min = 0, Max = 90, Step = 1, Default = 35, Suffix = "%", Callback = function(v) scrim.BackgroundTransparency = v / 100 end})
         ui:Button({Title = "Open Quick Settings", Desc = "Semua toggle dalam satu panel", Callback = function() openQuick() end})
 
-        local cf = t:Accordion({Title = "Config", Desc = "Simpan & muat pengaturan", Open = false})
+        local cf = t:Accordion({Title = "Config", Icon = "inbox", Desc = "Simpan & muat pengaturan", Open = false})
         local nameBox = cf:Textbox({Title = "Config name", Default = curName, Placeholder = "nama config", NoSave = true})
         local pick = cf:Dropdown({Title = "Saved configs", Options = Window:ListConfigs(), NoSave = true})
         cf:Button({Title = "Save config", Callback = function()
