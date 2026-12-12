@@ -1,4 +1,4 @@
--- ICON PACK (1030 icon). Tanpa upload ke Roblox, tanpa asset id (khusus executor).
+-- ICON PACK (1577 icon). Tanpa upload ke Roblox, tanpa asset id (khusus executor).
 -- 1) Upload semua file .png + Icons.lua ini ke repo GitHub PUBLIC
 -- 2) Ganti BASE di bawah jadi link raw repo kamu (akhiri dengan /)
 local BASE = "https://raw.githubusercontent.com/dam45383-netizen/Loader/main/"
@@ -65,11 +65,46 @@ gamepad touch-tap swipe-gesture joystick d-pad keyboard mouse-click crosshair se
 save-game cloud-save load-game pause-game play-game rewind-game fast-forward restart-reload quit-exit power-off wifi-ping battery-full battery-low charging-power storage-disk search-glass filter-funnel sort-arrows info-circle help-question
 chat-bubble chat-typing chat-multiple emoji-happy guild-banner clan-shield party-group friend-add friend-remove user-profile block-user report-flag crown-leader party-invite megaphone-news bell-notification mail-inbox mail-open heart-like share-network
 ]],
+horror = [[
+haunted-house graveyard-gate tombstone stone-arch coffin crypt candle candelabra skull-face ghost-cute ghost-sheet vampire wolf-head witch-hat witch-broom witch-cauldron spell-tome pentacle fortune-ball tarot-cards
+voodoo-doll cursed-mirror sand-timer black-cat raven bat-wings hanging-spider spider-web crescent-moon mist old-lantern jack-o-lantern potion-bottle eye-amulet church-bell bone haunted-portrait spooky-mask antique-key locked-diary
+evil-eye-door dead-tree grave-cross ghost-ship pentagram-seal music-box stopwatch zombie-hand
+]],
+sport = [[
+soccer-ball wheel-ball basketball baseball tennis-racket ping-pong shuttlecock volleyball rugby-ball american-football hockey baseball-bat cricket-bat golf bowling target-dart bullseye dumbbell muscle barbell
+sneaker winged-shoe bicycle cyclist road-bike bike-front swimming swimmer meditation running sailing rowing canoe kayak rafting duo-rafting paddling surfing paddleboard snowboard
+sandboard curling ice-hockey freestyle-ski bobsled skiing ski-race ski-jump horse-riding polo equestrian sledding judo sumo wrestling karate boxing grappling soccer-kick batting
+boxer clinch fighter pitcher yoga-stretch squash-racket badminton-racket long-racket small-racket oval-racket knit-ball lacrosse-stick twin-balls balls stopper-ball jump-rope skipping-band chess-pawn globe-ball scoreboard
+ring-ball jersey id-tag net-ball card-o card-b team-shirts jersey-set locker bandage medal-coin sedan sports-car hatchback go-kart coupe jet-ski race-kart roadster formula-car
+speedboat sail-boat yacht buoy
+]],
+mini = [[
+mini-001 mini-002 mini-003 mini-004 mini-005 mini-006 mini-007 mini-008 mini-009 mini-010 mini-011 mini-012 mini-013 mini-014 mini-015 mini-016 mini-017 mini-018 mini-019 mini-020
+mini-021 mini-022 mini-023 mini-024 mini-025 mini-026 mini-027 mini-028 mini-029 mini-030 mini-031 mini-032 mini-033 mini-034 mini-035 mini-036 mini-037 mini-038 mini-039 mini-040
+mini-041 mini-042 mini-043 mini-044 mini-045 mini-046 mini-047 mini-048 mini-049 mini-050 mini-051 mini-052 mini-053 mini-054 mini-055 mini-056 mini-057 mini-058 mini-059 mini-060
+mini-061 mini-062 mini-063 mini-064 mini-065 mini-066 mini-067 mini-068 mini-069 mini-070 mini-071 mini-072 mini-073 mini-074 mini-075 mini-076 mini-077 mini-078 mini-079 mini-080
+mini-081 mini-082 mini-083 mini-084 mini-085 mini-086 mini-087 mini-088 mini-089 mini-090 mini-091 mini-092 mini-093 mini-094 mini-095 mini-096 mini-097 mini-098 mini-099 mini-100
+mini-101 mini-102 mini-103 mini-104 mini-105 mini-106 mini-107 mini-108 mini-109 mini-110 mini-111 mini-112 mini-113 mini-114 mini-115 mini-116 mini-117 mini-118 mini-119 mini-120
+mini-121 mini-122 mini-123 mini-124 mini-125 mini-126 mini-127 mini-128 mini-129 mini-130 mini-131 mini-132 mini-133 mini-134 mini-135 mini-136 mini-137 mini-138 mini-139 mini-140
+mini-141 mini-142 mini-143 mini-144 mini-145 mini-146 mini-147 mini-148 mini-149 mini-150 mini-151 mini-152 mini-153 mini-154 mini-155 mini-156 mini-157 mini-158 mini-159 mini-160
+mini-161 mini-162 mini-163 mini-164 mini-165 mini-166 mini-167 mini-168 mini-169 mini-170 mini-171 mini-172 mini-173 mini-174 mini-175 mini-176 mini-177 mini-178 mini-179 mini-180
+mini-181 mini-182 mini-183 mini-184 mini-185 mini-186 mini-187 mini-188 mini-189 mini-190 mini-191 mini-192 mini-193 mini-194 mini-195 mini-196 mini-197 mini-198 mini-199 mini-200
+mini-201 mini-202 mini-203 mini-204 mini-205 mini-206 mini-207 mini-208 mini-209 mini-210 mini-211 mini-212 mini-213 mini-214 mini-215 mini-216 mini-217 mini-218 mini-219 mini-220
+mini-221 mini-222 mini-223 mini-224 mini-225 mini-226 mini-227 mini-228 mini-229 mini-230 mini-231 mini-232 mini-233 mini-234 mini-235 mini-236 mini-237 mini-238 mini-239 mini-240
+mini-241 mini-242 mini-243 mini-244 mini-245 mini-246 mini-247 mini-248 mini-249 mini-250 mini-251 mini-252 mini-253 mini-254 mini-255 mini-256 mini-257 mini-258 mini-259 mini-260
+mini-261 mini-262 mini-263 mini-264 mini-265 mini-266 mini-267 mini-268 mini-269 mini-270 mini-271 mini-272 mini-273 mini-274 mini-275 mini-276 mini-277 mini-278 mini-279 mini-280
+mini-281 mini-282 mini-283 mini-284 mini-285 mini-286 mini-287 mini-288 mini-289 mini-290 mini-291 mini-292 mini-293 mini-294 mini-295 mini-296 mini-297 mini-298 mini-299 mini-300
+mini-301 mini-302 mini-303 mini-304 mini-305 mini-306 mini-307 mini-308 mini-309 mini-310 mini-311 mini-312 mini-313 mini-314 mini-315 mini-316 mini-317 mini-318 mini-319 mini-320
+mini-321 mini-322 mini-323 mini-324 mini-325 mini-326 mini-327 mini-328 mini-329 mini-330 mini-331 mini-332 mini-333 mini-334 mini-335 mini-336 mini-337 mini-338 mini-339 mini-340
+mini-341 mini-342 mini-343 mini-344 mini-345 mini-346 mini-347 mini-348 mini-349 mini-350 mini-351 mini-352 mini-353 mini-354 mini-355 mini-356 mini-357 mini-358 mini-359 mini-360
+mini-361 mini-362 mini-363 mini-364 mini-365 mini-366 mini-367 mini-368 mini-369 mini-370 mini-371 mini-372 mini-373 mini-374 mini-375 mini-376 mini-377 mini-378 mini-379 mini-380
+mini-381 mini-382 mini-383 mini-384 mini-385 mini-386 mini-387 mini-388 mini-389 mini-390 mini-391 mini-392 mini-393 mini-394 mini-395
+]],
 }
 
 local M = {List = {}}
 local index = {}
-for _, pack in ipairs({"fantasy", "scifi", "vehicle", "game"}) do
+for _, pack in ipairs({"fantasy", "scifi", "vehicle", "game", "horror", "sport", "mini"}) do
     local i = 0
     for name in PACKS[pack]:gmatch("%S+") do
         local entry = {pack = pack, i = i}
