@@ -2,8 +2,8 @@
     SPHINX UI v5.1
     Desain = dump "Chloeex" (ukuran, warna, font, radius diambil langsung dari dump): sidebar + group tab, header (title,
     pill "N on", search, inbox, min, close), accordion section, Quick Settings (panel kanan), popup dropdown, resize handle.
-    Asset (icon + background) = Sphinx, otomatis didownload dari GitHub lalu di-cache (writefile + getcustomasset).
-    API kompatibel dengan SORU / Sphinx lama (CreateWindow, Tab, Button, Toggle, Slider, Textbox,
+    Asset (icon + background) = base64 tanam, disimpan sekali (writefile + getcustomasset). Tanpa animasi.
+    API kompatibel dengan Sphinx lama (CreateWindow, Tab, Button, Toggle, Slider, Textbox,
     Dropdown, Keybind, ColorPicker, Accordion/Group, Paragraph, Section, Divider, Label).
 
     local Sphinx = loadstring(game:HttpGet("RAW_URL_FILE_INI"))()
@@ -45,7 +45,6 @@ local Sphinx = {}
 Sphinx.Version = "5.1"
 
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local Http = game:GetService("HttpService")
@@ -64,13 +63,6 @@ pcall(function()
         if not isfolder(CFGS) then makefolder(CFGS) end
     end
 end)
-
--- link asset Sphinx (sama seperti UI lama, file-nya ada di repo). Ganti di sini kalau mau pakai gambar lain,
--- atau lewat CreateWindow({IconUrl = "...", BackgroundUrl = "..."}) / CreateWindow({Icon = ..., Background = ...}).
-local URLS = {
-    ICON = "https://raw.githubusercontent.com/dam45383-netizen/UI/main/SORU_S_ICON_1024.png",
-    BG = "https://raw.githubusercontent.com/dam45383-netizen/UI/main/SORU_THEME_1024.png",
-}
 
 local function validImg(b)
     if type(b) ~= "string" or #b < 64 then return false end
@@ -386,10 +378,9 @@ local function chevron(parent, props)
     return img
 end
 
-local function play(o, p, t, s, d)
-    local tw = TweenService:Create(o, TweenInfo.new(t or 0.25, s or Enum.EasingStyle.Quint, d or Enum.EasingDirection.Out), p)
-    tw:Play()
-    return tw
+local function play(o, p) -- tanpa animasi: properti langsung diset
+    for k, v in pairs(p) do pcall(function() o[k] = v end) end
+    return {Play = function() end, Cancel = function() end}
 end
 
 local function textW(txt, size, font)
@@ -483,10 +474,11 @@ function Sphinx:CreateWindow(C)
         for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
     end)
 
-    local ICON = C.Icon or getAsset("SPHINX_ICON_1024.png", C.IconUrl or URLS.ICON)
+    local ICON = C.Icon or (C.IconUrl and getAsset("sphinx_custom_icon.png", C.IconUrl)) or getEmbedded("sphinx_launcher_v" .. ASSET_VER .. ".jpg", LAUNCHER_B64) -- icon kiri atas UI = kucing tanam (sama dengan launcher)
     local BG = C.Background
     if not BG and not C.BackgroundUrl then BG = getEmbedded("sphinx_bg_v" .. ASSET_VER .. ".jpg", BG_B64) end -- background tanam (base64, disimpan sekali)
-    if not BG or BG == "" then BG = getAsset("SPHINX_THEME_1024.png", C.BackgroundUrl or URLS.BG) end
+    if C.BackgroundUrl and not C.Background then BG = getAsset("sphinx_custom_bg.png", C.BackgroundUrl) end
+    BG = BG or ""
 
     ------------------------------------------------------------------
     -- CONFIG (flag -> nilai, tersimpan per game)
@@ -581,8 +573,6 @@ function Sphinx:CreateWindow(C)
         corner(bar, 2)
         label(f, {Text = tostring(title or ""), Position = UDim2.fromOffset(22, 9), Size = UDim2.new(1, -32, 0, 16), Font = F_BOLD, TextSize = 13, ZIndex = 203})
         label(f, {Text = tostring(msg or ""), Position = UDim2.fromOffset(22, 26), Size = UDim2.new(1, -32, 0, 24), TextSize = 12, TextColor3 = T.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 203})
-        local prog = new("Frame", {Size = UDim2.new(1, -24, 0, 2), Position = UDim2.new(0, 12, 1, -4), BackgroundColor3 = col, BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 203}, f)
-        corner(prog, 1)
         local gone = false
         local function leave()
             if gone then return end
@@ -598,7 +588,6 @@ function Sphinx:CreateWindow(C)
         local hit = new("TextButton", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 210}, f)
         hit.MouseButton1Click:Connect(leave)
         play(f, {Position = UDim2.fromOffset(0, 0)}, 0.4, Enum.EasingStyle.Back)
-        play(prog, {Size = UDim2.new(0, 0, 0, 2)}, dur, Enum.EasingStyle.Linear)
         task.delay(dur, leave)
     end
 
@@ -818,7 +807,7 @@ function Sphinx:CreateWindow(C)
     ------------------------------------------------------------------
     local launcher = new("TextButton", {Name = "Launcher", Size = UDim2.fromOffset(42, 42), Position = UDim2.fromOffset(14, 200), BackgroundColor3 = T.bg, Text = "", AutoButtonColor = false, Visible = false, ZIndex = 90}, gui)
     corner(launcher, 12) stroke(launcher, T.stroke2, 1, 0)
-    local LAUNCH_ICON = C.LauncherIcon or getEmbedded("sphinx_launcher_v" .. ASSET_VER .. ".jpg", LAUNCHER_B64)
+    local LAUNCH_ICON = C.LauncherIcon or ICON
     if LAUNCH_ICON == "" then LAUNCH_ICON = ICON end -- cadangan: icon window kalau executor tanpa file API
     local lImg = new("ImageLabel", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = LAUNCH_ICON, ScaleType = Enum.ScaleType.Crop, ZIndex = 91}, launcher)
     corner(lImg, 12)
@@ -984,21 +973,14 @@ function Sphinx:CreateWindow(C)
         layoutWin()
         shell.Visible = true
         launcher.Visible = false
-        winScale.Scale = 0.94
-        play(winScale, {Scale = 1}, 0.3, Enum.EasingStyle.Back)
     end
     local function closeWin()
         if not isOpen then return end
         isOpen = false
         closePopup()
         closeQuick()
-        play(winScale, {Scale = 0.94}, 0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-        task.delay(0.17, function()
-            if not isOpen then
-                shell.Visible = false
-                launcher.Visible = true
-            end
-        end)
+        shell.Visible = false
+        launcher.Visible = true
     end
     local function toggleWin() if isOpen then closeWin() else openWin() end end
 
