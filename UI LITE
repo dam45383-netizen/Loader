@@ -1,3 +1,1325 @@
+local function runCryvn()
+-- Delta Modern UI: cuma ubah tampilan, tombol dan script asli tetap dipakai
+local CoreGui = game:GetService("CoreGui")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Stats = game:GetService("Stats")
+
+if not game:IsLoaded() then game.Loaded:Wait() end
+
+local C = {
+	panel = Color3.fromRGB(17, 17, 19),
+	bar = Color3.fromRGB(17, 17, 19),
+	btn = Color3.fromRGB(34, 34, 38),
+	accent = Color3.fromRGB(96, 96, 100),
+	line = Color3.fromRGB(72, 72, 76),
+	text = Color3.fromRGB(245, 245, 247),
+}
+
+local function findGui()
+	local roots = { CoreGui }
+	if gethui then table.insert(roots, 1, gethui()) end
+	for _, root in ipairs(roots) do
+		for _, g in ipairs(root:GetDescendants()) do
+			if g:IsA("ScreenGui") and g:FindFirstChild("Console")
+				and g:FindFirstChild("Sidebar") and g:FindFirstChild("Executor") then
+				return g
+			end
+		end
+	end
+end
+
+local gui
+for _ = 1, 120 do
+	gui = findGui()
+	if gui then break end
+	task.wait(1)
+end
+if not gui then return warn("[ModernUI] UI Delta tidak ketemu") end
+for _, name in ipairs({ "Home", "Executor", "Scripthub", "Console", "Settings", "DarkOverlay" }) do
+	gui:WaitForChild(name, 30)
+end
+gui.Sidebar:WaitForChild("ToggleUI", 30)
+-- jeda 5 detik cuma saat baru join (auto execute)
+if workspace.DistributedGameTime < 25 then task.wait(5) end
+if gui:GetAttribute("ModernUI") then return end
+gui:SetAttribute("ModernUI", true)
+
+local function new(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props) do o[k] = v end
+	o.Parent = parent
+	return o
+end
+
+local function round(o, r)
+	local c = o:FindFirstChildOfClass("UICorner") or new("UICorner", {}, o)
+	c.CornerRadius = UDim.new(0, r)
+end
+
+local function stroke(o)
+	local st = o:FindFirstChildOfClass("UIStroke") or new("UIStroke", {}, o)
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Color, st.Thickness, st.Transparency = Color3.new(1, 1, 1), 1, 0
+	local g = st:FindFirstChildOfClass("UIGradient") or new("UIGradient", {}, st)
+	g.Rotation = 55
+	g.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.55),
+		NumberSequenceKeypoint.new(0.5, 0.92),
+		NumberSequenceKeypoint.new(1, 0.72),
+	})
+end
+
+-- tween 0 detik membatalkan tween asli di properti yang sama
+local INSTANT = TweenInfo.new(0)
+local written = setmetatable({}, { __mode = "k" })
+local function set(o, prop, value)
+	local mine = written[o]
+	if not mine then mine = {}; written[o] = mine end
+	local now = o[prop]
+	if now ~= value then
+		if now ~= mine[prop] then
+			TweenService:Create(o, INSTANT, { [prop] = value }):Play()
+		end
+		o[prop] = value
+	end
+	mine[prop] = value
+end
+
+local held = {}
+local function lock(o, prop, value)
+	o[prop] = value
+	table.insert(held, { o, prop, value })
+end
+
+local function place(o, pos, size, anchor)
+	if not o then return end
+	lock(o, "AnchorPoint", anchor or Vector2.zero)
+	lock(o, "Position", pos)
+	lock(o, "Size", size)
+end
+
+local function pressable(b)
+	local sc, base = new("UIScale", {}, b), 1
+	local function to(v, style)
+		TweenService:Create(sc, TweenInfo.new(0.22, style, Enum.EasingDirection.Out), { Scale = v * base }):Play()
+	end
+	b.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+			to(0.9, Enum.EasingStyle.Quad)
+		end
+	end)
+	b.InputEnded:Connect(function() to(1, Enum.EasingStyle.Back) end)
+	return function(v) base, sc.Scale = v, v end
+end
+
+-- 1. Semua warna biru bawaan diganti, termasuk yang dibuat/diubah belakangan
+local card = Color3.fromRGB(25, 25, 28)
+
+local function remap(col)
+	if col.B - col.R <= 0.02 then return nil end -- sudah netral
+	if col.B > 0.6 and col.B - col.R > 0.25 then return C.accent end
+	if col.B < 0.5 then
+		local avg = (col.R + col.G + col.B) / 3 * 255
+		return avg < 35 and C.panel or avg < 58 and card or C.btn
+	end
+end
+
+local function watch(o, prop, fn)
+	local function run()
+		local n = fn(o[prop])
+		if n and n ~= o[prop] then o[prop] = n end
+	end
+	o:GetPropertyChangedSignal(prop):Connect(run)
+	run()
+end
+
+local function skin(o)
+	if o:IsA("UIStroke") then
+		watch(o, "Color", function(col) return col.B - col.R > 0.05 and C.line or nil end)
+		return
+	end
+	if not o:IsA("GuiObject") then return end
+	watch(o, "BackgroundColor3", remap)
+
+	if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
+		if not (o:IsA("TextBox") and o.MultiLine) then o.Font = Enum.Font.GothamMedium end
+		watch(o, "TextColor3", function(col)
+			return col.B > 0.6 and col.B - col.R > 0.25 and C.text or nil
+		end)
+	end
+
+	if o.BackgroundTransparency < 0.9 then
+		o.BorderSizePixel = 0
+		local col = o.BackgroundColor3
+		local glass = o.Name == "Popup" and 0.05 or col == C.panel and 0.16
+			or col == card and 0.2 or col == C.btn and 0.18
+		if glass then o.BackgroundTransparency = math.max(o.BackgroundTransparency, glass) end
+		local parent = o.Parent
+		local isCard = parent and parent.Name == "Holder" and parent:IsA("ScrollingFrame")
+		if isCard or o.Name == "Popup" or o.Name == "Searchbar" or o.Name == "Sort" then
+			round(o, 14)
+			stroke(o)
+		elseif o:IsA("GuiButton") and not o:FindFirstChildOfClass("UICorner") then
+			round(o, 10)
+		end
+	end
+end
+
+for _, o in ipairs(gui:GetDescendants()) do skin(o) end
+gui.DescendantAdded:Connect(function(o) task.defer(skin, o) end)
+
+-- 2. Sidebar jadi navbar pill di atas
+local side = gui.Sidebar
+local active, inactive = side:FindFirstChild("ActiveColor"), side:FindFirstChild("InactiveColor")
+if active then active.Value = C.accent end
+if inactive then inactive.Value = C.bar end
+
+local list = side:FindFirstChildOfClass("UIListLayout")
+if list then
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Padding = UDim.new(0, 8)
+end
+for _, b in ipairs(side:GetChildren()) do
+	if b:IsA("ImageButton") then
+		lock(b, "Size", UDim2.fromOffset(44, 44))
+		round(b, 22)
+		if b.BackgroundColor3 == C.btn then b.BackgroundColor3 = C.bar end
+	end
+end
+for _, c in ipairs(side:GetChildren()) do
+	if c:IsA("UIAspectRatioConstraint") then c:Destroy() end
+end
+lock(side, "Size", UDim2.fromOffset(312, 54))
+lock(side, "AnchorPoint", Vector2.new(0.5, 0))
+lock(side, "BackgroundTransparency", 1)
+side.ZIndex = 3
+
+local dock = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(372, 54),
+	Position = UDim2.new(0.5, 0, 0, -80), BackgroundColor3 = C.bar, BackgroundTransparency = 0.16, BorderSizePixel = 0, ZIndex = 1,
+}, gui)
+round(dock, 27)
+stroke(dock)
+local glow = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(44, 44), Visible = false,
+	BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.82, BorderSizePixel = 0, ZIndex = 2,
+}, gui)
+round(glow, 22)
+
+local navButtons = {}
+for _, b in ipairs(side:GetChildren()) do
+	if b:IsA("ImageButton") then
+		table.insert(navButtons, b)
+		pressable(b)
+	end
+end
+
+-- 3. Semua halaman dibuat lebar dan di tengah
+local pages = {}
+for _, name in ipairs({ "Home", "Executor", "Scripthub", "Console", "Settings" }) do
+	local page = gui:FindFirstChild(name)
+	if page then
+		table.insert(pages, { ui = page, x = 0 })
+		lock(page, "AnchorPoint", Vector2.new(0.5, 0.5))
+		lock(page, "Size", UDim2.fromScale(0.94, 0.77))
+	end
+end
+
+-- 4. Executor
+local exec = gui.Executor
+local editor = exec:FindFirstChild("Executor")
+local menu = exec:FindFirstChild("Sidemenu")
+if editor then
+	place(editor, UDim2.fromScale(0, 0), UDim2.new(1, -52, 1, 0))
+	editor.Image = ""
+	editor.BackgroundColor3, editor.BackgroundTransparency = C.panel, 0.16
+	round(editor, 22)
+	stroke(editor)
+
+	local body = editor:FindFirstChild("Overlay")
+	if body then
+		body.BackgroundTransparency = 1
+		local tabs = body:FindFirstChild("Tabs")
+		if tabs then
+			place(tabs, UDim2.fromOffset(10, 10), UDim2.new(1, -20, 0, 42))
+			tabs.BackgroundTransparency = 1
+		end
+		local code = body:FindFirstChild("Code")
+		if code then place(code, UDim2.fromOffset(8, 60), UDim2.new(1, -16, 1, -118)) end
+		local divider = body:FindFirstChild("Frame")
+		if divider then divider.Visible = false end
+
+		local bar = body:FindFirstChild("Buttons")
+		if bar then
+			place(bar, UDim2.new(0, 10, 1, -52), UDim2.new(1, -20, 0, 42))
+			local function button(name, pos, width, anchor)
+				local b = bar:FindFirstChild(name)
+				if not b then return end
+				place(b, pos, UDim2.new(0, width, 1, 0), anchor)
+				b.BackgroundColor3, b.BackgroundTransparency = C.btn, 0.25
+				round(b, 21)
+				stroke(b)
+				pressable(b)
+			end
+			button("Execute", UDim2.fromOffset(0, 0), 116)
+			button("Clear", UDim2.fromOffset(124, 0), 100)
+			button("ExecuteClipboard", UDim2.fromScale(1, 0), 176, Vector2.new(1, 0))
+		end
+	end
+end
+
+-- rail kanan untuk buka/tutup panel saran script dan network
+if editor and menu then
+	menu.Visible = false
+	menu.ZIndex = 20
+	place(menu, UDim2.new(1, -60, 0, 0), UDim2.new(0.34, 0, 1, 0), Vector2.new(1, 0))
+	local rail = new("TextButton", {
+		Name = "Rail", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0, 44, 1, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.16,
+		Text = "‹", TextColor3 = C.text, TextSize = 28, Font = Enum.Font.Gotham, AutoButtonColor = false,
+	}, exec)
+	round(rail, 22)
+	pressable(rail)
+	stroke(rail)
+	rail.Activated:Connect(function()
+		menu.Visible = not menu.Visible
+		rail.Text = menu.Visible and "›" or "‹"
+	end)
+end
+
+-- 5. Chip status: ping, FPS, jam
+local function chip(anchorX, x)
+	local t = new("TextLabel", {
+		AnchorPoint = Vector2.new(anchorX, 0), Position = UDim2.new(anchorX, x, 0.195, -34),
+		Size = UDim2.fromOffset(86, 26), BackgroundColor3 = C.bar, TextColor3 = C.text,
+		TextSize = 12, Font = Enum.Font.GothamMedium, Visible = false,
+	}, gui)
+	round(t, 13)
+	stroke(t)
+	return t
+end
+local ping, fps, clock = chip(0, 24), chip(0, 116), chip(1, -24)
+
+-- 6. Tombol buka jadi pill (tetap tombol asli, jadi fungsinya sama)
+local pillText, setPill
+local function findLogo()
+	for _, root in ipairs({ gethui and gethui() or CoreGui, CoreGui }) do
+		for _, o in ipairs(root:GetDescendants()) do
+			if o:IsA("ImageButton") and o.Image:find("new_logo") then return o end
+		end
+	end
+end
+
+local logo = findLogo()
+for _ = 1, 20 do
+	if logo then break end
+	task.wait(1)
+	logo = findLogo()
+end
+if logo then
+	logo.Image, logo.ImageTransparency = "", 1
+	logo.Size = UDim2.fromOffset(164, 48)
+	logo.AnchorPoint, logo.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 2)
+	logo.BackgroundColor3, logo.BorderSizePixel, logo.AutoButtonColor = C.panel, 0, false
+	logo.BackgroundTransparency = 0.12
+	-- tempel ke paling atas layar, termasuk area topbar Roblox
+	local logoGui = logo:FindFirstAncestorOfClass("ScreenGui")
+	if logoGui then logoGui.IgnoreGuiInset = true end
+
+	-- cuma bisa digeser kiri kanan
+	local function keepTop()
+		local p = logo.Position
+		local width = logoGui and logoGui.AbsoluteSize.X or 0
+		local x = p.X.Scale * width + p.X.Offset
+		local half = logo.AbsoluteSize.X / 2
+		if width > half * 2 then x = math.clamp(x, half, width - half) end
+		local goal = UDim2.fromOffset(math.floor(x + 0.5), 2)
+		if width > 0 and (p.Y.Scale ~= 0 or p.Y.Offset ~= 2 or math.abs(p.X.Scale * width + p.X.Offset - x) > 1) then
+			logo.Position = goal
+		end
+	end
+	logo:GetPropertyChangedSignal("Position"):Connect(keepTop)
+	round(logo, 15)
+	stroke(logo)
+	setPill = pressable(logo)
+
+	local icon = new("Frame", {
+		Size = UDim2.fromOffset(34, 34), Position = UDim2.fromOffset(7, 7),
+		BackgroundColor3 = C.btn, BorderSizePixel = 0, ZIndex = 2,
+	}, logo)
+	round(icon, 17)
+
+	-- ikon denyut digambar pakai garis
+	local pts = { { 8, 17 }, { 12, 17 }, { 15, 10 }, { 20, 24 }, { 23, 17 }, { 26, 17 } }
+	for i = 1, #pts - 1 do
+		local p, q = Vector2.new(pts[i][1], pts[i][2]), Vector2.new(pts[i + 1][1], pts[i + 1][2])
+		local d, mid = q - p, (p + q) / 2
+		local seg = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(mid.X, mid.Y),
+			Size = UDim2.fromOffset(d.Magnitude + 1, 2), Rotation = math.deg(math.atan2(d.Y, d.X)),
+			BackgroundColor3 = C.text, BorderSizePixel = 0, ZIndex = 3,
+		}, icon)
+		round(seg, 1)
+	end
+
+	local function label(y, size, color, text)
+		return new("TextLabel", {
+			Position = UDim2.fromOffset(50, y), Size = UDim2.new(1, -56, 0, 16),
+			BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = size,
+			TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left,
+			RichText = true, Text = text, ZIndex = 2,
+		}, logo)
+	end
+	pillText = label(8, 12, Color3.fromRGB(150, 150, 158), "-- FPS · -- ms")
+	label(25, 11, C.text, "Best Executor")
+else
+	warn("[ModernUI] tombol new_logo tidak ketemu")
+end
+
+-- 7. Settings baru: ukuran UI, ukuran pill, FPS Boost
+local UIS = game:GetService("UserInputService")
+local Http = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
+
+local FILE = "DeltaModernUI.json"
+local cfg = { ui = 1, pill = 1, boost = false }
+pcall(function()
+	for k, v in pairs(Http:JSONDecode(readfile(FILE))) do cfg[k] = v end
+end)
+local function save()
+	pcall(function() writefile(FILE, Http:JSONEncode(cfg)) end)
+end
+
+local uiScales = {}
+for _, p in ipairs(pages) do table.insert(uiScales, new("UIScale", {}, p.ui)) end
+for _, o in ipairs({ side, dock, glow }) do table.insert(uiScales, new("UIScale", {}, o)) end
+local function applyUI(v)
+	for _, sc in ipairs(uiScales) do sc.Scale = v end
+end
+
+-- FPS Boost, nilai asli disimpan supaya bisa dibalikin
+local saved = setmetatable({}, { __mode = "k" })
+local function change(o, prop, value)
+	saved[o] = saved[o] or {}
+	if saved[o][prop] == nil then saved[o][prop] = o[prop] end
+	o[prop] = value
+end
+
+local function lighten(o)
+	if o.Name == "DeltaGlass" then return end
+	if o:IsA("BasePart") then
+		change(o, "CastShadow", false)
+		change(o, "Material", Enum.Material.SmoothPlastic)
+	elseif o:IsA("ParticleEmitter") or o:IsA("Trail") or o:IsA("Beam")
+		or o:IsA("PostEffect") or o:IsA("Smoke") or o:IsA("Fire") or o:IsA("Sparkles") then
+		change(o, "Enabled", false)
+	end
+end
+
+local boostConns, run = {}, 0
+local function setBoost(on)
+	run += 1
+	local id = run
+	for _, c in ipairs(boostConns) do c:Disconnect() end
+	table.clear(boostConns)
+	if on then
+		change(Lighting, "GlobalShadows", false)
+		pcall(function() change(settings().Rendering, "QualityLevel", Enum.QualityLevel.Level01) end)
+		for _, root in ipairs({ workspace, Lighting }) do
+			table.insert(boostConns, root.DescendantAdded:Connect(function(o) pcall(lighten, o) end))
+			task.spawn(function()
+				for i, o in ipairs(root:GetDescendants()) do
+					if id ~= run then return end
+					pcall(lighten, o)
+					if i % 500 == 0 then task.wait() end
+				end
+			end)
+		end
+	else
+		for o, props in pairs(saved) do
+			for prop, v in pairs(props) do pcall(function() o[prop] = v end) end
+		end
+		table.clear(saved)
+	end
+end
+
+local holder = gui.Settings:FindFirstChild("Holder")
+if holder then
+	local REMOVE = { ["Icon Size"] = true, ["Icon Shape"] = true, ["Icon Color"] = true }
+	local rowSize = UDim2.new(1, 0, 0.032, 0)
+	for _, row in ipairs(holder:GetChildren()) do
+		local title = row:IsA("Frame") and row:FindFirstChild("Title")
+		if title and REMOVE[title.Text] then
+			rowSize = row.Size
+			row.Visible = false
+			row:GetPropertyChangedSignal("Visible"):Connect(function()
+				if row.Visible then row.Visible = false end
+			end)
+		end
+	end
+
+	local function makeRow(name, desc)
+		local row = new("Frame", {
+			Name = "SettingCustom", Size = rowSize, LayoutOrder = 3,
+			BackgroundColor3 = card, BorderSizePixel = 0,
+		}, holder)
+		round(row, 14)
+		stroke(row)
+		for _, t in ipairs({ { "Title", name, 0.02, 0.2, C.text }, { "Desc", desc, 0.23, 0.33, Color3.fromRGB(145, 145, 152) } }) do
+			new("TextLabel", {
+				Name = t[1], Text = t[2], Position = UDim2.fromScale(t[3], 0), Size = UDim2.fromScale(t[4], 1),
+				BackgroundTransparency = 1, TextColor3 = t[5], TextSize = 12, TextWrapped = true,
+				Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left,
+			}, row)
+		end
+		return row
+	end
+
+	local function slider(name, desc, key, min, max, apply)
+		local row = makeRow(name, desc)
+		local hit = new("TextButton", {
+			Text = "", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0.6, 0.5), Size = UDim2.fromScale(0.28, 0.9),
+		}, row)
+		local track = new("Frame", {
+			AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5),
+			Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = C.btn, BorderSizePixel = 0,
+		}, hit)
+		local fill = new("Frame", { BackgroundColor3 = C.text, BorderSizePixel = 0 }, track)
+		local knob = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(16, 16),
+			BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
+		}, track)
+		local num = new("TextLabel", {
+			Position = UDim2.fromScale(0.9, 0), Size = UDim2.fromScale(0.09, 1),
+			BackgroundTransparency = 1, TextColor3 = C.text, TextSize = 12, Font = Enum.Font.GothamBold,
+		}, row)
+		round(track, 3)
+		round(fill, 3)
+		round(knob, 8)
+
+		local function show(v)
+			local a = math.clamp((v - min) / (max - min), 0, 1)
+			fill.Size, knob.Position = UDim2.fromScale(a, 1), UDim2.fromScale(a, 0.5)
+			num.Text = math.floor(v * 100 + 0.5) .. "%"
+		end
+		show(cfg[key])
+		apply(cfg[key])
+
+		local drag
+		local function move(x)
+			local a = math.clamp((x - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
+			cfg[key] = min + (max - min) * a
+			show(cfg[key])
+		end
+		hit.InputBegan:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+				drag, holder.ScrollingEnabled = i, false
+				move(i.Position.X)
+			end
+		end)
+		UIS.InputChanged:Connect(function(i)
+			if drag and (i == drag or i.UserInputType == Enum.UserInputType.MouseMovement) then
+				move(i.Position.X)
+			end
+		end)
+		UIS.InputEnded:Connect(function(i)
+			if drag and (i == drag or i.UserInputType == Enum.UserInputType.MouseButton1) then
+				drag, holder.ScrollingEnabled = nil, true
+				apply(cfg[key]) -- diterapkan saat dilepas, biar slider tidak lari
+				save()
+			end
+		end)
+	end
+
+	slider("Size UI", "Ukuran navbar dan halaman", "ui", 0.7, 1.1, applyUI)
+	slider("Size Pill", "Ukuran tombol buka", "pill", 0.6, 1.4, function(v)
+		if setPill then setPill(v) end
+	end)
+
+	local row = makeRow("FPS Boost", "Matikan bayangan, partikel, dan efek")
+	local sw = new("TextButton", {
+		Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(0.98, 0, 0.5, 0), Size = UDim2.fromOffset(42, 22), BorderSizePixel = 0,
+	}, row)
+	local dot = new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(16, 16),
+		BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
+	}, sw)
+	round(sw, 11)
+	round(dot, 8)
+	local function paint()
+		sw.BackgroundColor3 = cfg.boost and Color3.fromRGB(34, 197, 94) or C.btn
+		dot.Position = UDim2.new(0, cfg.boost and 23 or 3, 0.5, 0)
+	end
+	paint()
+	if cfg.boost then setBoost(true) end
+	sw.Activated:Connect(function()
+		cfg.boost = not cfg.boost
+		paint()
+		setBoost(cfg.boost)
+		save()
+	end)
+end
+
+-- 8. Tombol Copy di Roblox Console dan Delta Console
+local toClipboard = setclipboard or toclipboard
+for _, name in ipairs({ "RobloxConsole", "RConsole" }) do
+	local panel = gui.Console:FindFirstChild(name)
+	local bar = panel and panel:FindFirstChild("Buttons")
+	local box = panel and panel:FindFirstChild("Console")
+	local scroll = box and box:FindFirstChildOfClass("ScrollingFrame")
+	local clear = bar and bar:FindFirstChild("Clear")
+	if scroll and clear then
+		local copy = new("TextButton", {
+			Name = "Copy", Text = "Copy", AnchorPoint = clear.AnchorPoint, Size = clear.Size,
+			Position = clear.Position + UDim2.fromScale(clear.Size.X.Scale + 0.03, 0),
+			LayoutOrder = clear.LayoutOrder + 1, ZIndex = clear.ZIndex,
+			BackgroundColor3 = C.btn, BorderSizePixel = 0, TextColor3 = C.text,
+			TextSize = 13, Font = Enum.Font.GothamMedium, AutoButtonColor = false,
+		}, bar)
+		round(copy, 10)
+		stroke(copy)
+		pressable(copy)
+
+		copy.Activated:Connect(function()
+			local rows = {}
+			for _, row in ipairs(scroll:GetDescendants()) do
+				if row.Name == "Content" and (row:IsA("TextLabel") or row:IsA("TextBox"))
+					and row.Parent.Visible then
+					table.insert(rows, row)
+				end
+			end
+			table.sort(rows, function(a, b) return a.AbsolutePosition.Y < b.AbsolutePosition.Y end)
+
+			local lines = {}
+			for _, row in ipairs(rows) do
+				table.insert(lines, row.RichText and row.ContentText or row.Text)
+			end
+
+			local ok = toClipboard and #lines > 0 and pcall(toClipboard, table.concat(lines, "\n"))
+			copy.Text = ok and (#lines .. " baris disalin") or (#lines == 0 and "Kosong" or "Gagal")
+			task.delay(1.5, function() copy.Text = "Copy" end)
+		end)
+	end
+end
+
+-- easing halus tanpa pantulan
+local function spring(st, goal, dt)
+	st.x = st.x or 0
+	st.x += (goal - st.x) * (1 - math.exp(-dt * 14))
+	if math.abs(goal - st.x) < 0.002 then st.x = goal end
+	return st.x
+end
+
+local nav, gx, gy = { x = 0 }, { x = 0 }, { x = 0 }
+local frames, last, glowing = 0, os.clock(), false
+local old = Lighting:FindFirstChild("DeltaGlass")
+if old then old:Destroy() end
+local shade = gui:FindFirstChild("DarkOverlay")
+if shade then
+	local function thin()
+		if shade.BackgroundTransparency < 0.72 then shade.BackgroundTransparency = 0.72 end
+	end
+	shade:GetPropertyChangedSignal("BackgroundTransparency"):Connect(thin)
+	thin()
+end
+
+local ORDER = { Home = 1, Executor = 2, Scripthub = 3, Settings = 4, Console = 5 }
+local lastIndex, active, holdUntil = nil, nil, 0
+for _, b in ipairs(navButtons) do
+	if b.Name ~= "ToggleUI" then
+		b.Activated:Connect(function() active, holdUntil = b, os.clock() + 0.8 end)
+	end
+end
+
+local LOGO_DATA = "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"
+-- 9. Cryvn: logo, nama, Dashboard, File Script, Settings
+local Players = game:GetService("Players")
+local Market = game:GetService("MarketplaceService")
+local Teleport = game:GetService("TeleportService")
+local me = Players.LocalPlayer
+local dim = Color3.fromRGB(150, 150, 158)
+
+local function b64(data)
+	local set64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+	local out, buf, bits = {}, 0, 0
+	for ch in data:gmatch("[%w+/]") do
+		buf, bits = buf * 64 + set64:find(ch, 1, true) - 1, bits + 6
+		if bits >= 8 then
+			bits -= 8
+			table.insert(out, string.char(math.floor(buf / 2 ^ bits)))
+			buf %= 2 ^ bits
+		end
+	end
+	return table.concat(out)
+end
+
+local logoAsset
+pcall(function()
+	writefile("Cryvn_logo_c.png", b64(LOGO_DATA))
+	logoAsset = (getcustomasset or getsynasset)("Cryvn_logo_c.png")
+end)
+
+local function frame(parent, pos, size, color)
+	local f = new("Frame", { Position = pos, Size = size, BackgroundColor3 = color or card, BorderSizePixel = 0 }, parent)
+	round(f, 14)
+	return f
+end
+local function text(parent, str, pos, size, px, color, bold)
+	return new("TextLabel", {
+		Text = str, Position = pos, Size = size, BackgroundTransparency = 1, TextSize = px,
+		TextColor3 = color or C.text, TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd, Font = bold and Enum.Font.GothamBold or Enum.Font.GothamMedium,
+	}, parent)
+end
+local function button(parent, str, pos, size)
+	local b = new("TextButton", {
+		Text = str, Position = pos, Size = size, BackgroundColor3 = C.btn, TextColor3 = C.text,
+		TextSize = 12, Font = Enum.Font.GothamMedium, AutoButtonColor = false, BorderSizePixel = 0,
+	}, parent)
+	round(b, 10)
+	pressable(b)
+	return b
+end
+local function image(parent, id, pos, size, r)
+	local i = new("ImageLabel", { Image = id, Position = pos, Size = size, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Crop }, parent)
+	round(i, r or 10)
+	return i
+end
+
+-- logo di pill
+if logo and logoAsset then
+	for _, o in ipairs(logo:GetChildren()) do
+		if o:IsA("Frame") then o.Visible = false end
+	end
+	image(logo, logoAsset, UDim2.fromOffset(7, 7), UDim2.fromOffset(34, 34), 9).ZIndex = 4
+end
+
+-- ganti nama Delta jadi Cryvn
+local function rebrand(o)
+	if not (o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")) then return end
+	for _, prop in ipairs(o:IsA("TextBox") and { "Text", "PlaceholderText" } or { "Text" }) do
+		local function run()
+			local t = o[prop]
+			if t:find("Thank you for using Delta") then
+				o[prop] = "--[[\n\tWelcome to Cryvn\n]]"
+			elseif not (prop == "Text" and o:IsA("TextBox")) and o.Parent and o.Parent.Name ~= "Script" then
+				local n = t:gsub("Delta", "Cryvn"):gsub("DELTA", "CRYVN")
+				if n ~= t then o[prop] = n end
+			end
+		end
+		o:GetPropertyChangedSignal(prop):Connect(run)
+		run()
+	end
+end
+for _, o in ipairs(gui:GetDescendants()) do rebrand(o) end
+gui.DescendantAdded:Connect(function(o) task.defer(rebrand, o) end)
+
+local GREEN, WHITE, INK = Color3.fromRGB(34, 197, 94), Color3.fromRGB(235, 235, 238), Color3.fromRGB(18, 18, 20)
+local ICONS = {
+	home = { { 2,9, 10,2, 18,9 }, { 4,8, 4,18, 16,18, 16,8 } },
+	code = { { 6,5, 1,10, 6,15 }, { 14,5, 19,10, 14,15 } },
+	globe = { { 10,2, 16,4, 18,10, 16,16, 10,18, 4,16, 2,10, 4,4, 10,2 }, { 2,10, 18,10 }, { 10,2, 7,10, 10,18, 13,10, 10,2 } },
+	sliders = { { 2,5, 18,5 }, { 2,10, 18,10 }, { 2,15, 18,15 }, { 13,3, 13,7 }, { 6,8, 6,12 }, { 12,13, 12,17 } },
+	terminal = { { 2,3, 18,3, 18,17, 2,17, 2,3 }, { 5,7, 8,10, 5,13 }, { 10,13, 14,13 } },
+	close = { { 5,5, 15,15 }, { 15,5, 5,15 } },
+	grid = { { 3,3, 8,3, 8,8, 3,8, 3,3 }, { 12,3, 17,3, 17,8, 12,8, 12,3 }, { 3,12, 8,12, 8,17, 3,17, 3,12 }, { 12,12, 17,12, 17,17, 12,17, 12,12 } },
+}
+local function draw(parent, name)
+	local box = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(20, 20), BackgroundTransparency = 1, ZIndex = parent.ZIndex + 1,
+	}, parent)
+	for _, path in ipairs(ICONS[name]) do
+		for i = 1, #path - 3, 2 do
+			local a, b = Vector2.new(path[i], path[i + 1]), Vector2.new(path[i + 2], path[i + 3])
+			local d, mid = b - a, (a + b) / 2
+			local seg = new("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(mid.X, mid.Y),
+				Size = UDim2.fromOffset(d.Magnitude + 1.6, 1.6), Rotation = math.deg(math.atan2(d.Y, d.X)),
+				BackgroundColor3 = C.text, BorderSizePixel = 0, ZIndex = box.ZIndex,
+			}, box)
+			round(seg, 1)
+		end
+	end
+	return box
+end
+
+local function fire(b)
+	for _, name in ipairs({ "MouseButton1Click", "Activated", "MouseButton1Down", "MouseButton1Up", "TouchTap" }) do
+		local ok, cons = pcall(function() return getconnections(b[name]) end)
+		if ok and #cons > 0 then
+			for _, c in ipairs(cons) do
+				pcall(function() c:Fire() end)
+			end
+			return true
+		end
+	end
+	if firesignal then pcall(firesignal, b.MouseButton1Click) end
+	return false
+end
+local function searchbar(bar, hint)
+	if not bar then return end
+	bar.Position = UDim2.new(bar.Position.X.Scale, 0, 0, 32)
+	bar.Size = UDim2.new(bar.Size.X.Scale, 0, 0, 40)
+	round(bar, 20)
+	local icon, input = bar:FindFirstChild("ImageLabel"), bar:FindFirstChild("Input")
+	if icon then icon.AnchorPoint, icon.Position, icon.Size = Vector2.new(0, 0.5), UDim2.new(0, 14, 0.5, 0), UDim2.fromOffset(16, 16) end
+	if input then
+		input.AnchorPoint, input.Position, input.Size = Vector2.new(0, 0.5), UDim2.new(0, 40, 0.5, 0), UDim2.new(1, -150, 0, 22)
+		input.PlaceholderText, input.TextScaled, input.TextSize = hint, false, 13
+		input.TextXAlignment = Enum.TextXAlignment.Left
+	end
+end
+local function fit(holder)
+	holder.AnchorPoint, holder.Position = Vector2.new(0.5, 1), UDim2.fromScale(0.5, 1)
+	holder.Size = UDim2.new(1, 0, 1, -80)
+	holder.AutomaticCanvasSize, holder.CanvasSize = Enum.AutomaticSize.Y, UDim2.new()
+	holder.ScrollBarThickness = 2
+end
+
+-- File Script
+local home = gui.Home
+local holder = home:FindFirstChild("Holder")
+text(home, "File Script", UDim2.fromOffset(6, 0), UDim2.fromOffset(160, 26), 18, C.text, true)
+searchbar(home:FindFirstChild("Searchbar"), "Cari script...")
+local bar = home:FindFirstChild("Searchbar")
+local add = bar and bar:FindFirstChild("Button")
+if add then
+	add.AnchorPoint, add.Position, add.Size = Vector2.new(1, 0.5), UDim2.new(1, -5, 0.5, 0), UDim2.fromOffset(92, 30)
+	add.BackgroundColor3 = WHITE
+	round(add, 15)
+	local t = add:FindFirstChild("Title")
+	if t then t.Text, t.TextColor3 = "+ TAMBAH", INK end
+end
+
+if holder then
+	fit(holder)
+	local layout = holder:FindFirstChildOfClass("UIListLayout")
+	local mode, picked, parts, dragRow, dragInput = nil, {}, setmetatable({}, { __mode = "k" }), nil, nil
+	local ghost, manual
+
+	local function follow(pos)
+		if not ghost then return end
+		local p = (Vector2.new(pos.X, pos.Y) - home.AbsolutePosition) / cfg.ui
+		ghost.Position = UDim2.fromOffset(p.X, p.Y)
+	end
+	local gridBtn = button(home, "", UDim2.new(1, -268, 0, 0), UDim2.fromOffset(80, 26))
+	local sortBtn = button(home, "", UDim2.new(1, -182, 0, 0), UDim2.fromOffset(80, 26))
+	local delBtn = button(home, "", UDim2.new(1, -96, 0, 0), UDim2.fromOffset(96, 26))
+
+	local function rows()
+		local out = {}
+		for _, r in ipairs(holder:GetChildren()) do
+			if parts[r] then table.insert(out, r) end
+		end
+		table.sort(out, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
+		return out
+	end
+
+	local function refresh()
+		local n = 0
+		for _, r in ipairs(rows()) do
+			local p, grid = parts[r], cfg.grid
+			r.Size = grid and UDim2.new(0.5, -6, 0, 104) or UDim2.new(1, -4, 0, 60)
+			p.icon.Position = grid and UDim2.fromOffset(12, 12) or UDim2.new(0, 10, 0.5, -19)
+			p.title.Position = grid and UDim2.fromOffset(12, 58) or UDim2.fromOffset(60, 12)
+			p.sub.Position = grid and UDim2.fromOffset(12, 79) or UDim2.fromOffset(60, 33)
+			p.cover.Visible = mode ~= nil
+			p.mark.Visible = mode ~= nil
+			p.mark.Text = mode == "reorder" and "≡" or (picked[r] and "✓" or "")
+			p.mark.BackgroundColor3 = picked[r] and GREEN or C.btn
+			if picked[r] then n += 1 end
+		end
+		gridBtn.Text = cfg.grid and "List" or "Kotak"
+		sortBtn.Text = mode == "delete" and "Batal" or (mode == "reorder" and "Selesai" or "Urutkan")
+		delBtn.Text = mode == "delete" and ("Hapus (" .. n .. ")") or "Hapus"
+		if layout then
+			layout.SortOrder, layout.Padding = Enum.SortOrder.LayoutOrder, UDim.new(0, 8)
+			layout.FillDirection = cfg.grid and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical
+			pcall(function() layout.Wraps = cfg.grid == true end)
+		end
+	end
+
+	local function saveOrder()
+		cfg.order = {}
+		for i, r in ipairs(rows()) do
+			r.LayoutOrder = i
+			cfg.order[i] = parts[r].title.Text
+		end
+		save()
+	end
+
+	local function style(row)
+		if parts[row] or not row:IsA("GuiObject") then return end
+		local title, run = row:FindFirstChild("Title"), row:FindFirstChild("Button")
+		if not (title and run) then return end
+		row.LayoutOrder = table.find(cfg.order or {}, title.Text) or 1000 + #holder:GetChildren()
+		round(row, 16)
+		stroke(row)
+		local del, label = row:FindFirstChild("Button1"), run:FindFirstChild("Title")
+		if del then del.Visible = false end
+		if label then label.Visible = false end
+		-- tombol execute asli dibentangkan jadi seluas card
+		run.AnchorPoint, run.Position, run.Size = Vector2.zero, UDim2.new(), UDim2.fromScale(1, 1)
+		run.BackgroundTransparency, run.ImageTransparency, run.ZIndex = 1, 1, row.ZIndex + 2
+
+		local icon = frame(row, UDim2.new(), UDim2.fromOffset(38, 38), C.btn)
+		draw(icon, "code")
+		title.AnchorPoint, title.Size = Vector2.zero, UDim2.new(1, -72, 0, 18)
+		title.TextScaled, title.TextSize, title.TextXAlignment = false, 14, Enum.TextXAlignment.Left
+		title.TextTruncate = Enum.TextTruncate.AtEnd
+		local sub = text(row, "Ketuk untuk jalankan", UDim2.new(), UDim2.new(1, -72, 0, 14), 11, dim)
+		local cover = button(row, "", UDim2.new(), UDim2.fromScale(1, 1))
+		cover.BackgroundTransparency, cover.ZIndex = 1, row.ZIndex + 3
+		local mark = new("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(24, 24),
+			TextColor3 = C.text, TextSize = 15, Font = Enum.Font.GothamBold, BorderSizePixel = 0, ZIndex = row.ZIndex + 4,
+		}, row)
+		round(mark, 8)
+		parts[row] = { icon = icon, title = title, sub = sub, cover = cover, mark = mark }
+
+		run.Activated:Connect(function()
+			sub.Text, sub.TextColor3 = "Dijalankan ✓", GREEN
+			task.delay(1.2, function() sub.Text, sub.TextColor3 = "Ketuk untuk jalankan", dim end)
+		end)
+		cover.Activated:Connect(function()
+			if mode == "delete" then
+				picked[row] = not picked[row] or nil
+				refresh()
+			end
+		end)
+		cover.InputBegan:Connect(function(i)
+			if mode == "reorder" and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1) then
+				dragRow, dragInput, holder.ScrollingEnabled = row, i, false
+				if ghost then ghost:Destroy() end
+				ghost = row:Clone()
+				ghost.AnchorPoint = Vector2.new(0.5, 0.5)
+				ghost.Size = UDim2.fromOffset(row.AbsoluteSize.X / cfg.ui * 1.04, row.AbsoluteSize.Y / cfg.ui * 1.04)
+				ghost.ZIndex = 250
+				for _, o in ipairs(ghost:GetDescendants()) do
+					if o:IsA("GuiObject") then o.ZIndex = 251 end
+				end
+				ghost.Parent = home
+				follow(i.Position)
+				cover.BackgroundColor3, cover.BackgroundTransparency = Color3.new(0, 0, 0), 0.3
+			end
+		end)
+		refresh()
+	end
+	for _, r in ipairs(holder:GetChildren()) do style(r) end
+	holder.ChildAdded:Connect(function(r) task.delay(0.1, style, r) end)
+	refresh()
+
+	UIS.InputChanged:Connect(function(i)
+		if not dragRow or (i ~= dragInput and i.UserInputType ~= Enum.UserInputType.MouseMovement) then return end
+		follow(i.Position)
+		local top = i.Position.Y - holder.AbsolutePosition.Y
+		if top < 36 then
+			holder.CanvasPosition -= Vector2.new(0, 10)
+		elseif top > holder.AbsoluteSize.Y - 36 then
+			holder.CanvasPosition += Vector2.new(0, 10)
+		end
+		local list = rows()
+		for index, r in ipairs(list) do
+			local d = Vector2.new(i.Position.X, i.Position.Y) - r.AbsolutePosition
+			if r ~= dragRow and r.Visible and d.X >= 0 and d.Y >= 0 and d.X <= r.AbsoluteSize.X and d.Y <= r.AbsoluteSize.Y then
+				table.remove(list, table.find(list, dragRow))
+				table.insert(list, index, dragRow)
+				for n, item in ipairs(list) do item.LayoutOrder = n end
+				break
+			end
+		end
+	end)
+	UIS.InputEnded:Connect(function(i)
+		if dragRow and (i == dragInput or i.UserInputType == Enum.UserInputType.MouseButton1) then
+			parts[dragRow].cover.BackgroundTransparency = 1
+			if ghost then ghost:Destroy() ghost = nil end
+			dragRow, holder.ScrollingEnabled = nil, true
+			saveOrder()
+		end
+	end)
+
+	local function confirm(count, yes)
+		local back = new("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, ZIndex = 300 }, home)
+		local box = frame(back, UDim2.new(0.5, -140, 0.5, -65), UDim2.fromOffset(280, 130), INK)
+		stroke(box)
+		text(box, "Hapus " .. count .. " script?", UDim2.fromOffset(18, 16), UDim2.new(1, -36, 0, 20), 16, C.text, true)
+		text(box, "Script yang dihapus tidak bisa dikembalikan.", UDim2.fromOffset(18, 42), UDim2.new(1, -36, 0, 16), 11, dim)
+		local no = button(box, "Tidak", UDim2.new(0, 16, 1, -48), UDim2.new(0.5, -22, 0, 34))
+		local ok = button(box, "Ya, hapus", UDim2.new(0.5, 6, 1, -48), UDim2.new(0.5, -22, 0, 34))
+		ok.BackgroundColor3 = Color3.fromRGB(190, 50, 60)
+		for _, o in ipairs(back:GetDescendants()) do
+			if o:IsA("GuiObject") then o.ZIndex = 301 end
+		end
+		no.Activated:Connect(function() back:Destroy() end)
+		ok.Activated:Connect(function() back:Destroy() yes() end)
+	end
+
+	gridBtn.Activated:Connect(function() cfg.grid = not cfg.grid; save(); refresh() end)
+	sortBtn.Activated:Connect(function()
+		mode = mode == nil and "reorder" or nil
+		table.clear(picked)
+		refresh()
+	end)
+	delBtn.Activated:Connect(function()
+		if mode ~= "delete" then
+			mode = "delete"
+			table.clear(picked)
+			return refresh()
+		end
+		local targets = {}
+		for r in pairs(picked) do table.insert(targets, r) end
+		if #targets == 0 then return end
+		confirm(#targets, function()
+			for _, r in ipairs(targets) do
+				local b = r.Parent and r:FindFirstChild("Button1")
+				if b then fire(b) task.wait(0.4) end
+			end
+			task.wait(0.5)
+			local left = 0
+			for _, r in ipairs(targets) do
+				local b = r.Parent == holder and r:FindFirstChild("Button1")
+				if b then
+					left += 1
+					b.AnchorPoint, b.Position, b.Size = Vector2.new(1, 0.5), UDim2.new(1, -10, 0.5, 0), UDim2.fromOffset(82, 32)
+					b.ZIndex, b.Visible, b.BackgroundColor3 = r.ZIndex + 6, true, Color3.fromRGB(190, 50, 60)
+					local t = b:FindFirstChild("Title")
+					if t then t.ZIndex = r.ZIndex + 7 end
+				end
+			end
+			manual = left > 0
+			mode = nil
+			table.clear(picked)
+			refresh()
+			if manual then delBtn.Text = "Tekan merah" end
+		end)
+	end)
+end
+
+-- Settings
+local settings = gui.Settings
+text(settings, "Pengaturan", UDim2.fromOffset(6, 0), UDim2.fromOffset(200, 26), 18, C.text, true)
+searchbar(settings:FindFirstChild("Searchbar"), "Cari pengaturan...")
+local sort = settings:FindFirstChild("Sort")
+if sort then
+	sort.Position, sort.Size = UDim2.fromOffset(0, 32), UDim2.new(0.25, 0, 0, 40)
+	round(sort, 20)
+	for name, label in pairs({ Enabled = "Aktif", Disabled = "Mati", All = "Semua" }) do
+		local b = sort:FindFirstChild(name)
+		if b then b.Text, b.Size, b.TextSize, b.TextScaled = label, UDim2.fromScale(0.29, 0.7), 12, false
+			b.Position = UDim2.new(b.Position.X.Scale, 0, 0.15, 0)
+			round(b, 14)
+		end
+	end
+end
+local list = settings:FindFirstChild("Holder")
+if list then
+	fit(list)
+	local l = list:FindFirstChildOfClass("UIListLayout")
+	if l then l.Padding = UDim.new(0, 8) end
+	local function style(row)
+		local title = row:IsA("GuiObject") and row:FindFirstChild("Title")
+		if not title then return end
+		row.Size = UDim2.new(1, -4, 0, 62)
+		round(row, 16)
+		stroke(row)
+		local badge = frame(row, UDim2.new(0, 12, 0.5, -19), UDim2.fromOffset(38, 38), C.btn)
+		text(badge, title.Text:sub(1, 1):upper(), UDim2.new(), UDim2.fromScale(1, 1), 15, C.text, true).TextXAlignment = Enum.TextXAlignment.Center
+		for name, y in pairs({ Title = 13, Desc = 34 }) do
+			local t = row:FindFirstChild(name)
+			if t then
+				t.AnchorPoint, t.Position = Vector2.zero, UDim2.fromOffset(62, y)
+				t.Size = UDim2.new(0.55, -40, 0, name == "Title" and 18 or 15)
+				t.TextScaled, t.TextSize = false, name == "Title" and 14 or 11
+				t.TextXAlignment, t.TextTruncate = Enum.TextXAlignment.Left, Enum.TextTruncate.AtEnd
+			end
+		end
+		local sw = row:FindFirstChild("Switch")
+		if sw and sw:IsA("GuiButton") then
+			sw.AnchorPoint, sw.Position, sw.Size = Vector2.new(1, 0.5), UDim2.new(1, -16, 0.5, 0), UDim2.fromOffset(46, 24)
+			round(sw, 12)
+			local function paint()
+				if sw.BackgroundColor3 == C.accent then sw.BackgroundColor3 = GREEN end
+			end
+			sw:GetPropertyChangedSignal("BackgroundColor3"):Connect(paint)
+			task.defer(paint)
+		end
+		local act = row:FindFirstChild("Button")
+		if act and act:IsA("GuiButton") then
+			act.BackgroundColor3 = WHITE
+			local t = act:FindFirstChild("Title")
+			if t then t.Text, t.TextColor3 = "JALANKAN", INK end
+		end
+	end
+	for _, r in ipairs(list:GetChildren()) do style(r) end
+	list.ChildAdded:Connect(function(r) task.delay(0.1, style, r) end)
+end
+
+-- Dashboard
+local dash = new("Frame", { Name = "Dashboard", BackgroundTransparency = 1, Visible = false, ZIndex = 100 }, gui)
+lock(dash, "AnchorPoint", Vector2.new(0.5, 0.5))
+lock(dash, "Size", UDim2.fromScale(0.94, 0.77))
+table.insert(pages, { ui = dash, x = 0 })
+local dashScale = new("UIScale", { Scale = cfg.ui }, dash)
+table.insert(uiScales, dashScale)
+ORDER.Dashboard = 0
+
+local tabs, views = {}, {}
+for i, name in ipairs({ "Overview", "Server" }) do
+	views[name] = new("Frame", { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -40), BackgroundTransparency = 1, Visible = i == 1 }, dash)
+	tabs[name] = button(dash, name, UDim2.fromOffset((i - 1) * 108, 0), UDim2.fromOffset(100, 32))
+end
+
+local over = views.Overview
+local hero = frame(over, UDim2.new(), UDim2.new(1, 0, 0.64, -5))
+image(hero, "rbxthumb://type=GameThumbnail&id=" .. game.PlaceId .. "&w=768&h=432", UDim2.new(), UDim2.fromScale(1, 1), 18)
+local veil = frame(hero, UDim2.new(), UDim2.fromScale(1, 1), Color3.new(0, 0, 0))
+new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.9, 0.05) }, veil)
+round(veil, 18)
+image(veil, "rbxthumb://type=GameIcon&id=" .. game.GameId .. "&w=150&h=150", UDim2.new(0, 16, 1, -68), UDim2.fromOffset(52, 52), 12)
+local mapName = text(veil, "Memuat...", UDim2.new(0, 80, 1, -63), UDim2.new(1, -96, 0, 24), 20, C.text, true)
+text(veil, "● Sedang dimainkan", UDim2.new(0, 80, 1, -36), UDim2.new(1, -96, 0, 16), 12, Color3.fromRGB(34, 197, 94))
+task.spawn(function()
+	local ok, info = pcall(function() return Market:GetProductInfo(game.PlaceId) end)
+	mapName.Text = ok and info.Name or ("Place " .. game.PlaceId)
+end)
+
+local function tile(x, w)
+	local f = frame(over, UDim2.new(x, x > 0 and 4 or 0, 0.64, 5), UDim2.new(w, -6, 0.36, -5))
+	stroke(f)
+	return f
+end
+local player = tile(0, 0.4)
+image(player, "rbxthumb://type=AvatarHeadShot&id=" .. me.UserId .. "&w=150&h=150", UDim2.new(0, 12, 0.5, -24), UDim2.fromOffset(48, 48), 24)
+text(player, me.DisplayName, UDim2.new(0, 70, 0.5, -18), UDim2.new(1, -78, 0, 18), 14, C.text, true)
+text(player, "@" .. me.Name, UDim2.new(0, 70, 0.5, 3), UDim2.new(1, -78, 0, 15), 11, dim)
+local function stat(x, label, value)
+	local f = tile(x, 0.2)
+	text(f, label, UDim2.new(0, 12, 0.5, -20), UDim2.new(1, -16, 0, 14), 11, dim)
+	return text(f, value, UDim2.new(0, 12, 0.5, 0), UDim2.new(1, -16, 0, 22), 18, C.text, true)
+end
+stat(0.4, "Version", "1.00")
+local count = stat(0.6, "Di server", "-")
+local pingStat = stat(0.8, "Ping", "-")
+task.spawn(function()
+	while dash.Parent do
+		count.Text = #Players:GetPlayers() .. " / " .. Players.MaxPlayers
+		pingStat.Text = ping.Text
+		task.wait(1)
+	end
+end)
+
+local server = views.Server
+local order, busy = "Desc", false
+local drop = button(server, "Paling banyak  ▾", UDim2.new(), UDim2.fromOffset(150, 30))
+local reload = button(server, "Refresh", UDim2.new(1, -90, 0, 0), UDim2.fromOffset(90, 30))
+local list = new("ScrollingFrame", {
+	Position = UDim2.fromOffset(0, 38), Size = UDim2.new(1, 0, 1, -38), BackgroundTransparency = 1,
+	BorderSizePixel = 0, ScrollBarThickness = 2, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+}, server)
+new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+
+local function load()
+	if busy then return end
+	busy = true
+	for _, o in ipairs(list:GetChildren()) do
+		if o:IsA("GuiObject") then o:Destroy() end
+	end
+	local status = text(list, "Memuat server...", UDim2.new(), UDim2.new(1, 0, 0, 30), 12, dim)
+	task.spawn(function()
+		local ok, res = pcall(function()
+			return game:GetService("HttpService"):JSONDecode(game:HttpGet(
+				"https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?limit=100&sortOrder=" .. order))
+		end)
+		busy = false
+		if not ok or not res.data then
+			status.Text = "Gagal memuat (mungkin kena limit), coba Refresh lagi"
+			return
+		end
+		status:Destroy()
+		table.sort(res.data, function(a, b)
+			local x, y = a.playing or 0, b.playing or 0
+			if order == "Desc" then return x > y end
+			return x < y
+		end)
+		for i, s in ipairs(res.data) do
+			local row = frame(list, UDim2.new(), UDim2.new(1, -4, 0, 48))
+			row.LayoutOrder = i
+			text(row, (s.playing or 0) .. " / " .. s.maxPlayers .. " pemain", UDim2.fromOffset(14, 7), UDim2.new(1, -120, 0, 18), 13, C.text, true)
+			text(row, "Ping " .. (s.ping or "-") .. (s.id == game.JobId and "  ·  server kamu" or ""), UDim2.fromOffset(14, 26), UDim2.new(1, -120, 0, 15), 11, dim)
+			local join = button(row, "Join", UDim2.new(1, -88, 0.5, -15), UDim2.fromOffset(78, 30))
+			join.Activated:Connect(function()
+				if s.id == game.JobId then return end
+				join.Text = "..."
+				if not pcall(function() Teleport:TeleportToPlaceInstance(game.PlaceId, s.id, me) end) then
+					join.Text = "Gagal"
+				end
+			end)
+		end
+	end)
+end
+
+drop.Activated:Connect(function()
+	order = order == "Desc" and "Asc" or "Desc"
+	drop.Text = (order == "Desc" and "Paling banyak" or "Paling sedikit") .. "  ▾"
+	load()
+end)
+reload.Activated:Connect(load)
+for name, b in pairs(tabs) do
+	b.Activated:Connect(function()
+		for other, v in pairs(views) do v.Visible = other == name end
+		if name == "Server" then load() end
+	end)
+end
+
+-- tombol Dashboard di navbar
+local dashBtn = new("ImageButton", {
+	Name = "DashboardButton", Size = UDim2.fromOffset(44, 44), Position = UDim2.fromOffset(8, 5), BackgroundTransparency = 1,
+}, dock)
+draw(dashBtn, "grid")
+pressable(dashBtn)
+table.insert(navButtons, dashBtn)
+
+local NAV = { "Home", "Executor", "Scripthub", "Settings", "Console", "ToggleUI" }
+local navList = side:FindFirstChildOfClass("UIListLayout")
+if navList then navList.SortOrder = Enum.SortOrder.LayoutOrder end
+
+for name, icon in pairs({ Home = "home", Executor = "code", Scripthub = "globe", Settings = "sliders", Console = "terminal", ToggleUI = "close" }) do
+	local b = side:FindFirstChild(name)
+	local img = b and b:FindFirstChild("ImageLabel")
+	if img then
+		lock(img, "ImageTransparency", 1)
+		draw(b, icon)
+	end
+end
+
+local function showDash()
+	for _, p in ipairs(pages) do p.ui.Visible = p.ui == dash end
+end
+dashBtn.Activated:Connect(showDash)
+for i, name in ipairs(NAV) do
+	local b = side:FindFirstChild(name)
+	if b then
+		b.LayoutOrder = i
+		b.Activated:Connect(function()
+			dash.Visible = false
+			local page = name ~= "ToggleUI" and gui:FindFirstChild(name)
+			task.delay(page and 0.25 or 0.35, function()
+				for _, p in ipairs(pages) do p.ui.Visible = p.ui == page end
+				local overlay = not page and gui:FindFirstChild("DarkOverlay")
+				if overlay then overlay.BackgroundTransparency = 1 end
+			end)
+		end)
+	end
+end
+if logo then logo.Activated:Connect(function() dash.Visible = false end) end
+
+-- dibuka lewat pill Sphinx
+do
+	for _, p in ipairs(pages) do
+		if p.ui ~= dash then
+			p.ui:GetPropertyChangedSignal("Visible"):Connect(function()
+				if p.ui.Visible then dash.Visible = false end
+			end)
+		end
+	end
+end
+local env = getgenv and getgenv() or _G
+env.CryvnOpen = showDash
+env.CryvnIsOpen = function()
+	for _, p in ipairs(pages) do
+		if p.ui.Visible then return true end
+	end
+	return false
+end
+
+
+local KEY = "DeltaModernUI"
+pcall(function() RunService:UnbindFromRenderStep(KEY) end)
+
+RunService:BindToRenderStep(KEY, Enum.RenderPriority.Last.Value, function(delta)
+	if not gui.Parent then
+		return RunService:UnbindFromRenderStep(KEY)
+	end
+	local dt = math.min(delta, 0.1)
+
+	for _, h in ipairs(held) do
+		if h[1].Parent then set(h[1], h[2], h[3]) end
+	end
+
+	local overlay = gui:FindFirstChild("DarkOverlay")
+	local open = overlay ~= nil and overlay.Visible and overlay.BackgroundTransparency < 0.95
+	for _, p in ipairs(pages) do
+		local visible = p.ui.Visible
+		open = open or visible
+		if visible and not p.was then
+			local index = ORDER[p.ui.Name]
+			p.dir = lastIndex and index ~= lastIndex and (index > lastIndex and 1 or -1) or 0
+			lastIndex, p.x = index, 0
+		end
+		p.was = visible
+		if visible then
+			local rest = 1 - spring(p, 1, dt * 1.35)
+			set(p.ui, "Position", UDim2.fromScale(
+				0.5 + rest * 0.035 * p.dir,
+				0.585 + (p.dir == 0 and rest * 0.04 or 0)))
+		end
+	end
+	if not open then lastIndex = nil end
+
+
+	local n = spring(nav, open and 1 or 0, dt)
+	local y = -80 + 72 * n
+	set(side, "Position", UDim2.new(0.5, 26 * cfg.ui, 0, y))
+	dock.Position = UDim2.new(0.5, 0, 0, y)
+	local shown = open or n > 0.03
+	side.Visible, dock.Visible = shown, shown
+	ping.Visible, fps.Visible, clock.Visible = open, open, open
+
+	-- sorotan meluncur ke tombol yang aktif
+	for _, b in ipairs(navButtons) do
+		local col = b.BackgroundColor3
+		if os.clock() > holdUntil and math.abs(col.B - C.accent.B) + math.abs(col.R - C.accent.R) < 0.08 then
+			active = b
+		end
+		set(b, "BackgroundTransparency", 1)
+	end
+	local dashPage = gui:FindFirstChild("Dashboard")
+	local target = dashPage and dashPage.Visible and dock:FindFirstChild("DashboardButton") or active
+	glow.Visible = open and target ~= nil
+	if glow.Visible then
+		local rel = target.AbsolutePosition + target.AbsoluteSize / 2 - side.AbsolutePosition
+		local tx, ty = target.AbsolutePosition.X + target.AbsoluteSize.X / 2 - gui.AbsolutePosition.X - gui.AbsoluteSize.X / 2, rel.Y
+		if not glowing then gx.x, gy.x = tx, ty end
+		glow.Position = UDim2.new(0.5, spring(gx, tx, dt), 0, y + spring(gy, ty, dt))
+	end
+	glowing = glow.Visible
+
+	frames += 1
+	local span = os.clock() - last
+	if span >= 0.5 then
+		local ok, ms = pcall(function()
+			return Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
+		end)
+		ping.Text = ok and (math.floor(ms) .. " ms") or "- ms"
+		fps.Text = math.floor(frames / span + 0.5) .. " FPS"
+		clock.Text = os.date("%I:%M %p")
+		if pillText then
+			pillText.Text = string.format(
+				'<font color="#facc15">%d</font> FPS  ·  <font color="#22c55e">%s</font> ms',
+				math.floor(frames / span + 0.5), ok and math.floor(ms) or "-")
+		end
+		frames, last = 0, os.clock()
+	end
+end)
+
+end
+
 local Sphinx = {}
 Sphinx.Version = "5.1"
 
@@ -986,24 +2308,31 @@ function Sphinx:CreateWindow(C)
                 end
             end
         end
+        local env = getgenv and getgenv() or _G
+        if not env.CryvnStarted then
+            env.CryvnStarted = true
+            task.spawn(function()
+                local ok, err = pcall(runCryvn)
+                if not ok then env.CryvnError = tostring(err) warn("[Cryvn] " .. tostring(err)) end
+                if not env.CryvnOpen and not env.CryvnError then env.CryvnError = "UI executor tidak ketemu, rejoin dulu" end
+            end)
+        end
         local function openCryvn()
-            local b = findOpener()
-            if not b then return notify("Cryvn", "Tombol executor tidak ketemu", "warn") end
-            for _, name in ipairs({"MouseButton1Click", "Activated", "MouseButton1Down", "MouseButton1Up", "TouchTap"}) do
-                local ok, list = pcall(function() return getconnections(b[name]) end)
-                if ok and #list > 0 then
-                    for _, c in ipairs(list) do pcall(function() c:Fire() end) end
-                    return
-                end
-            end
-            if firesignal then
-                pcall(firesignal, b.MouseButton1Click)
+            if env.CryvnOpen then
+                closeWin()
+                env.CryvnOpen()
+            elseif env.CryvnError then
+                notify("Cryvn error", env.CryvnError, "bad", 8)
             else
-                opener = nil
-                b.Visible = true
-                notify("Cryvn", "Executor ini tidak support, tap tombol aslinya", "warn")
+                notify("Cryvn", "Masih loading, coba lagi sebentar", "warn")
             end
         end
+        task.spawn(function() -- pill sembunyi selagi UI Cryvn terbuka
+            while gui.Parent do
+                chip.Visible = not (env.CryvnIsOpen and env.CryvnIsOpen())
+                task.wait(0.2)
+            end
+        end)
         task.spawn(function()
             for _ = 1, 30 do
                 if not gui.Parent then return end
