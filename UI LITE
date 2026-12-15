@@ -1,5 +1,6 @@
+
 local Sphinx = {}
-Sphinx.Version = "1.1"
+Sphinx.Version = "1.2"
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -8,7 +9,6 @@ local Http = game:GetService("HttpService")
 local TextService = game:GetService("TextService")
 local GuiService = game:GetService("GuiService")
 local Market = game:GetService("MarketplaceService")
-local TweenService = game:GetService("TweenService")
 
 local CFG = "config/Sphinx"
 local CFGS = CFG .. "/configs"
@@ -196,29 +196,51 @@ do
     local BASE = "https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/"
     local MINE = "https://raw.githubusercontent.com/dam45383-netizen/Loader/refs/heads/main/Icons.lua"
 
+    local PACK_TAG = "v1"
+    local function packFile(key) return CFG .. "/pack_" .. key .. "_" .. PACK_TAG .. ".lua" end
     local function fetchPack(url)
         for i = 1, 3 do
-            local ok, res = pcall(function() return loadstring(game:HttpGet(url))() end)
-            if ok and type(res) == "table" then return res end
+            local okS, src = pcall(function() return game:HttpGet(url) end)
+            if okS and type(src) == "string" and #src > 64 then
+                local okL, res = pcall(function() return loadstring(src)() end)
+                if okL and type(res) == "table" then return res, src end
+            end
             task.wait(0.4 * i)
         end
         warn("[SPHINX] gagal memuat ikon: " .. url)
         return false
     end
+    local function loadPackDisk(key)
+        if not (readfile and isfile) then return nil end
+        local path = packFile(key)
+        local okF, has = pcall(isfile, path)
+        if not (okF and has) then return nil end
+        local okR, src = pcall(readfile, path)
+        if not okR or type(src) ~= "string" or #src < 64 then return nil end
+        local okL, res = pcall(function() return loadstring(src)() end)
+        if okL and type(res) == "table" then return res end
+        return nil
+    end
+    local function savePackDisk(key, src)
+        if not writefile or type(src) ~= "string" then return end
+        pcall(writefile, packFile(key), src)
+    end
     local function getPack(key)
         if P[key] == nil then
-            if key == "mine" then
-                P.mine = fetchPack(MINE)
-                if P.mine and type(P.mine.List) == "table" then
-                    local set = {}
-                    for _, full in ipairs(P.mine.List) do
-                        set[full] = true
-                        set[full:match("[^/]+$")] = true
-                    end
-                    P.mineSet = set
+            local res, src = loadPackDisk(key), nil
+            if not res then
+                local url = key == "mine" and MINE or (BASE .. key .. "/dist/Icons.lua")
+                res, src = fetchPack(url)
+                if res and src then savePackDisk(key, src) end
+            end
+            P[key] = res
+            if key == "mine" and res and type(res.List) == "table" then
+                local set = {}
+                for _, full in ipairs(res.List) do
+                    set[full] = true
+                    set[full:match("[^/]+$")] = true
                 end
-            else
-                P[key] = fetchPack(BASE .. key .. "/dist/Icons.lua")
+                P.mineSet = set
             end
         end
         return P[key] or nil
@@ -383,6 +405,27 @@ local function toKey(n)
     return nil
 end
 
+local function natLess(a, b)
+    a, b = tostring(a):lower(), tostring(b):lower()
+    local i, j, la, lb = 1, 1, #a, #b
+    while i <= la and j <= lb do
+        local ca, cb = a:byte(i), b:byte(j)
+        local da, db = (ca >= 48 and ca <= 57), (cb >= 48 and cb <= 57)
+        if da and db then
+            local si, sj = i, j
+            while i <= la and a:byte(i) >= 48 and a:byte(i) <= 57 do i = i + 1 end
+            while j <= lb and b:byte(j) >= 48 and b:byte(j) <= 57 do j = j + 1 end
+            local na, nb = tonumber(a:sub(si, i - 1)) or 0, tonumber(b:sub(sj, j - 1)) or 0
+            if na ~= nb then return na < nb end
+        elseif ca ~= cb then
+            return ca < cb
+        else
+            i, j = i + 1, j + 1
+        end
+    end
+    return (#a - i) < (#b - j)
+end
+
 local function guiHost()
     local ok, p = pcall(function() return gethui and gethui() end)
     if ok and p then return p end
@@ -509,15 +552,6 @@ function Sphinx:CreateWindow(C)
     end
     applySize()
 
-    local animOn = false
-    local function tw(obj, t, props)
-        if animOn then
-            TweenService:Create(obj, TweenInfo.new(t, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), props):Play()
-        else
-            for k, v in pairs(props) do obj[k] = v end
-        end
-    end
-
     local function viewport()
         local s = gui.AbsoluteSize
         if s.X < 10 or s.Y < 10 then
@@ -581,7 +615,6 @@ function Sphinx:CreateWindow(C)
     local main = new("ImageLabel", {Name = "Main", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.bg, BorderSizePixel = 0, ClipsDescendants = true}, shell)
     corner(main, 14) stroke(main, T.stroke, 1, 0)
     new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(24, 24, 28), Color3.fromRGB(8, 8, 10))}, main)
-    local winScale = new("UIScale", {}, shell)
     local bgEmbedded = (not C.Background) and (not C.BackgroundUrl)
     local bgImg = new("ImageLabel", {Name = "Background", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(1, 0, 1, -37),
         BackgroundTransparency = 1, BorderSizePixel = 0, Image = BG, ImageTransparency = 0.15, ScaleType = Enum.ScaleType.Fit}, main)
@@ -632,8 +665,10 @@ function Sphinx:CreateWindow(C)
     label(ufoot, {Name = "Username", Text = lp.DisplayName, Position = UDim2.fromOffset(46, 10), Size = UDim2.new(1, -54, 0, 15), TextSize = 12})
     local tierL = label(ufoot, {Name = "Tier", Text = "", Position = UDim2.fromOffset(46, 26), Size = UDim2.new(1, -54, 0, 14), Font = F_BOLD, TextSize = 11, RichText = true})
     local fps = 60
+    local lastTier = nil
     local function refreshTier()
-        tierL.Text = string.format('<font color="#96969E">%s</font><font color="#686870">  Â·  %d FPS</font>', tostring(C.Tier or "Free"), fps)
+        local txt = string.format('<font color="#96969E">%s</font><font color="#686870">  \194\183  %d FPS</font>', tostring(C.Tier or "Free"), fps)
+        if txt ~= lastTier then lastTier = txt tierL.Text = txt end
     end
     refreshTier()
 
@@ -643,7 +678,7 @@ function Sphinx:CreateWindow(C)
     -- titik indikator yang meluncur ke tab aktif
     local tabDot = new("Frame", {Name = "TabDot", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = T.tabAct, BorderSizePixel = 0, ZIndex = 3, Visible = false}, side)
     corner(tabDot, 3)
-    local dotTab, dotPlaced = nil, false
+    local dotTab = nil
     local function dotGoal(t)
         local bp, bs = t.btnFrame.AbsolutePosition, t.btnFrame.AbsoluteSize
         local sp = side.AbsolutePosition
@@ -652,18 +687,13 @@ function Sphinx:CreateWindow(C)
         local inside = bs.Y > 0 and cy > sc.Y + 4 and cy < sc.Y + ss.Y - 4
         return UDim2.fromOffset(bp.X + bs.X - 10 - sp.X, cy - sp.Y), inside
     end
-    local function moveDot(t, instant)
+    local function moveDot(t)
         dotTab = t
         local goal, inside = dotGoal(t)
         tabDot.Visible = inside
-        if instant or not animOn or not dotPlaced or not inside then
-            tabDot.Position = goal
-            dotPlaced = inside
-        else
-            pcall(function() TweenService:Create(tabDot, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Position = goal}):Play() end)
-        end
+        tabDot.Position = goal
     end
-    local function snapDot() if dotTab then moveDot(dotTab, true) end end
+    local function snapDot() if dotTab then moveDot(dotTab) end end
     tabScroll:GetPropertyChangedSignal("CanvasPosition"):Connect(snapDot)
     tabScroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(snapDot)
     side:GetPropertyChangedSignal("AbsoluteSize"):Connect(snapDot)
@@ -696,6 +726,7 @@ function Sphinx:CreateWindow(C)
     local popups = new("Frame", {Name = "Popups", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 40}, main)
     local catcher = new("TextButton", {Name = "Catcher", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 40, Visible = false}, popups)
     local popupClose = nil
+    local popupOpenedAt = 0
     local function closePopup()
         if popupClose then
             local f = popupClose
@@ -704,7 +735,10 @@ function Sphinx:CreateWindow(C)
         end
         catcher.Visible = false
     end
-    catcher.MouseButton1Click:Connect(closePopup)
+    catcher.MouseButton1Click:Connect(function()
+        if os.clock() - popupOpenedAt < 0.2 then return end
+        closePopup()
+    end)
 
     local grip = new("Frame", {Name = "resize", Size = UDim2.fromOffset(28, 28), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 8, 1, 8), BackgroundTransparency = 1, Active = true, ZIndex = 60}, shell)
     local gripDots = {}
@@ -776,21 +810,13 @@ function Sphinx:CreateWindow(C)
         isOpen = true
         layoutWin()
         shell.Visible = true
-        if animOn then winScale.Scale = 0.92 TweenService:Create(winScale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play() end
         task.defer(snapDot)
     end
     local function closeWin()
         if not isOpen then return end
         isOpen = false
         closePopup()
-        if animOn then
-            TweenService:Create(winScale, TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = 0.96}):Play()
-            task.delay(0.14, function()
-                if not isOpen then shell.Visible = false winScale.Scale = 1 end
-            end)
-        else
-            shell.Visible = false
-        end
+        shell.Visible = false
     end
     local function toggleWin() if isOpen then closeWin() else openWin() end end
 
@@ -846,13 +872,16 @@ function Sphinx:CreateWindow(C)
     bind(gui:GetPropertyChangedSignal("AbsoluteSize"), placeLauncher)
 
     local function refreshCounts()
-        local total = 0
-        local perTab = {}
+        local perTab, perAcc = {}, {}
         for _, e in ipairs(togglesAll) do
             if e.get() then
-                total = total + 1
                 local k = e.tab.root or e.tab
                 perTab[k] = (perTab[k] or 0) + 1
+                local x = e.acc
+                while x do
+                    perAcc[x] = (perAcc[x] or 0) + 1
+                    x = x.parent
+                end
             end
         end
         for _, t in ipairs(tabOrder) do
@@ -860,7 +889,10 @@ function Sphinx:CreateWindow(C)
             t.count.Text = tostring(c)
             t.count.Visible = c > 0
         end
-        for _, a in ipairs(accAll) do a.recount() end
+        for _, a in ipairs(accAll) do
+            local c = perAcc[a] or 0
+            a.pill.Text = (c > 0) and ("\226\151\143 " .. c .. " on") or ""
+        end
     end
     local countsQueued = false
     local function queueCounts()
@@ -957,6 +989,63 @@ function Sphinx:CreateWindow(C)
             return {Set = function(_, title, desc) if title then t.Text = tostring(title) end if desc then d.Text = tostring(desc) end end}
         end
 
+        function K:Card(o)
+            o = o or {}
+            local clickable = o.Callback ~= nil
+            local f = card(nil, clickable, o.Title, {10, 10, 12, 12})
+            if clickable then f.MouseButton1Click:Connect(function() fire(o.Callback) end) end
+            local valueL = nil
+            if o.Value ~= nil then
+                valueL = label(f, {Name = "Value", Text = tostring(o.Value), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 11), Size = UDim2.new(0, 130, 0, 16), Font = F_BOLD, TextSize = 12, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.None})
+            end
+            local textX = 14
+            if o.Icon ~= nil and o.Icon ~= "" and isImageSpec(o.Icon) then
+                local ic = new("ImageLabel", {Name = "Icon", Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(13, 11), BackgroundTransparency = 1, ImageColor3 = T.dim}, f)
+                setIcon(ic, o.Icon)
+                textX = 39
+            end
+            local _, head = textCol(f, o.Title or "Card", o.Desc, o.Value ~= nil and 164 or 40, UDim2.fromOffset(textX, 11))
+            local api = {}
+            function api:SetTitle(t) head.Text = tostring(t) end
+            function api:SetValue(v) if valueL then valueL.Text = tostring(v) end end
+            function api:Fire() fire(o.Callback) end
+            return api
+        end
+        K.Info = K.Card
+
+        function K:Progress(o)
+            o = o or {}
+            local f = card(nil, false, o.Title, {10, 12, 14, 14})
+            new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, f)
+            textCol(f, o.Title or "Progress", o.Desc, 0).LayoutOrder = 1
+            local bar = new("Frame", {Name = "ProgressTrack", Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = T.card2, BorderSizePixel = 0, ClipsDescendants = true, LayoutOrder = 2}, f)
+            corner(bar, 8) stroke(bar, T.stroke, 1, 0)
+            local vl = label(bar, {Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, Font = F_BOLD, TextSize = 12})
+            local fill = new("Frame", {Name = "ProgressFill", Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = WHITE, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 2}, bar)
+            corner(fill, 8)
+            new("UIGradient", {Color = ColorSequence.new(Color3.fromRGB(212, 216, 230), WHITE)}, fill)
+            local cur = 0
+            local function setVal(v)
+                if type(v) ~= "number" then v = 0 end
+                local p
+                if o.Max ~= nil then
+                    local mn = o.Min or 0
+                    p = (v - mn) / ((o.Max - mn) ~= 0 and (o.Max - mn) or 1)
+                else
+                    p = (v <= 1) and v or v / 100
+                end
+                cur = math.clamp(p, 0, 1)
+                fill.Size = UDim2.new(cur, 0, 1, 0)
+                vl.Text = math.floor(cur * 100 + 0.5) .. "%" .. (o.Suffix or "")
+            end
+            setVal(o.Value or 0)
+            local api = {}
+            function api:Set(v) setVal(v) end
+            function api:Get() return cur end
+            return api
+        end
+        K.ProgressBar = K.Progress
+
         function K:Button(o)
             o = o or {}
             local hasDesc = o.Desc ~= nil
@@ -1011,8 +1100,9 @@ function Sphinx:CreateWindow(C)
             local knob = new("Frame", {Size = UDim2.fromOffset(12, 12), AnchorPoint = Vector2.new(0, 0.5), BorderSizePixel = 0}, sw)
             corner(knob, 6)
             local function paint(on)
-                tw(sw, 0.2, {BackgroundColor3 = on and T.text or T.field})
-                tw(knob, 0.2, {Position = UDim2.new(0, on and 19 or 3, 0.5, 0), BackgroundColor3 = on and T.bg or T.dim})
+                sw.BackgroundColor3 = on and T.text or T.field
+                knob.Position = UDim2.new(0, on and 19 or 3, 0.5, 0)
+                knob.BackgroundColor3 = on and T.bg or T.dim
             end
             paint(val)
 
@@ -1220,24 +1310,21 @@ function Sphinx:CreateWindow(C)
             end
 
             local panel = nil
+            local orderMode = 0
             local function closeList()
                 if not panel then return end
                 local p = panel
                 panel = nil
-                if animOn then
-                    tw(p, 0.18, {Position = UDim2.new(1, 220, 0, 37)})
-                    task.delay(0.18, function() p:Destroy() end)
-                else
-                    p:Destroy()
-                end
+                p:Destroy()
             end
             local function openList()
+                if panel then closePopup() return end
                 closePopup()
                 local p = new("TextButton", {Name = "DropdownPanel", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 220, 0, 37), Size = UDim2.new(0, 210, 1, -37), BackgroundColor3 = T.bg, BackgroundTransparency = 0.05, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 41}, popups)
                 panel = p
                 new("Frame", {Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = T.line, BorderSizePixel = 0}, p)
                 local sb = searchBox(p, 7, {Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 28), TextSize = 12})
-                local countL = label(p, {Text = "", Position = UDim2.fromOffset(10, 44), Size = UDim2.new(1, -106, 0, 22), TextSize = 12, TextColor3 = T.dim})
+                local countL = label(p, {Text = "", Position = UDim2.fromOffset(10, 44), Size = UDim2.new(1, -186, 0, 22), TextSize = 12, TextColor3 = T.dim})
                 local function smallBtn(text, x, w)
                     local b = flatButton(p, text)
                     b.TextColor3 = T.text
@@ -1249,6 +1336,11 @@ function Sphinx:CreateWindow(C)
                 end
                 local clearB = smallBtn("Clear", -8, 46)
                 local allB = smallBtn("All", -60, 32)
+                local orderB = flatButton(p, "Default")
+                orderB.TextColor3 = T.text
+                orderB.Size, orderB.Position = UDim2.fromOffset(74, 22), UDim2.new(1, -104, 0, 44)
+                orderB.AnchorPoint = Vector2.new(1, 0)
+                stroke(orderB, T.stroke2, 1, 0)
                 new("Frame", {Size = UDim2.new(1, 0, 0, 1), Position = UDim2.fromOffset(0, 74), BackgroundColor3 = T.line, BorderSizePixel = 0}, p)
                 local list = new("ScrollingFrame", {Position = UDim2.fromOffset(6, 80), Size = UDim2.new(1, -12, 1, -86), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2, ScrollBarImageColor3 = T.scroll, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new()}, p)
                 new("UIListLayout", {Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder}, list)
@@ -1271,7 +1363,7 @@ function Sphinx:CreateWindow(C)
                     label(b, {Text = name, Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -34, 1, 0), Font = F_BOLD, TextSize = 12})
                     local ck = new("ImageLabel", {Size = UDim2.fromOffset(13, 13), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), BackgroundTransparency = 1, ImageColor3 = T.text}, b)
                     setIcon(ck, "check")
-                    rows[i] = {btn = b, ck = ck, name = name}
+                    rows[i] = {btn = b, ck = ck, name = name, idx = i}
                     b.MouseButton1Click:Connect(function()
                         if multi then
                             if chosen[name] then chosen[name] = nil else chosen[name] = true end
@@ -1279,10 +1371,44 @@ function Sphinx:CreateWindow(C)
                             single = name
                         end
                         paintVal() paintRows() commit(false)
-                        if not multi then closePopup() end
+                        if not multi then task.defer(closePopup) end
                     end)
                 end
                 paintRows()
+                local orderLabels = {"Default", "By Number", "By Name A-Z"}
+                local orderMenu = nil
+                local function closeOrder()
+                    if orderMenu then orderMenu:Destroy() orderMenu = nil end
+                end
+                local function applyOrder(mode)
+                    orderMode = mode
+                    orderB.Text = orderLabels[mode + 1]
+                    local sorted = {}
+                    for _, r in ipairs(rows) do sorted[#sorted + 1] = r end
+                    if mode == 1 then
+                        table.sort(sorted, function(x, y) return natLess(x.name, y.name) end)
+                    elseif mode == 2 then
+                        table.sort(sorted, function(x, y) return string.lower(x.name) < string.lower(y.name) end)
+                    else
+                        table.sort(sorted, function(x, y) return x.idx < y.idx end)
+                    end
+                    for k, r in ipairs(sorted) do r.btn.LayoutOrder = k end
+                    closeOrder()
+                end
+                orderB.MouseButton1Click:Connect(function()
+                    if orderMenu then closeOrder() return end
+                    orderMenu = new("Frame", {Name = "OrderMenu", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -104, 0, 68), Size = UDim2.fromOffset(118, 94), BackgroundColor3 = T.card, BorderSizePixel = 0, ZIndex = 45}, p)
+                    corner(orderMenu, 8) stroke(orderMenu, T.stroke2, 1, 0)
+                    new("UIPadding", {PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4)}, orderMenu)
+                    new("UIListLayout", {Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder}, orderMenu)
+                    for mi, mtext in ipairs(orderLabels) do
+                        local mb = new("TextButton", {Text = mtext, Size = UDim2.new(1, -10, 0, 26), BackgroundTransparency = 1, AutoButtonColor = false, Font = F_BOLD, TextSize = 12, TextColor3 = (mi - 1 == orderMode) and T.text or T.dim, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = mi, ZIndex = 46}, orderMenu)
+                        new("UIPadding", {PaddingLeft = UDim.new(0, 10)}, mb)
+                        mb.MouseButton1Click:Connect(function() applyOrder(mi - 1) end)
+                    end
+                end)
+                p.MouseButton1Click:Connect(closeOrder)
+                applyOrder(orderMode)
                 allB.MouseButton1Click:Connect(function()
                     for _, r in ipairs(rows) do chosen[r.name] = true end
                     paintVal() paintRows() commit(false)
@@ -1296,8 +1422,9 @@ function Sphinx:CreateWindow(C)
                     for _, r in ipairs(rows) do r.btn.Visible = (q == "") or (string.find(string.lower(r.name), q, 1, true) ~= nil) end
                 end)
                 catcher.Visible = true
+                popupOpenedAt = os.clock()
                 popupClose = closeList
-                tw(p, 0.25, {Position = UDim2.new(1, 0, 0, 37)})
+                p.Position = UDim2.new(1, 0, 0, 37)
             end
             f.MouseButton1Click:Connect(openList)
 
@@ -1480,7 +1607,9 @@ function Sphinx:CreateWindow(C)
             new("UIListLayout", {Padding = UDim.new(0, 0), SortOrder = Enum.SortOrder.LayoutOrder}, sec)
 
             local headB = new("TextButton", {Name = "SectionHeader", Size = UDim2.new(1, 0, 0, HEAD), BackgroundColor3 = T.card2, BackgroundTransparency = 1, Text = "", AutoButtonColor = false, LayoutOrder = 1}, sec)
-            new("Frame", {Name = "HeaderSep", Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -1), BackgroundColor3 = T.line, BorderSizePixel = 0}, headB)
+            local headSep = new("Frame", {Name = "HeaderSep", Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -1), BackgroundColor3 = T.line, BorderSizePixel = 0, Visible = false}, headB)
+            headB.MouseEnter:Connect(function() headB.BackgroundTransparency = 0.55 end)
+            headB.MouseLeave:Connect(function() headB.BackgroundTransparency = 1 end)
             local hasIcon = o.Icon ~= nil and o.Icon ~= ""
             local textX = hasIcon and 34 or 10
             local accIcon, accLetter, tint = nil, nil, false
@@ -1507,23 +1636,9 @@ function Sphinx:CreateWindow(C)
             new("UIPadding", {PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8)}, inner)
             new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, inner)
 
-            local accRec = {title = titleStr, key = string.lower(titleStr), parent = acc, holder = sec}
+            local accRec = {title = titleStr, key = string.lower(titleStr), parent = acc, holder = sec, pill = pillL2}
             local open, userOpen = false, false
 
-            function accRec.recount()
-                local c = 0
-                for _, e in ipairs(togglesAll) do
-                    local x = e.acc
-                    while x do
-                        if x == accRec then
-                            if e.get() then c = c + 1 end
-                            break
-                        end
-                        x = x.parent
-                    end
-                end
-                pillL2.Text = (c > 0) and ("â— " .. c .. " on") or ""
-            end
             accAll[#accAll + 1] = accRec
             reg(sec, titleStr, false, accRec)
 
@@ -1531,6 +1646,7 @@ function Sphinx:CreateWindow(C)
                 if v == open then return end
                 open = v
                 inner.Visible = v
+                headSep.Visible = v
                 local col = v and T.text or T.dim
                 chev.Rotation = v and 90 or 0
                 titleL.TextColor3 = col
@@ -1561,9 +1677,12 @@ function Sphinx:CreateWindow(C)
     end
 
     local curTab = nil
+    local lastQuery = {}
     local function applySearch(tab, q)
         if not tab then return end
         q = string.lower(q or "")
+        if lastQuery[tab] == q then return end
+        lastQuery[tab] = q
         local hit = {}
         for _, e in ipairs(tab.items) do
             if not e.isAcc then
@@ -1600,7 +1719,14 @@ function Sphinx:CreateWindow(C)
             end
         end
     end
-    sbox:GetPropertyChangedSignal("Text"):Connect(function() applySearch(curTab, sbox.Text) end)
+    local searchSeq = 0
+    sbox:GetPropertyChangedSignal("Text"):Connect(function()
+        local seq = searchSeq + 1
+        searchSeq = seq
+        task.delay(0.08, function()
+            if searchSeq == seq then applySearch(curTab, sbox.Text) end
+        end)
+    end)
 
     local Window = {}
     local tabsByName = {}
@@ -1624,13 +1750,12 @@ function Sphinx:CreateWindow(C)
             if old.letter then old.letter.TextColor3 = T.tabIdle end
             old.page.Visible = false
         end
-        tw(t.btnFrame, 0.2, {BackgroundTransparency = 0})
-        tw(t.btnStroke, 0.2, {Transparency = 0})
+        t.btnFrame.BackgroundTransparency = 0
+        t.btnStroke.Transparency = 0
         t.nameL.TextColor3 = T.tabAct
         t.iconL.ImageColor3 = T.tabAct
         if t.letter then t.letter.TextColor3 = T.tabAct end
         t.page.Visible = true
-        if animOn then t.page.Position = UDim2.fromOffset(0, 12) tw(t.page, 0.25, {Position = UDim2.new()}) end
         task.defer(function() if curTab == t then moveDot(t) end end)
     end
 
@@ -1704,8 +1829,8 @@ function Sphinx:CreateWindow(C)
         local rec = {name = name, btnFrame = btnFrame, btnStroke = btnStroke, iconL = iconL, letter = letter, nameL = nameL, count = count, scroll = scroll, page = page, items = {}}
         tabOrder[#tabOrder + 1] = rec
         tabsByName[name] = rec
-        btnFrame:GetPropertyChangedSignal("AbsolutePosition"):Connect(function() if curTab == rec then moveDot(rec, true) end end)
-        btnFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() if curTab == rec then moveDot(rec, true) end end)
+        btnFrame:GetPropertyChangedSignal("AbsolutePosition"):Connect(function() if curTab == rec then moveDot(rec) end end)
+        btnFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() if curTab == rec then moveDot(rec) end end)
 
         tbtn.MouseEnter:Connect(function()
             if curTab ~= rec then btnFrame.BackgroundTransparency = 0.6 end
@@ -1728,7 +1853,6 @@ function Sphinx:CreateWindow(C)
                 v.icon.ImageColor3 = on and T.text or T.dim
             end
             closePopup()
-            if animOn then x.scroll.Position = UDim2.fromOffset(14, 32) tw(x.scroll, 0.25, {Position = UDim2.fromOffset(0, 32)}) end
         end
         function K:SubTab(so)
             if type(so) == "string" then so = {Title = so} end
