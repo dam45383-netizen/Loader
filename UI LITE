@@ -1,17 +1,14 @@
 
--- Sphinx UI v6 (optimized, gaya Codium)
-
-local Sphinx = {} Sphinx.Version = "6.0"  local Players = game:GetService("Players") local UIS = game:GetService("UserInputService") local RunService = game:GetService("RunService") local Http = game:GetService("HttpService")
+local Sphinx = {} Sphinx.Version = "1.0"  local Players = game:GetService("Players") local UIS = game:GetService("UserInputService") local RunService = game:GetService("RunService") local Http = game:GetService("HttpService")
 local TextService = game:GetService("TextService") local Market = game:GetService("MarketplaceService") local TweenService = game:GetService("TweenService")  local CFG = "config/Sphinx" local CFGS = CFG .. "/configs"
 pcall(function()
     if makefolder then
-        for _, d in ipairs({"config", CFG, CFGS}) do
+        for _, d in ipairs({"config", CFG, CFGS, "assets/Sphinx"}) do
             if not isfolder(d) then makefolder(d) end
         end
     end
 end)
 
--- tema (angka = dump Codium)
 local C3 = Color3.fromRGB
 local T = {
     bg = C3(0, 0, 0), card = C3(20, 20, 20), card2 = C3(28, 28, 28), chip = C3(26, 26, 26), stroke = C3(31, 31, 31), stroke2 = C3(46, 46, 46), line = C3(36, 36, 36), text = C3(237, 237, 237),
@@ -25,7 +22,7 @@ local function new(class, props, parent)
     if parent then o.Parent = parent end
     return o
 end
-local function corner(o, r) return new("UICorner", {CornerRadius = UDim.new(0, r or 8)}, o) end
+local function corner(o, r) new("UICorner", {CornerRadius = UDim.new(0, r or 8)}, o) return o end -- v7: balikin elemennya, bukan UICorner
 local function stroke(o, color, th, tr)
     return new("UIStroke", {Color = color or T.stroke, Thickness = th or 1, Transparency = tr or 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, o)
 end
@@ -105,6 +102,23 @@ local ICONS = {
     timer = {"rbxassetid://16898613044", 967, 906}, wifi = {"rbxassetid://16898613509", 771, 563}, users = {"rbxassetid://16898613699", 771, 257}, toggle = {"rbxassetid://16898612819", 355, 918},
     chat = {"rbxassetid://16898613613", 563, 820}, sliders = {"rbxassetid://16898613777", 771, 257},
 }
+
+-- v7 ICON PACK (2764 icon, 11 genre): load Icons.lua dari repo lu (download sekali, cache disk)
+local PACK = nil
+pcall(function()
+    local E = (getgenv and getgenv()) or _G
+    PACK = E.__SPHINX_ICONLIB
+    if PACK then return end
+    local ok, src = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/dam45383-netizen/Loader/main/Icons.lua", true) end)
+    if ok and type(src) == "string" and #src > 500 then
+        local fn, err = loadstring(src, "=SphinxIcons")
+        if fn then
+            local m = fn()
+            if type(m) == "table" and m.apply then PACK = m E.__SPHINX_ICONLIB = m end
+        end
+    end
+end)
+
 local function setIcon(img, ic)
     local spec = (type(ic) == "string") and ICONS[ic] or ic
     if type(spec) == "table" then
@@ -112,6 +126,10 @@ local function setIcon(img, ic)
     elseif type(spec) == "number" then
         img.Image = "rbxassetid://" .. tostring(spec)
     elseif type(spec) == "string" and spec ~= "" then
+        if PACK then
+            local has = select(1, pcall(function() return PACK.apply(img, spec) end))
+            if has then return end
+        end
         img.Image = spec
     end
 end
@@ -213,13 +231,38 @@ function Sphinx:CreateWindow(C)
         end
     end
 
+    -- v7: asset dari repo lu — download SEKALI, cache disk selamanya (bukan base64 di script)
+    local ASSET_DIR = "assets/Sphinx"
+    local function getAsset(file, url)
+        local ok, r = pcall(function()
+            local getasset = getcustomasset or getsynasset
+            if not (getasset and writefile and isfile) then return nil end
+            local path = ASSET_DIR .. "/" .. file
+            if not isfile(path) then
+                local data = game:HttpGet(url, true)
+                if type(data) ~= "string" or data:sub(2, 4) ~= "PNG" then return nil end
+                writefile(path, data)
+            end
+            return getasset(path)
+        end)
+        if ok and type(r) == "string" then return r end
+        return nil
+    end
+    -- logo & bg dari GitHub lu (biar gak berat: unduh 1x, dipakai via file lokal)
+    local LOGO = C.Icon or getAsset("logo.png", "https://raw.githubusercontent.com/dam45383-netizen/Loader/main/file_00000000bf0c8211963745088f39f37d.png")
+    local BG = C.Background or getAsset("bg.png", "https://raw.githubusercontent.com/dam45383-netizen/Loader/main/image_e013a18b.png")
+
     -- window
     local sz0 = effSize() local main = corner(new("Frame", {Name = "Main", Size = UDim2.fromOffset(sz0.X, sz0.Y), BackgroundColor3 = T.bg, BorderSizePixel = 0, ClipsDescendants = true, Visible = false}, gui), 12)
     stroke(main, T.stroke, 1, 0)
-    -- window hitam solid (ala Codium): card 0.3 tampil bersih tanpa image/gradient bekalang
+    -- v7: background image (ala Codium) di belakang card, di-darken biar teks tetap kontras
+    if BG then
+        local bgImg = new("ImageLabel", {Name = "Bg", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = BG, ScaleType = Enum.ScaleType.Crop, ImageColor3 = Color3.fromRGB(120, 120, 120), ZIndex = 0}, main)
+        new("Frame", {Name = "BgDim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.bg, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 1}, main)
+    end
 
     local top = new("Frame", {Name = "TopBar", Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, Active = true}, main) local titleText = C.Title or "Sphinx"
-    local logo = corner(new("ImageLabel", {Name = "Logo", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(10, 5), BackgroundTransparency = 1, BorderSizePixel = 0, Image = C.Icon or "", ScaleType = Enum.ScaleType.Crop}, top), 7)
+    local logo = corner(new("ImageLabel", {Name = "Logo", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(10, 5), BackgroundTransparency = 1, BorderSizePixel = 0, Image = LOGO or "", ScaleType = Enum.ScaleType.Crop}, top), 7)
     if logo.Image == "" then label(logo, {Text = string.upper(string.sub(titleText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14}) end
     local titleL = label(top, {Name = "Title", Text = titleText, Position = UDim2.fromOffset(42, 7), Size = UDim2.fromOffset(130, 22), TextSize = 14})
     local verPill = corner(new("Frame", {Name = "Version", Size = UDim2.fromOffset(38, 17), BackgroundColor3 = WHITE, BorderSizePixel = 0}, top), 9)
@@ -309,7 +352,7 @@ function Sphinx:CreateWindow(C)
     local LSIZE = 64
     local launcher = corner(new("TextButton", {Name = "Launcher", Size = UDim2.fromOffset(LSIZE, LSIZE), Position = UDim2.fromOffset(14, 200), BackgroundColor3 = T.bg, Text = "", AutoButtonColor = false, ZIndex = 90}, gui), 16)
     stroke(launcher, T.stroke2, 1, 0)
-    local lImg = corner(new("ImageLabel", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = C.LauncherIcon or C.Icon or "", ScaleType = Enum.ScaleType.Crop, ZIndex = 91}, launcher), 16)
+    local lImg = corner(new("ImageLabel", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = C.LauncherIcon or LOGO or "", ScaleType = Enum.ScaleType.Crop, ZIndex = 91}, launcher), 16)
     if lImg.Image == "" then
         label(launcher, {Text = string.upper(string.sub(titleText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 18, ZIndex = 91})
     end
