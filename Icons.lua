@@ -8,7 +8,7 @@
 --   3) Executor otomatis unduh sekali -> writefile -> getcustomasset -> cache selamanya.
 local BASE = "https://raw.githubusercontent.com/dam45383-netizen/Loader/main/"
 local FOLDER = "MyIcons"
-local VERSION = "3" -- naikkan kalau PNG di repo diganti
+local VERSION = "4" -- naikkan kalau PNG di repo diganti
 
 -- urutan nama = posisi grid, JANGAN diacak (rename boleh)
 local PACKS = {
