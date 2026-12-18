@@ -1,9 +1,12 @@
 local Sphinx = {} Sphinx.Version = "1.2" local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService") local RunService = game:GetService("RunService")
 local Http = game:GetService("HttpService") local TextService = game:GetService("TextService")
-local GuiService = game:GetService("GuiService")
 local Market = game:GetService("MarketplaceService") local CFG = "config/Sphinx"
 local CFGS = CFG .. "/configs"
+-- ====== SENSOR IDENTITAS ======
+-- Nama & userid player tidak ditampilkan di UI:
+-- avatar diganti ikon generik, nama diganti teks di bawah.
+local SENSOR_NAME = "Player"
 pcall(function()
     if makefolder then
         if not isfolder("config") then makefolder("config") end
@@ -37,7 +40,7 @@ local function getAsset(name, url)
 end
 local ICON_URL = gh("https://github.com/dam45383-netizen/Loader/blob/main/file_00000000bf0c8211963745088f39f37d.png")
 local BG_URL = gh("https://github.com/dam45383-netizen/Loader/blob/main/image_e013a18b.png")
-local T = {bg = Color3.fromRGB(0, 0, 0), card = Color3.fromRGB(20, 20, 20), card2 = Color3.fromRGB(30, 30, 30), chip = Color3.fromRGB(10, 10, 10), tabOn = Color3.fromRGB(26, 26, 26), stroke = Color3.fromRGB(31, 31, 31), stroke2 = Color3.fromRGB(46, 46, 46), line = Color3.fromRGB(36, 36, 36), text = Color3.fromRGB(237, 237, 237),
+local T = {bg = Color3.fromRGB(0, 0, 0), card = Color3.fromRGB(20, 20, 20), card2 = Color3.fromRGB(30, 30, 30), tabOn = Color3.fromRGB(26, 26, 26), stroke = Color3.fromRGB(31, 31, 31), stroke2 = Color3.fromRGB(46, 46, 46), line = Color3.fromRGB(36, 36, 36), text = Color3.fromRGB(237, 237, 237),
     dim = Color3.fromRGB(161, 161, 161), dimmer = Color3.fromRGB(92, 92, 92), scroll = Color3.fromRGB(64, 64, 70), accent = Color3.fromRGB(142, 142, 147), field = Color3.fromRGB(10, 10, 10), ok = Color3.fromRGB(48, 209, 88), bad = Color3.fromRGB(255, 69, 58), warn = Color3.fromRGB(255, 204, 0),
     tabBg = Color3.fromRGB(26, 26, 26), tabStroke = Color3.fromRGB(46, 46, 46), tabIdle = Color3.fromRGB(161, 161, 161), tabAct = Color3.fromRGB(237, 237, 237), groupTxt = Color3.fromRGB(92, 92, 92), sepLine = Color3.fromRGB(70, 70, 70), }
 local WHITE = Color3.new(1, 1, 1)
@@ -202,9 +205,17 @@ local function chevron(parent, props)
     for k, v in pairs(props) do d[k] = v end
     local img = new("ImageLabel", d, parent) setIcon(img, "chevron") return img
 end
+local wCache, wCacheN = {}, 0
 local function textW(txt, size, font)
-    local w = #tostring(txt) * size * 0.58
-    pcall(function() w = TextService:GetTextSize(tostring(txt), size, font or F_BOLD, Vector2.new(1000, 100)).X end)
+    txt = tostring(txt)
+    local key = txt .. "\1" .. size .. "\1" .. tostring(font)
+    local c = wCache[key]
+    if c then return c end
+    local w = #txt * size * 0.58
+    local ok, r = pcall(TextService.GetTextSize, TextService, txt, size, font or F_BOLD, Vector2.new(1000, 100))
+    if ok and r then w = r.X end
+    if wCacheN > 800 then wCache = {} wCacheN = 0 end
+    wCacheN = wCacheN + 1 wCache[key] = w
     return w
 end
 local function flatButton(parent, text, color)
@@ -288,11 +299,14 @@ function Sphinx:CreateWindow(C)
     local gui = new("ScreenGui", {Name = "Sphinx", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 100})
     pcall(function() if syn and syn.protect_gui then syn.protect_gui(gui) end end)
     gui.Parent = host local conns = {}
+    local hbConn = nil local hbAcc, hbN = 0, 0
+    local hbStart, hbStop
     local function bind(sig, fn)
         local c = sig:Connect(fn) conns[#conns + 1] = c return c
     end
     gui.Destroying:Connect(function()
-        for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+        pcall(hbStop)
+        for _, c in ipairs(conns) do pcall(c.Disconnect, c) end
     end)
     local ICON = C.Icon or getAsset("sphinx_icon.png", C.IconUrl or ICON_URL)
     local BG = C.Background or getAsset("sphinx_bg.png", C.BackgroundUrl or BG_URL) BG = BG or ""
@@ -396,7 +410,7 @@ function Sphinx:CreateWindow(C)
     local titleL = label(top, {Name = "Title", Text = titleText, Position = UDim2.fromOffset(42, 7), Size = UDim2.fromOffset(86, 22), Font = F_BOLD, TextSize = 14})
     local verPill = new("Frame", {Name = "Version", Size = UDim2.fromOffset(38, 17), Position = UDim2.fromOffset(132, 10), BackgroundColor3 = WHITE, BorderSizePixel = 0}, top)
     corner(verPill, 9)
-    local shine = new("UIGradient", {Rotation = 15, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(150, 150, 150)), ColorSequenceKeypoint.new(0.5, WHITE), ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 150, 150))})}, verPill)
+    new("UIGradient", {Rotation = 15, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(150, 150, 150)), ColorSequenceKeypoint.new(0.5, WHITE), ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 150, 150))})}, verPill)
     label(verPill, {Text = "v" .. Sphinx.Version, Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 11, TextColor3 = T.bg})
     local function fitTitle()
         local w = math.min(86, textW(titleL.Text, 14, F_BOLD) + 2)
@@ -419,9 +433,9 @@ function Sphinx:CreateWindow(C)
     new("UIListLayout", {Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder}, tabScroll)
     local ufoot = new("Frame", {Name = "UserFooter", Size = UDim2.new(1, 0, 0, 52), Position = UDim2.new(0, 0, 1, -52), BackgroundTransparency = 1}, side)
     new("Frame", {Name = "Hairline", Size = UDim2.new(1, -20, 0, 1), Position = UDim2.fromOffset(10, 0), BackgroundColor3 = T.line, BorderSizePixel = 0}, ufoot)
-    local head = new("ImageLabel", {Name = "Headshot", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(12, 13), BackgroundColor3 = T.field, BorderSizePixel = 0, Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(lp.UserId) .. "&w=100&h=100"}, ufoot)
-    corner(head, 13)
-    label(ufoot, {Name = "Username", Text = lp.DisplayName, Position = UDim2.fromOffset(46, 10), Size = UDim2.new(1, -54, 0, 15), TextSize = 12})
+    local head = new("ImageLabel", {Name = "Avatar", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(12, 13), BackgroundColor3 = T.field, BorderSizePixel = 0, ImageColor3 = T.dim}, ufoot)
+    corner(head, 13) setIcon(head, "users")
+    label(ufoot, {Name = "Username", Text = SENSOR_NAME, Position = UDim2.fromOffset(46, 10), Size = UDim2.new(1, -54, 0, 15), TextSize = 12})
     local tierL = label(ufoot, {Name = "Tier", Text = "", Position = UDim2.fromOffset(46, 26), Size = UDim2.new(1, -54, 0, 14), Font = F_BOLD, TextSize = 11, RichText = true})
     local fps = 60 local lastTier = nil
     local function refreshTier()
@@ -460,8 +474,8 @@ function Sphinx:CreateWindow(C)
     end
     local minB = toolBtn(5) minB.Name = "Min"
     new("Frame", {Size = UDim2.fromOffset(12, 2), Position = UDim2.fromOffset(6, 11), BackgroundColor3 = T.dim, BorderSizePixel = 0}, minB)
-    local closeB = toolBtn(6) closeB.Name = "Close" local closeBars = {}
-    for i = 1, 2 do closeBars[i] = new("Frame", {Size = UDim2.fromOffset(13, 2), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = T.dim, BorderSizePixel = 0, Rotation = (i == 1) and 45 or -45}, closeB) end
+    local closeB = toolBtn(6) closeB.Name = "Close"
+    for i = 1, 2 do new("Frame", {Size = UDim2.fromOffset(13, 2), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = T.dim, BorderSizePixel = 0, Rotation = (i == 1) and 45 or -45}, closeB) end
     local layers = new("Frame", {Name = "Layers", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true}, content)
     local popups = new("Frame", {Name = "Popups", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 40}, main)
     local catcher = new("TextButton", {Name = "Catcher", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 40, Visible = false}, popups)
@@ -525,10 +539,12 @@ function Sphinx:CreateWindow(C)
     local function openWin()
         if isOpen then return end
         isOpen = true layoutWin() shell.Visible = true task.defer(snapDot)
+        if hbStart then hbStart() end
     end
     local function closeWin()
         if not isOpen then return end
         isOpen = false closePopup() shell.Visible = false
+        if hbStop then hbStop() end
     end
     local function toggleWin() if isOpen then closeWin() else openWin() end end
     local toggleKey = C.ToggleKey or Enum.KeyCode.RightShift
@@ -600,14 +616,21 @@ function Sphinx:CreateWindow(C)
             countsQueued = false refreshCounts()
         end)
     end
-    local hbAcc, hbN = 0, 0
-    bind(RunService.Heartbeat, function(dt)
-        hbAcc = hbAcc + dt hbN = hbN + 1
-        if hbAcc >= 0.5 then
-            fps = math.floor(hbN / hbAcc + 0.5) hbAcc, hbN = 0, 0
-            if isOpen then refreshTier() end
-        end
-    end)
+    -- Opt: loop FPS/Heartbeat hanya berjalan saat window terbuka
+    function hbStart()
+        if hbConn then return end
+        hbAcc, hbN = 0, 0
+        hbConn = RunService.Heartbeat:Connect(function(dt)
+            hbAcc = hbAcc + dt hbN = hbN + 1
+            if hbAcc >= 0.5 then
+                fps = math.floor(hbN / hbAcc + 0.5) hbAcc, hbN = 0, 0
+                refreshTier()
+            end
+        end)
+    end
+    function hbStop()
+        if hbConn then pcall(hbConn.Disconnect, hbConn) hbConn = nil end
+    end
     local function makeComponents(tab, container, acc)
         local K = {} local order = 0
         local function nxt() order = order + 1 return order end
