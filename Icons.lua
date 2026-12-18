@@ -1,6 +1,7 @@
--- Icons.lua v5 (SPHINX ICON LIB) — 3459 icon, 11 genre (+302 di v4, +393 di v5). Semua icon dibikin via KODE.
--- Nama template lama 100% dipertahankan; genre baru: rpg / simulation / sandbox / tycoon.
--- Gambar: lucide 1.92 (stroke-2, gaya Codium) + painter vector custom + sigil unik per nama.
+-- Icons.lua v6 (SPHINX ICON LIB) — 6814 icon, 17 genre (+3355 di v6). Semua icon dibikin via KODE.
+-- Nama template lama 100% dipertahankan & urutan sheet tidak diubah; top-up semua genre ke 400 (fantasy tetap 414).
+-- Genre baru v6: shooter / marketplace / puzzle / social / music / adventure (masing2 400).
+-- Gambar: lucide 0.544 + tabler 3.34 (stroke-2, gaya Codium) + painter vector custom + sigil unik per nama.
 -- Sheet: grid 10x10 cell 96px, 100 icon/sheet — persis format template lu.
 -- CARA PAKAI (sekali saja, bukan 1-per-1):
 --   1) Upload folder MyIcons/ (PNG sheets) + Icons.lua ini ke repo GitHub PUBLIC lu.
@@ -11,8 +12,8 @@
 local BASE = "https://raw.githubusercontent.com/dam45383-netizen/Loader/main/"
 local FOLDER = "MyIcons"
 local VERSION = "3" -- versi dasar semua sheet. Naikkan per-sheet lewat SHEETV di bawah kalau PNG-nya diganti
-local SHEETV = { -- versi per-sheet: angka dinaikkan kalau PNG-nya diganti (cache lama otomatis diabaikan)
-    ["fantasy4.png"] = "5", ["fantasy5.png"] = "5", ["game3.png"] = "5", ["game4.png"] = "5", ["horror3.png"] = "5", ["rpg3.png"] = "5", ["sandbox3.png"] = "5", ["sandbox4.png"] = "5", ["scifi3.png"] = "5", ["scifi4.png"] = "5", ["simulation3.png"] = "5", ["simulation4.png"] = "5", ["sport3.png"] = "5", ["tycoon3.png"] = "5", ["tycoon4.png"] = "5", ["vehicle3.png"] = "5",
+local SHEETV = {
+    ["fantasy4.png"] = "5", ["fantasy5.png"] = "5", ["game3.png"] = "5", ["game4.png"] = "6", ["horror3.png"] = "6", ["mini4.png"] = "4", ["rpg3.png"] = "6", ["sandbox3.png"] = "5", ["sandbox4.png"] = "6", ["scifi3.png"] = "5", ["scifi4.png"] = "6", ["simulation3.png"] = "5", ["simulation4.png"] = "6", ["sport3.png"] = "6", ["tycoon3.png"] = "5", ["tycoon4.png"] = "6", ["vehicle3.png"] = "6",
 }
 
 -- urutan nama = posisi grid, JANGAN diacak (rename boleh)
@@ -99,6 +100,12 @@ wifi-none signal-strong signal-mid signal-weak signal-zero bt-linked bt-search n
 battery-max battery-mid battery-weak battery-critical battery-charge unplug-cable plug-socket dna-strand server-config server-crash
 db-backup bolt-nut gear-single settings-dual cmd-key option-key hash-tag scifi-at-sign wildcard and-sign
 omega-sign pi-sign root-sign
+alien bot bot-message-square brain-circuit circuit-battery circuit-switch-closed circuit-switch-open cpu-2 atom-2 dna
+dna-2 telescope orbit radar radar-2 moon-2 moon-star moon-stars ufo-off rocket-off
+broadcast broadcast-off battery-spark battery-charging-2 plug plug-2 server server-2 terminal-2 database
+scan-eye bolt-off robot robot-face robot-off circuit-ammeter circuit-bulb circuit-capacitor circuit-capacitor-polarized circuit-cell
+circuit-cell-plus circuit-changeover circuit-diode circuit-diode-zener circuit-ground circuit-ground-digital circuit-inductor circuit-motor circuit-pushbutton circuit-resistor
+circuit-voltmeter cpu-off atom-off dna-2-off
     ]],
     vehicle = [[
 sedan sports-car suv pickup-truck van delivery-truck bus taxi police-car ambulance
@@ -131,6 +138,17 @@ parking-sign car-front caravan race-flag route-line navigation-arrow gps-locate 
 car-side bus-front tram-front train-front train-tunnel train-track cable-car forklift-lift ambulance-van sailboat-sea
 ship-anchor rocket-ship signpost-fork signpost-big parking-meter road-works vehicle-roller-coaster vehicle-ferris-wheel nav-arrow-two locate-me
 compass-nav golf-course waypoints rail-symbol farm-tractor control-tower hard-hat utility-pole
+air-traffic-control baby-carriage bus-off car-4wd car-crane car-crash car-fan car-fan-1 car-fan-2 car-fan-3
+car-fan-auto car-garage car-off car-suv car-taxi-front car-turbine crane engine engine-off firetruck
+fuel garden-cart garden-cart-off gas-station-off gauge gauge-off helicopter-landing motorbike parking parking-circle
+parking-circle-off parking-off plane-arrival plane-departure plane-inflight plane-off plane-tilt propeller-off radio-tower road
+road-off rv-truck sailboat-2 sailboat-off scooter-electric ship-off skateboarding steering-wheel-off tickets-plane tower-control
+traffic-cone-off traffic-lights traffic-lights-off train-front-tunnel truck-delivery truck-electric truck-loading truck-off truck-return wheel
+wheelchair wheelchair-off building-carousel aerial-lift air-balloon balloon-off parachute-off battery-automotive air-conditioning air-conditioning-disabled
+direction-sign route route-2 earth globe location-off hearse tuktuk monster-truck ice-cream-van
+steam-locomotive seaplane gondola rickshaw stagecoach semi-trailer tanker-truck patrol-car drag-racer bike
+bike-off circle-parking circle-parking-off parking-square parking-square-off square-parking square-parking-off circle-gauge gauge-circle anchor-off
+drone-off crane-off cone
     ]],
     game = [[
 coin coin-stack coin-pile coin-bag money-pouch dollar-bill cash-stack gold-bar gold-stack diamond
@@ -165,6 +183,15 @@ play-circle pause-circle stop-circle octagon-pause loop-level loop-once swap-ite
 loading-ring loading-wheel smile-face frown-face meh-face laugh-face angry-face annoyed-face vote-ballot speech-talk
 sticky-note snack-popcorn track-two track-three track-four disc-two album-disc album-cover gift-present star-score
 star-half
+dice-1 dice-2 dice-3 dice-4 dice-5 dice-6 dices chess chess-bishop chess-king
+chess-knight chess-queen chess-rook spade cards puzzle puzzle-2 puzzle-off play-card-a play-card-k
+play-card-q play-card-j play-card-star play-card-off loader-pinwheel badge-vr badge-ar device-floppy flag-3 player-play
+player-stop player-record player-track-next player-track-prev loader-2 loader-3 grid-dots dpad-left dpad-right button-a
+button-b trigger-lt trigger-rt analog-stick fight-stick combo-counter crit-hit hp-bar mana-bar xp-bar
+skill-point perk-slot loadout-screen quickslot save-slot checkpoint-flag respawn-point spawn-zone kill-streak score-streak
+versus-screen team-select squad-lobby clan-banner guild-crest party-up invite-friend spectate-mode emote-wheel taunt-gesture
+ready-up queue-pop matchmaking-search elo-rating mmr-rank season-pass drop-rate rng-luck afk-status rematch-request
+draw-game victory-royale defeat-screen tie-breaker overtime-game handicap-mode difficulty-easy difficulty-normal difficulty-hard
     ]],
     horror = [[
 haunted-house graveyard-gate tombstone stone-arch coffin crypt candle candelabra skull-face ghost-cute
@@ -191,6 +218,23 @@ crypt-hall tomb-cross door-locked door-ajar flashlight-dim flashlight-dead cctv-
 pills-sedative radio-static whisper-wave skull-bones heart-stopped eye-closed worm-crawl bug-swarm siren-alert thunder-storm
 plague-rat ghost-bell alarm-bell midnight-rain hail-curse blood-sunset dense-haze eclipse-omen hanging-ham butcher-meat
 cigarette-butt old-glasses warning-note
+ghost-2 ghost-3 ghost-off grave grave-2 mood-angry mood-cry mood-sad mood-sad-2 mood-sad-dizzy
+mood-sick mood-nervous mood-confuzed mood-empty mood-wrrr mood-silence mood-puzzled mood-annoyed mood-annoyed-2 mood-look-down
+mood-look-left mood-look-right mood-look-up mood-crazy-happy zzz zzz-off pill pill-bottle pill-off brain
+brain-cog medical-cross medical-cross-circle medical-cross-off hospital hospital-circle prison siren eye eye-off
+eye-dotted mask mask-off venetian-mask masks-theater masks-theater-off building-castle church building-church door-closed-locked
+door-open door-closed door-enter door-exit door-off key-off key-round key-square lock-access lock-access-off
+lock-keyhole lock-keyhole-open lock-open lock-open-2 lock-open-off lock-password lock-square-rounded flame flame-off flame-kindling
+cloud-storm cloud-lightning cloud-fog cloud-moon haze haze-moon sun-moon rat fish-bone bone-off
+pumpkin-scary tower tower-off face-mask face-mask-off bandage-off heart-crack fork-knife fork-knife-crossed pocket-knife
+wave-saw-tool vibrate vibrate-off flashlight-off cross bug-off alert-hexagon scuba-mask scuba-mask-off claw-mark
+blood-drop plague-doctor ouija-board seance skull-cup dark-book chain-link watcher-eyes hex-sign salt-circle
+hell-gate void-spiral ritual-knife cursed-doll cobweb moth beetle larva leech worm
+cocoon ectoplasm static-tv emf-meter uv-lamp evidence-bag missing-poster morgue-drawer asylum-window padded-cell
+straightjacket scalpel bone-saw stitches venom-fangs owl-face crow-bird dark-altar holy-water rosary
+incense pentacle-dark eye-rune moon-phase-blood cursed-scroll crypt-gate shackle-snare bear-trap dust-cloud mold-blot
+spores swarm-bats swarm-rats centipede millipede tick mosquito hornet wasp nest-hive
+ooze-drip miasma-fog bigfoot-print yeti-track wraith-cloak banshee-wail poltergeist-levitate
     ]],
     sport = [[
 soccer-ball wheel-ball basketball baseball tennis-racket ping-pong shuttlecock volleyball rugby-ball american-football
@@ -216,6 +260,24 @@ battery-plus beach-ball beaker bean bean-off bed bed-double bed-single beef beef
 flex-arm beach-volley goal-net bike-race rescue-ring run-person stretch-person timer-stop weight-plate check-up
 sport-award start-flag trophy-cup dawn-run banana-fuel speed-dial
 vitamin-citrus vision-carrot timer-reset dribbble-ball
+archery-arrow gymnastics run walk yoga stretching stretching-2 treadmill weight barbell-off
+golf-off pool pool-off heartbeat heart-rate-monitor activity-heartbeat timer medal-2 trophy-off play-basketball
+play-football play-handball play-volleyball ball-american-football ball-baseball ball-basketball ball-bowling ball-football ball-tennis ball-volleyball
+soccer-field flag-2 flag-2-off scuba-mask scuba-mask-off dartboard billiards soccer-goal penalty-foul penalty-card
+timeout-halftime overtime-extra kickoff-whistle freekick-corner offside-flag tackle-slide bicycle-kick hat-trick mvp-award coach-board
+substitute-bench captain-armband lineup-formation stadium-bowl arena-court race-track starting-block photo-finish personal-best world-record
+champion-laurel podium-rank medal-ribbon olympic-rings torch-relay flame-cauldron esports-pad fantasy-league draft-pick transfer-deal
+contract-sign training-drill warmup-stretch cooldown-ice resistance-band battle-rope punching-bag speed-bag pull-up-bar bench-press
+squat-rack deadlift-bar protein-shaker hydration-pack race-bib timing-chip pace-split trail-run ultra-run orienteer-map
+corner-post free-throw slam-dunk three-pointer alley-oop buzzer-beater spike-block serve-ace rally-point net-touch
+love-score deuce-point match-point gutter-strike spare-pin rack-setup cue-ball break-shot bank-shot combo-billiard
+line-judge bench-coach physio-table physio-treatment taping-kit massage-gun recovery-boot ice-bath heat-pack foam-roller
+massage-roller acupressure dry-needle cupping-therapy cryo-chamber sauna-sport steam-room ice-tub hot-tub-sport plunge-pool
+contrast-therapy compression-sleeve kinesio-tape elastic-band sports-drink sports-gel sports-bar energy-chew recovery-drink corner-flag
+coach-whistle referee-flag team-huddle umpire-call team-logo fan-club fan-chant chant-sheet tifo-display drum-beat
+stadium-announcer commentary-booth broadcast-sport sports-news transfer-news injury-report fitness-test ball-american-football-off ball-football-off skateboard-off
+ice-skating roller-skating scuba-diving scuba-diving-tank timer-off award-off helmet-off mountain mountain-off mountain-snow
+cricket lasso lasso-off lasso-polygon horse-toy ski-jumping target target-arrow target-off track
     ]],
     mini = [[
 mini-001 mini-002 mini-003 mini-004 mini-005 mini-006 mini-007 mini-008 mini-009 mini-010
@@ -258,6 +320,7 @@ mini-361 mini-362 mini-363 mini-364 mini-365 mini-366 mini-367 mini-368 mini-369
 mini-371 mini-372 mini-373 mini-374 mini-375 mini-376 mini-377 mini-378 mini-379 mini-380
 mini-381 mini-382 mini-383 mini-384 mini-385 mini-386 mini-387 mini-388 mini-389 mini-390
 mini-391 mini-392 mini-393 mini-394 mini-395
+mini-396 mini-397 mini-398 mini-399 mini-400
     ]],
     rpg = [[
 sword greatsword katana dagger axe warhammer spear bow crossbow arrow
@@ -291,6 +354,17 @@ book-closed book-alpha rpg-book-copy book-draft book-upgrade audio-tome audio-lo
 tavern-chair elder-chair inn-double inn-single guild-card contact-npc contact-round team-round hero-round class-gear
 hero-portrait hero-circle scholar-cap academy-hall old-tongue ligature-rune field-bandage medic-kit rpg-potion-bottle alchemy-beaker
 round-flask tube-rack test-vial shield-guard shield-half shield-plus
+map-pin-heart world users-group users-plus users-minus user-plus-2 user-x-2 user-scan keyframes shield-star
+book-2 books book-open-check library class-warrior class-mage class-rogue class-cleric class-ranger class-paladin
+class-barbarian class-bard class-druid class-monk class-warlock class-necromancer quest-board quest-scroll side-quest daily-quest
+weekly-quest guild-hall guild-rank reputation-bar faction-crest renown-title mount-horse pet-food pet-level tame-whistle
+supply-line world-map-pin fast-travel-point discover-zone fog-of-war minimap-toggle compass-rose sextant-navigate dig-spot artifact-case
+museum-donate bestiary-page monster-log codex-entry achievement-frame trophy-room hall-of-fame arena-ticket duel-token curse-mark
+blessing-rune rune-socket gem-socket weapon-upgrade armor-upgrade enchant-scroll transmute-scroll identify-scroll portal-scroll town-portal
+recall-stone home-bind bind-point respawn-shrine inn-rest tavern-meal bath-house barber-chair tailor-shop leather-works
+fletcher-shop bowyer-workshop smithy-forge stable-mount caravan-camp supply-cache ration-ration heal-resurrect statue-blessing scroll-text
+drag-drop drag-drop-2 drop-circle fish-hook fish-hook-off fish-off fish-symbol layout-board layout-board-split tournament
+sword-off hammer-off
     ]],
     simulation = [[
 person-standing user-round users family baby elderly chef farmer doctor nurse
@@ -324,6 +398,16 @@ headset-support calendar-day calendar-range calendar-clock calendar-sync calenda
 clock-face kitchen-cross simulation-chef-hat fire-extinguisher kindling-fire smoke-alarm cold-thermo vegan-leaf wall-paper pip-view
 photo-set picture-frame mail-stack mail-opened inbox-tray archive-box archive-restore save-disk dock-bar vault-safe
 salad-bowl milk-carton water-glass soda-cup clipboard-board
+dashboard-off id-card-lanyard tractor-cab combine-harvester seeder-machine sprayer-rig irrigation-pivot drip-line greenhouse-glass hydroponic-rack
+aquaponic-tank mushroom-shed dairy-parlor milking-machine cheese-press butter-churn honey-extractor beehive-frame chicken-coop egg-collector
+pig-pen cow-pasture sheep-shears goat-milk alpaca-wool horse-barn bale-wrapper silage-pit grain-elevator feed-mixer
+vet-kit livestock-scale auction-hammer-sim cockpit-view throttle-quadrant yoke-pedals attitude-indicator altimeter-gauge heading-bug nav-radio
+ils-approach glide-slope flaps-lever gear-lever mixture-knob prop-pitch preflight-list walkaround-check atc-tower-flight flight-plan-sheet
+vfr-chart ifr-rules autopilot-hold turbulence-report weather-radar-sim hangar-slot refuel-truck pushback-tug jetway-bridge boarding-stairs
+ground-power deice-spray city-zone-block sewage-pipe garbage-truck-sim transit-route budget-sheet council-hall mayor-office policy-paper
+land-plot survey-stake architect-blueprint demolition-ball construction-crane crop plant plant-2 plant-2-off plant-off
+milk-off cheese egg-cracked egg-fried egg-off grain wheat-off tree tree-deciduous tree-palm
+tree-pine flower flower-2 flower-off heading building-airport power power-circle power-square
     ]],
     sandbox = [[
 cube box brick wall fence floor roof window-door stairs ladder
@@ -361,6 +445,13 @@ space-around-v bring-front send-back layers-two layers-three replace-all dashed-
 rect-tall minimize-box maximize-box minimize-two maximize-two fold-h fold-v unfold-h unfold-v stretch-h
 stretch-v grip-dots grip-v grip-h grid-2x2 paintbrush-tool paintbrush-vert highlight-pen vector-pen pencil-ruler
 drafting-compass slice-tool lasso-select swatch-book image-upscale cursor-arrow cursor-click split-h-box split-v-box torus-shape
+grid-4x4 grid-3x3 layout-grid layout-grid-add layers-2 shape-2 shape-3 brush-off eraser-off ruler-measure
+tool layer-select terrain-paint brush-size smooth-tool flatten-tool raise-tool lower-tool noise-tool texture-splat
+water-level lava-level biome-select rock-scatter grass-paint flower-place path-draw road-sandbox tunnel-dig cave-carve
+cliff-form slope-tool mirror-mode symmetry-axis angle-snap vertex-move edge-loop face-select extrude-face inset-face
+bevel-edge subsurf-mod boolean-op array-mod curve-mod deform-cage weight-paint rig-bones keyframe-set timeline-edit
+play-test stop-test physics-toggle gravity-slider wind-zone buoyancy-set joint-create hinge-joint ball-joint spring-link
+motor-spin thruster-attach
     ]],
     tycoon = [[
 plot-buy plot-sell plot-upgrade land-deed property-tax estate-sign cash-stack money-bag income-passive profit-margin
@@ -396,12 +487,274 @@ receipt-euro receipt-cent receipt-pound receipt-yen receipt-rupee tycoon-badge-p
 tickets-set tags-set biz-briefcase luggage-belt package-two package-open chart-bar-h chart-bar-big chart-bar-up chart-bar-down
 chart-col-up chart-col-down chart-stack chart-scatter chart-spline chart-network chart-combo chart-gantt shop-cart barcode-lines
 serving-tray
+basket-discount basket-dollar basket-heart basket-star basket-plus basket-off shopping-cart-plus shopping-cart-off shopping-cart-star shopping-cart-discount
+shopping-cart-dollar credit-card-pay credit-card-refund receipt-dollar businessplan briefcase-business chart-candlestick chart-infographic report-money file-dollar
+folder-dollar user-dollar message-dollar mail-dollar world-dollar cloud-dollar device-desktop-dollar bell-dollar badge-dollar-sign map-dollar
+map-pin-dollar navigation-dollar location-dollar camera-dollar photo-dollar filter-dollar adjustments-dollar robotic-arm palletizer shrink-wrapper
+label-printer filling-line packaging-line qc-station reject-bin rework-loop supply-chain-map warehouse-aisle picking-cart putwall
+crossdock-hub lastmile-courier courier-van dropbox-parcel mailbox-tycoon storefront-sign display-window mannequin-display price-tag-pen sale-banner
+clearance-rack gift-card-tycoon coupon-book flash-sale-timer bundle-deal upsell-arrow cross-sell-arrows cart-abandon checkout-tycoon pos-terminal
+receipt-roll tip-jar change-tray vault-door night-drop cash-count coin-sort bill-straps safe-bag deposit-slip
+ledger-book balance-sheet profit-loss cashflow-chart breakeven-point roi-chart margin-chart expense-track payroll-run tax-quarter
+vat-return invoice-batch credit-note refund-request
+    ]],
+    shooter = [[
+focus focus-2 viewfinder scan lifebuoy shield-checkered antenna-bars-5 antenna-bars-4 military-rank military-award
+pistol revolver smg carbine assault-rifle marksman sniper heavy-sniper shotgun combat-shotgun
+lmg minigun grenade-launcher rocket-launcher rpg railgun plasma-rifle laser-gun flamethrower turret
+laser-turret mech ammo heavy-bullet shotgun-shell grenade-shell ammo-clip ammo-box grenade frag
+flashbang smoke molotov c4 claymore-mine landmine rocket missile scope suppressor
+laser-sight bipod mag-upgrade drone broadcast akimbo-pistols bolt-rifle dmr-rifle battle-rifle pdw-smg
+machine-pistol sawn-off auto-shotgun snub-revolver hand-cannon plasma-smg arc-rifle gauss-gun charge-rifle pulse-carbine
+rail-pistol drum-mag extended-mag fast-mag cross-mag foregrip-vertical foregrip-angled stock-tactical stock-skeleton muzzle-brake
+flash-hider red-dot-sight holo-sight acog-scope thermal-scope night-scope tac-light underbarrel-gl grenade-bandolier armor-plate
+trauma-kit plate-carrier quick-drop-holster sidearm-draw two-hand-grip hip-fire ads-aim recoil-pattern spray-control fire-rate-icon
+damage-range velocity-tracer caliber-tag hollow-point armor-piercing pump-action lever-action burst-mode semi-auto full-auto
+single-fire bolt-action shell-holder pellet-spread slug-round buckshot-round gas-grenade stun-grenade concussion-grenade decoy-grenade
+incendiary-round thermite-charge napalm-jar cluster-bomb artillery-strike mortar-tube uav-drone-call airstrike-marker killcam-icon headshot-counter
+bullet-holes ricochet-shot wallbang-penetration peek-lean slide-move jump-peak crouch-prone sprint-stamina breath-hold sway-control
+hold-breath bipod-deployed rest-supported quadrail-mount pistol-grip ergo-grip thumbhole-stock adjustable-stock collapsible-stock stippled-grip
+suppressor-cover thermal-optic dual-optic offset-mount canted-sight bullpup-frame folding-stock rail-section picatinny-rail mlok-handguard
+keymod-handguard quad-rail round-handguard slick-side piston-system gas-block gas-tube charging-handle side-charge ambidextrous-safety
+safety-selector mag-release bolt-release forward-assist ejection-port dust-cover bolt-carrier firing-pin hammer-sear trigger-group
+two-stage-trigger match-trigger light-pull heavy-pull single-action double-action decock-lever slide-stop magwell-flare grip-tape
+palm-swell beavertail sight-ramps front-post rear-notch rear-blade ghost-ring fiber-optic tritium-dot night-sights
+laser-grip bore-sight zero-target windage-knob elevation-knob parallax-knob diopter-adjust reticle-illum turrets-lock mil-dot-moa
+bdc-dial bullet-drop holdover-mark rangefinder-ret spotter-scope ballistics-app wind-meter chrono-device range-bag shooting-mat
+ear-pro eye-pro gun-cleaning bore-snake oil-bottle solvent-bottle patch-kit armorer-block vise-block torque-wrench
+armorers-tools armorer-wrench action-wrench stock-wrench sight-pusher pin-punch starter-punch roll-pin brass-punch gun-smith
+workbench-armorer spare-parts springs-kit o-rings-kit repair-kit field-strip detail-strip reassembly-guide function-test safety-check
+dry-fire snap-caps dummy-rounds blank-fire live-round chamber-check chamber-flag case-gauge headspace-gauge gauge-block
+press-reload case-tumbler powder-measure scale-reload priming-tool bullet-feeder case-trimmer deburr-tool tumbler-media lube-pad
+sizing-die seating-die crimp-die carbine-compact smg-tactical pistol-compact pistol-target pistol-match pistol-competition derringer
+flintlock musket blunderbuss crossbow-repeater wrist-crossbow bolt-thrower net-gun taser-gun stun-baton slug-thrower
+shotgun-pump shotgun-double shotgun-auto rifle-hunting rifle-sporting rifle-tactical rifle-scout magnum-hunter rifle-ar rifle-ak
+rifle-scar rifle-aug pistol-glock pistol-1911 pistol-deagle pistol-usp pistol-makarov pistol-sig smg-mp5 smg-uzi
+smg-p90 smg-vector smg-mac10 lmg-m249 lmg-rpk lmg-m60 dmr-svd dmr-m14 sniper-awp sniper-m40
+sniper-barrett launcher-thumper launcher-rpg7 launcher-javelin launcher-stinger launcher-at4 mortar-field howitzer-cannon cannon-naval flak-cannon
+aa-cannon turret-naval turret-flak at-missile ag-missile missile-guided missile-homing missile-cruise missile-ballistic warhead-rocket
+bomb-cluster bomb-frag bomb-pipe bomb-thermite charge-breach charge-demolition mine-bouncing mine-antitank grenade-impact grenade-training
+grenade-paint grenade-rubber grenade-gas round-tracer round-incendiary round-explosive round-armor round-rubber round-blank reload
+spray brick-wall-shield clock-shield home-shield photo-shield shield-alert shield-ban shield-bolt shield-cancel shield-check
+shield-chevron shield-close shield-code shield-cog shield-dollar shield-down shield-ellipsis shield-exclamation shield-heart shield-lock
+shield-minus shield-off shield-pause shield-pin shield-question shield-question-mark shield-search shield-share shield-up shield-user
+shield-x user-shield chart-radar radar-off cell-signal-1 cell-signal-2 cell-signal-3 cell-signal-4 cell-signal-5 cell-signal-off
+    ]],
+    marketplace = [[
+basket basket-bolt basket-cancel basket-check basket-code basket-cog basket-down basket-exclamation basket-minus basket-pause
+basket-pin basket-question basket-search basket-share basket-up basket-x shopping-cart-bolt shopping-cart-cancel shopping-cart-check shopping-cart-code
+shopping-cart-cog shopping-cart-copy shopping-cart-down shopping-cart-exclamation shopping-cart-heart shopping-cart-minus shopping-cart-pause shopping-cart-pin shopping-cart-question shopping-cart-search
+shopping-cart-share shopping-cart-up shopping-cart-x credit-card-off discount discount-off message-circle-dollar message-2-dollar wallet-cards gift-card
+price-sticker sale-flag escrow-shield swap-arrows barter-exchange buyout-tag reserve-bid lot-number instant-buy flash-deal
+countdown-sale last-chance limited-edition rare-item unique-item authentic-badge verified-seller trusted-buyer rating-stars review-list
+feedback-loop vendor-booth shopkeeper-counter bazaar-tent emporium-gate outlet-store mall-plaza storefront-display shelf-stock display-case
+parcel-box package-tape shipping-label freight-container tracking-number status-update transit-map delivery-van-mk pickup-point courier-route
+address-tag dispatch-center sort-line fulfill-order order-list catalog-book browse-grid compare-items similar-items recommend-ai
+trending-now popular-list featured-item deal-of-day sold-out-tag in-stock-tag preorder-tag backorder-tag restock-notify subscription-plan
+membership-tier vip-badge premium-tier points-balance reward-points cashback-icon bonus-gift gift-wrap present-box loyalty-stamp
+voucher-code promo-code qr-pay crypto-pay wallet-scan secure-payment fraud-shield dispute-resolve paper-bag paper-bag-off
+shopping-bag-check shopping-bag-discount shopping-bag-edit shopping-bag-exclamation shopping-bag-heart shopping-bag-minus shopping-bag-plus shopping-bag-search shopping-bag-x building-store
+store tag tag-minus tag-off tag-plus tag-starred eye-discount filter-2-discount filter-discount flag-discount
+location-discount map-discount music-discount navigation-discount pencil-discount rosette-discount rosette-discount-check rosette-discount-check-off rosette-discount-off cash
+cash-banknote cash-banknote-edit cash-banknote-heart cash-banknote-minus cash-banknote-move cash-banknote-move-back cash-banknote-off cash-banknote-plus cash-edit cash-heart
+cash-minus cash-move cash-move-back cash-off cash-plus coin-bitcoin coin-euro coin-monero coin-off coin-pound
+coin-rupee coin-taka coin-yen coin-yuan pig-money zoom-money moneybag moneybag-edit moneybag-heart moneybag-minus
+moneybag-move moneybag-move-back moneybag-plus wallet-2 wallet-minimal wallet-off building-bank card-sim id-card play-card
+play-card-1 play-card-10 play-card-2 play-card-3 play-card-4 play-card-5 play-card-6 play-card-7 play-card-8 play-card-9
+file-invoice receipt-2 receipt-indian-rupee receipt-japanese-yen receipt-off receipt-pound-sterling receipt-refund receipt-russian-ruble receipt-swiss-franc receipt-tax
+receipt-text receipt-turkish-lira receipt-yuan arrows-exchange arrows-exchange-2 exchange exchange-off rating-12-plus rating-14-plus rating-16-plus
+rating-18-plus rating-21-plus outlet building-warehouse package package-2 package-check package-export package-import package-minus
+package-off package-plus package-search package-x boom-box box-align-bottom box-align-bottom-left box-align-bottom-right box-align-left box-align-right
+box-align-top box-align-top-left box-align-top-right box-margin box-model box-model-2 box-model-2-off box-model-off box-multiple box-multiple-0
+box-multiple-1 box-multiple-2 box-multiple-3 box-multiple-4 box-multiple-5 box-multiple-6 box-multiple-7 box-multiple-8 box-multiple-9 box-off
+box-padding box-select file-box pen-box status-change address-book address-book-off map-route route-alt-left route-alt-right
+route-off route-scan route-square route-square-2 route-x route-x-2 arrows-sort sort-0-9 sort-9-0 sort-a-z
+sort-asc sort-ascending sort-ascending-2 sort-ascending-letters sort-ascending-numbers sort-ascending-shapes sort-ascending-small-big sort-desc sort-descending sort-descending-2
+sort-descending-letters sort-descending-numbers sort-descending-shapes sort-descending-small-big sort-z-a menu-order adjustments-search bell-search calendar-search camera-search
+clipboard-search clock-search cloud-search database-search devices-search droplet-search eye-search file-search file-search-2 filter-2-search
+filter-search flag-search folder-search folder-search-2 home-search input-search location-search lock-search mail-search map-pin-search
+map-search message-2-search message-circle-search message-search music-search navigation-search pencil-search photo-search pointer-search report-search
+scan-search search search-check search-code search-off search-slash search-x settings-search user-round-search user-search
+virus-search world-search color-filter filter filter-2 filter-2-bolt filter-2-cancel filter-2-check filter-2-code filter-2-cog
+filter-2-dollar filter-2-down filter-2-edit filter-2-exclamation filter-2-minus filter-2-pause filter-2-pin filter-2-plus filter-2-question filter-2-share
+filter-2-spark filter-2-up filter-2-x filter-bolt filter-cancel filter-check filter-code filter-cog filter-down filter-edit
+filter-exclamation filter-heart filter-minus filter-off filter-pause filter-pin filter-plus filter-question filter-share filter-spark
+filter-star filter-up filter-x list-filter list-filter-plus trending-down trending-down-2 trending-down-3 trending-up trending-up-2
+trending-up-3 trending-up-down chart-bar-popular vip vip-off premium-rights ease-in-out-control-points gift gift-off wrap-text
+    ]],
+    puzzle = [[
+layout-cards binary-tree topology-star topology-ring network-off jigsaw-piece jigsaw-corner jigsaw-edge jigsaw-center piece-fit
+piece-missing match-pair connect-line sequence-order arrange-tiles tile-swap cube-rotate cube-solve pyramid-shape pattern-copy
+logic-gate-logic riddle-scroll enigma-box cipher-wheel decode-key encode-mask hint-coin clue-card solve-check answer-mark
+brain-spark mind-flex idea-bulb-puzzle insight-flash reveal-eye hidden-door secret-passage quiz-timer trivia-card word-cross
+letter-tile number-tile math-count calc-grid equation-balance formula-scale checkers-board tic-tac-grid sudoku-cell crossword-grid
+wordsearch-line mahjong-tile solitaire-card memory-card concentration-pair slide-tile rubik-cube rotate-cube spin-wheel flip-card
+mirror-reflect maze-path labyrinth-gate exit-door-puzzle entrance-gate prism-bend refract-light reflect-mirror color-match palette-mix
+paint-fill draw-trace escape-timer move-counter step-path undo-arrow-puzzle redo-arrow-puzzle reset-loop shuffle-cards star-rating-complete
+progress-ring level-door stage-flag chapter-book act-curtain scene-clap room-key master-key-puzzle combination-dial vault-dial
+wire-connect plug-socket-puzzle battery-slot power-flow switch-lever valve-turn gear-mesh cog-engage contraption-build gadget-invent
+mechanism-gear physics-balance weight-scale-puzzle beam-plank bridge-support structure-tower stack-blocks topple-domino dot-line node-link
+flow-pipe pipe-connect water-flow-puzzle liquid-fill funnel-pour bubble-rise spark-connect bolt-circuit-puzzle charge-battery-puzzle compass-point-puzzle
+beacon-signal frequency-tune tone-note melody-sequence harmony-pair chord-stack rhythm-tap beat-line tempo-slider gear-train
+gear-rack cam-shaft cam-lobe crank-arm crank-slider ratchet-pawl detent-click detent-ball spring-plunger spring-loaded
+toggle-lever lever-arm push-rod pull-cord pull-chain hand-crank foot-pedal knee-lever ball-socket socket-joint
+slip-ring pivot-point fulcrum-bar lever-class lever-load effort-arm resistance-arm torque-arm see-saw tilt-board
+wobble-plank rocker-arm rocker-switch toggle-switch dip-switch slide-switch rotary-switch push-switch limit-switch float-switch
+pressure-switch temp-switch proximity-switch reed-switch hall-sensor ir-sensor photo-cell light-gate beam-break trip-wire
+trip-alarm alarm-trip trap-trigger trap-plate plate-trigger hidden-plate secret-lever hidden-switch false-wall fake-floor
+trap-door pit-trap spike-trap dart-trap arrow-trap flame-jet steam-vent gas-vent water-jet crusher-block
+stamper-block press-block hammer-block piston-pull piston-double piston-timed timing-belt timing-gear cam-timer clock-works
+clockwork-gear clockwork-spring wind-up-key wind-up-toy puzzle-box box-in-box nested-box matryoshka stack-rings ring-tower
+hanoi-tower peg-board peg-solitaire marble-run marble-track ball-run ramp-ball chute-ball funnel-ball domino-run
+domino-curve domino-spiral domino-chain chain-reaction reaction-chain cascade-event cascade-chain link-chain link-loop loop-the-loop
+loop-track spiral-track helix-track wave-track zigzag-track switch-track track-switch rail-switch junction-point fork-track
+merge-track split-track cross-track turntable-track elevator-track lift-block teleport-pad portal-pad warp-pad gate-pad
+launcher-pad bounce-pad jump-pad boost-pad speed-pad slow-pad stop-pad reverse-pad conveyor-speed conveyor-stop
+conveyor-reverse conveyor-corner corner-belt curve-belt spiral-belt helix-belt water-wheel wheel-rotate wheel-spin gear-water
+wind-mill mill-blade sail-spin turbine-spin solar-spin sun-tracker moon-dial-track star-align align-star constellation-connect
+constellation-line pattern-match shape-match color-sequence sequence-memory memory-sequence repeat-pattern copy-pattern mirror-pattern rotate-pattern
+flip-pattern scale-pattern slide-pattern shift-pattern swap-pattern sort-pattern group-pattern count-shapes count-dots count-stars
+count-moons weigh-balance scale-compare measure-compare ruler-compare code-crack crack-code safe-crack lock-crack hint-lamp
+lamp-hint tip-lamp clue-lamp reveal-card card-reveal flip-reveal unveil-box open-box unlock-box seal-box
+wrap-box plug-connected plug-connected-x grid grid-2-x-2 grid-2-x-2-check grid-2-x-2-plus grid-2-x-2-x grid-2x2-check grid-2x2-plus
+grid-2x2-x grid-3-x-3 grid-3x2 grid-pattern grid-scan layout-grid-remove barrier-block barrier-block-off cube-3d-sphere cube-3d-sphere-off
+cube-off cube-plus cube-send cube-spark cube-unfolded meter-cube sphere sphere-off sphere-plus hexagonal-pyramid
+hexagonal-pyramid-off hexagonal-pyramid-plus pyramid pyramid-off pyramid-plus shape shape-off logic-and logic-buffer logic-nand
+logic-nor logic-not logic-or logic-xnor logic-xor circle-key rotate-ccw-key square-key earth-lock globe-lock
+lock-bolt lock-cancel lock-check lock-code lock-cog lock-dollar lock-down lock-exclamation lock-heart lock-minus
+lock-off lock-pause lock-pin lock-plus lock-question lock-share lock-square lock-star lock-up lock-x
+    ]],
+    social = [[
+user-share mood-happy mood-smile mood-kid mood-boy mood-wink mood-wink-2 mood-tongue mood-tongue-wink mood-tongue-wink-2
+mood-sing mood-nerd mood-smile-beam mood-surprised mood-up mood-plus mood-check mood-heart mood-spark mood-edit
+mood-search mood-share mood-pin story-add story-view story-hide story-archive post-schedule post-draft post-publish
+boost-post promote-post ad-social sponsored-post go-live-social room-open room-join room-leave room-lock room-moderate
+streak-days streak-freeze streak-bonus friendship-day anniversary-social profile-visit poke-nudge wave-reply quote-reply react-custom
+add-friend remove-friend report-user follow-user unfollow-user mutual-friends friend-request friend-accept friend-list best-friends
+close-friends online-now away-status busy-status dnd-status invisible-mode mute-user unmute-user kick-member ban-member
+promote-mod demote-mod owner-crown member-list group-chat chat-read chat-unread chat-reply chat-forward chat-pin
+chat-archive chat-delete chat-search chat-filter chat-image chat-audio chat-gif chat-sticker chat-reaction love-react
+haha-react wow-react sad-react angry-react clap-react fire-react event-rsvp event-calendar-social meet-up hangout-spot
+voice-channel video-room screen-share-social watch-party listen-together co-watch duet-sing collab-play squad-up lobby-join
+ready-check team-invite clan-recruit guild-apply raid-party pug-group mvp-vote vote-poll poll-result survey-social
+quiz-social gift-send gift-receive tip-send donate-support subs-gift hype-train emote-spam wave-hello wave-bye
+handshake-greet high-five fist-bump hug-react salute-gesture applause-clap heart-hands finger-heart peace-sign thumbs-up-social
+thumbs-down-social ok-hand point-up point-down face-palm shrug-gesture nod-agree shake-head whisper-quiet shout-loud
+speak-mic listen-ear mute-mic deafen-audio camera-on camera-off mic-on-social broadcast-live stream-start stream-end
+viewer-count follower-count following-list profile-view profile-edit profile-badge avatar-frame name-tag bio-info status-message
+custom-status activity-status presence-dot community-post community-board forum-thread forum-post topic-thread thread-lock topic-pin
+qna-thread help-thread calendar-user circle-user circle-user-round file-user message-circle-user message-user replace-user square-user
+square-user-round user user-2 user-bolt user-cancel user-check user-check-2 user-circle user-circle-2 user-code
+user-cog user-cog-2 user-down user-edit user-exclamation user-heart user-hexagon user-lock user-minus user-minus-2
+user-off user-pause user-pen user-pentagon user-pin user-plus user-question user-round-check user-round-cog user-round-minus
+user-round-pen user-round-plus user-round-x user-screen user-square user-square-2 user-square-rounded user-star user-up user-x
+users-2 users-round friends friends-off group building-community arrows-join arrows-join-2 join-round join-straight
+file-report message-report report report-analytics report-medical report-off ad-circle ad-circle-off alert-circle alert-circle-off
+arrow-down-circle arrow-down-left-circle arrow-down-left-from-circle arrow-down-right-circle arrow-down-right-from-circle arrow-left-circle arrow-right-circle arrow-up-circle arrow-up-left-circle arrow-up-left-from-circle
+arrow-up-right-circle arrow-up-right-from-circle check-circle check-circle-2 chevron-down-circle chevron-left-circle chevron-right-circle chevron-up-circle circle circle-alert
+circle-arrow-down circle-arrow-down-left circle-arrow-down-right circle-arrow-left circle-arrow-out-down-left circle-arrow-out-down-right circle-arrow-out-up-left circle-arrow-out-up-right circle-arrow-right circle-arrow-up
+circle-arrow-up-left circle-arrow-up-right circle-caret-down circle-caret-left circle-caret-right circle-caret-up circle-check circle-check-big circle-chevron-down circle-chevron-left
+circle-chevron-right circle-chevron-up circle-chevrons-down circle-chevrons-left circle-chevrons-right circle-chevrons-up circle-dashed circle-dashed-check circle-dashed-letter-a circle-dashed-letter-b
+circle-dashed-letter-c circle-dashed-letter-d circle-dashed-letter-e circle-dashed-letter-f circle-dashed-letter-g circle-dashed-letter-h circle-dashed-letter-i circle-dashed-letter-j circle-dashed-letter-k circle-dashed-letter-l
+circle-dashed-letter-m circle-dashed-letter-n circle-dashed-letter-o circle-dashed-letter-p circle-dashed-letter-q circle-dashed-letter-r circle-dashed-letter-s circle-dashed-letter-t circle-dashed-letter-u circle-dashed-letter-v
+circle-dashed-letter-w circle-dashed-letter-x circle-dashed-letter-y circle-dashed-letter-z circle-dashed-minus circle-dashed-number-0 circle-dashed-number-1 circle-dashed-number-2 circle-dashed-number-3 circle-dashed-number-4
+circle-dashed-number-5 circle-dashed-number-6 circle-dashed-number-7 circle-dashed-number-8 circle-dashed-number-9 circle-dashed-percentage circle-dashed-plus circle-dashed-x circle-divide circle-dollar-sign
+circle-dot circle-dot-dashed circle-dotted circle-dotted-letter-a circle-dotted-letter-b circle-dotted-letter-c circle-dotted-letter-d circle-dotted-letter-e circle-dotted-letter-f circle-dotted-letter-g
+circle-dotted-letter-h circle-dotted-letter-i circle-dotted-letter-j circle-dotted-letter-k circle-dotted-letter-l circle-dotted-letter-m circle-dotted-letter-n circle-dotted-letter-o circle-dotted-letter-p circle-dotted-letter-q
+circle-dotted-letter-r circle-dotted-letter-s circle-dotted-letter-t circle-dotted-letter-u circle-dotted-letter-v circle-dotted-letter-w circle-dotted-letter-x circle-dotted-letter-y circle-dotted-letter-z circle-ellipsis
+circle-equal circle-fading-arrow-up circle-fading-plus circle-half circle-half-2 circle-half-vertical circle-help circle-letter-a circle-letter-b circle-letter-c
+circle-letter-d circle-letter-e circle-letter-f circle-letter-g circle-letter-h circle-letter-i circle-letter-j circle-letter-k circle-letter-l circle-letter-m
+circle-letter-n circle-letter-o circle-letter-p circle-letter-q circle-letter-r circle-letter-s circle-letter-t circle-letter-u circle-letter-v circle-letter-w
+    ]],
+    music = [[
+music music-2 music-3 music-4 music-bolt music-cancel music-check music-code music-cog music-dollar
+music-down music-exclamation music-heart music-minus music-off music-pause music-pin music-plus music-question music-share
+music-star music-up music-x guitar guitar-pick piano keyboard-music drum microphone microphone-2
+microphone-2-off microphone-off headphones headphones-off headphone-off speakerphone device-audio-tape file-music file-audio file-audio-2
+list-music book-headphones vinyl disc disc-2 album playlist radio volume volume-2
+volume-3 volume-off wave-sine wave-square violin-bow trumpet-horn sax-body harp-strings flute-pipe banjo-body
+accordion-bellows tambourine-loop maracas-shake cymbal-crash hi-hat drum-kit drum-stick snare-drum bass-drum tom-drum
+conga-drum bongo-pair timpani-drum xylophone-keys glockenspiel triangle-inst cowbell shaker-egg castanets kazoo-pipe
+harmonica-blues recorder-flute clarinet-reed oboe-reed bassoon-pipe tuba-horn trombone-slide french-horn cornet-valve ukulele-small
+mandolin-round banjo-round sitar-long lute-old lyre-greek zither-box dulcimer-hammer bagpipes-celtic pan-flute ocarina-blue
+didgeridoo-pole theremin-wave synthesizer-keys turntable-dj mixer-deck fader-slide crossfader-dj cue-button jog-wheel vinyl-scratch
+needle-arm tonearm-arm slipmat-dj headphone-cue studio-monitor subwoofer-box tweeter-horn woofer-cone speaker-stack pa-system
+mic-stand condenser-mic dynamic-mic ribbon-mic lav-mic headset-mic pop-filter shock-mount xlr-cable trs-cable
+midi-keyboard pad-controller fader-mixer eq-band low-shelf high-shelf peaking-filter notch-filter compressor-gain limiter-ceiling
+gate-threshold reverb-wet delay-echo chorus-effect flanger-sweep phaser-shift distortion-drive overdrive-crunch lo-fi-filter bit-crusher
+vocoder-robot autotune-pitch harmonizer-octave metronome-click tuning-fork pitch-pipe capo-clamp slide-tube picks-pack string-set
+fret-wire sheet-music lyric-sheet chord-chart tab-notation staff-lines clef-mark time-signature key-signature tempo-mark
+fermata-hold crescendo-mark decrescendo-mark song-write demo-track demo-tape mixtape-release ep-release lp-release single-release
+album-cover-music track-list track-number track-length play-count skip-count like-track save-track share-track artist-page
+tour-date venue-map ticket-music backstage-pass soundcheck-time linecheck-mic setlist-board encore-call crowd-cheer stage-light
+spotlight-beam laser-show pyro-hit fog-machine confetti-blast open-mic jam-session freestyle-rap beatbox-loop cappella-group
+choir-practice vocal-warm scale-practice sight-read ear-train perfect-pitch relative-pitch interval-drill chord-drill scale-run
+arpeggio-run song-key key-change modulate-key transpose-note harmonize-part duet-part backing-vocal lead-vocal count-in
+downbeat-upbeat syncopation-pattern groove-lock swing-feel straight-feel half-time-feel double-time-feel bar-line measure-count bar-count
+phrase-loop intro-bar verse-part chorus-part bridge-part outro-fade hook-line riff-line lick-line riff-repeat
+solo-section solo-take take-one take-two master-track stem-track bus-track aux-track send-return insert-fx
+parallel-comp sidechain-duck ducking-gain deesser-fix exciter-add saturator-warm clipper-soft normalize-loud loudness-target spotify-tag
+playlist-add playlist-sort radio-edit clean-edit explicit-tag intro-cut fade-edit loop-edit bpm-match key-match
+bpm-detector key-detector beat-grid warp-mark sample-slice chop-beat flip-sample reverse-sample stretch-time pitch-shift
+formant-keep gain-stage gain-staging unity-gain headroom-peak noise-floor hum-buzz hiss-reduce click-remove bass-clef
+treble-clef alto-clef tenor-clef percussion-clef note-whole note-half note-quarter note-eighth note-sixteenth rest-whole
+rest-half rest-quarter rest-eighth dot-note tie-note slur-mark octave-mark ledger-line beam-note flag-note
+accent-note staccato-mark tenuto-mark breath-mark caesura-mark glissando-line vibrato-mark tremolo-mark turn-ornament mordent-ornament
+trill-mark arpeggio-mark mini-speaker micro-speaker nano-note tiny-note note-spark note-bolt note-star note-heart
+micro-music mini-music genre-pop genre-rock genre-jazz genre-classical genre-hiphop genre-edm genre-lofi genre-funk
+genre-soul genre-reggae genre-country genre-metal genre-punk genre-folk genre-blues genre-rnb genre-latin genre-afro
+genre-kpop genre-jpop genre-techno genre-house mic mic-2 mic-vocal device-speaker device-speaker-off monitor-speaker
+speaker radio-off radio-receiver playlist-off playlist-x note note-off notes notes-off disc-3
+disc-album disc-off album-off clock-record stack-pop stereo-glasses arrow-loop-left arrow-loop-left-2 arrow-loop-right arrow-loop-right-2
+calendar-repeat repeat repeat-1 repeat-2 repeat-off repeat-once arrows-shuffle arrows-shuffle-2 shuffle arrow-wave-left-down
+    ]],
+    adventure = [[
+map-2 sunrise sunset-2 trail-marker path-signpost fork-path crossroad-sign summit-flag basecamp-tent canteen-flask
+trek-pole hike-boot nature-leaf wilderness-pine expedition-pack survival-kit outdoor-stove wilderness-map terrain-hike treasure-relic
+artifact-ruins temple-ruins shrine-gate monument-stone statue-ancient ancient-tomb lost-city hidden-valley secret-cave mystery-island
+legend-scroll myth-rune lore-stone expedition-log jungle-vine desert-dune island-palm beach-coast cliff-edge canyon-rim
+valley-view lake-ferry waterfall-fall glacier-ice volcano-crater cave-mouth cavern-depth swamp-bog meadow-bloom field-wheat
+grove-tree ancient-bridge rope-bridge suspension-bridge carabiner-clip climb-rope piton-hammer chalk-bag boulder-problem crag-wall
+ledge-rest rappel-descend via-ferrata zipline-cross canopy-tour raft-paddle kayak-paddle canoe-row oar-paddle life-jacket
+dry-bag river-rapids lake-calm sea-kayak coastal-tide tide-chart reef-snorkel monsoon-rain jungle-humid savanna-hot
+tundra-cold taiga-snow steppe-grass plateau-high mesa-flat mesa-land butte-rock dune-walk oasis-palm mirage-view
+caravan-route camel-trek dune-bash expedition-team guide-local native-guide porter-crew mule-train pack-llama supply-cache-adventure
+cache-hidden cache-found treasure-hunt treasure-map-adventure x-mark dig-site brush-clear machete-cut vine-cut torch-light
+flare-signal signal-mirror whistle-signal radio-adventure sat-phone bearing-set azimuth-read declination-set altimeter-baro barometer-read
+hygrometer-check thermometer-camp wind-meter-camp rain-gauge sun-dial-camp star-nav moon-nav cloud-read weather-lore storm-watch
+lightning-watch frost-morning first-aid-adventure blister-kit snake-bite-kit bug-spray sun-screen-camp water-purify boil-water water-collect
+rain-catch food-ration trail-mix jerky-pack can-opener-camp grill-grate skewer-camp foil-meal dutch-oven coffee-perk
+tea-brew kettle-camp mug-camp dish-wash soap-biodegr towel-camp trash-carry leave-no-trace perm-permit fee-pay
+trail-register sign-in-camp day-pass group-permit camp-site-book site-number pad-site fire-ring bear-bag food-hang
+bear-canister critter-proof mouse-guard tent-strap guy-line stake-tent pole-repair fabric-patch seam-seal rain-fly
+footprint-ground vestibule-door mesh-panel bug-net shade-tarp rain-poncho wind-shell layer-base layer-mid layer-shell
+glove-liner sock-liner boot-gaiter pant-convert jacket-packable hat-wide buff-neck glove-touch glasses-sun glasses-safety
+helmet-climb-adventure headlamp-red lamp-lantern battery-spare fuel-canister stove-lite pot-grip spork-cut knife-multi saw-fold
+axe-hatch-adventure mallet-stake hammer-stake crowbar-mini digi-multi usb-solar power-cell-camp map-case compass-case gps-handheld
+radio-hand cell-signal sat-text emergency-beacon rescue-call whistle-emergency mirror-signal dye-marker bivy-sack hammock-camp
+rope-hammock cot-camp pad-sleep pillow-camp blanket-wool liner-silk bag-warm bag-cold bag-summer temp-rate
+comfort-rate limit-rate extreme-rate expedition-team-adventure scout-ahead trail-blaze blaze-mark trail-marker-post path-marker cairn-stack
+cairn-waymark quest-giver quest-start quest-turn quest-done quest-fail quest-retry quest-chain quest-line quest-mark
+main-quest sub-quest hidden-quest bonus-quest timed-quest repeat-quest unlock-quest secret-quest epic-quest rare-quest
+common-quest daily-board weekly-board event-board season-board battle-board clan-board war-board raid-board boss-board
+hunt-board map-board sign-post-adventure map-legends scale-bar north-arrow grid-ref coordinate-read gps-mark altitude-read
+elevation-gain elevation-loss grade-slope contour-read terrain-read vista-point lookout-point photo-point panorama-view viewpoint-rest
+bench-rest shade-rest water-rest food-rest sleep-rest wake-rest pack-up pack-down camp-break tent-up
+tent-down fire-up fire-out ash-out wood-gather kindling-split log-split axe-sharpen knife-sharpen tool-clean
+gear-dry boot-dry sock-dry jacket-dry map-dry bag-dry rope-dry tent-dry boot-clean boot-repair
+sole-fix lace-fix buckle-fix strap-fix clip-fix zip-fix pole-fix tip-fix gear-check map-fold
+tent-pitch stove-boot flame-check ember-out map-bolt map-cancel map-check map-code map-cog map-down
+map-east map-exclamation map-heart map-minus map-north map-off map-pause map-pin-2 map-pin-bolt map-pin-cancel
+map-pin-check map-pin-check-inside map-pin-code map-pin-cog map-pin-down map-pin-exclamation map-pin-house map-pin-minus map-pin-minus-inside map-pin-off
+map-pin-pause map-pin-pen map-pin-pin map-pin-plus map-pin-plus-inside map-pin-question map-pin-share map-pin-star map-pin-up map-pin-x
+map-pin-x-inside map-pinned map-pins map-plus map-question map-share map-south map-star map-up map-west
+map-x compass-off landmark beach beach-off cliff-jumping volcano tent-off tent-tree backpack-off
     ]],
 }
 
 local M = {List = {}}
 local index = {}
-local ORDER = {"fantasy", "scifi", "vehicle", "game", "horror", "sport", "mini", "rpg", "simulation", "sandbox", "tycoon"}
+local ORDER = {"fantasy", "scifi", "vehicle", "game", "horror", "sport", "mini", "rpg", "simulation", "sandbox", "tycoon", "shooter", "marketplace", "puzzle", "social", "music", "adventure"}
 for _, pack in ipairs(ORDER) do
     local i = 0
     for name in PACKS[pack]:gmatch("%S+") do
