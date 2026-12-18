@@ -1269,58 +1269,157 @@ function Sphinx:CreateWindow(C)
         if not buildingSys and (not curTab or (curTab == sysTab and not sysTab.picked)) then setActive(rec) end
         return K
     end
-    function Window:Notify(title, msg, kind, dur) notify(title, msg, kind, dur) end
-    -- Card status melayang di luar window (gaya Watermark dump CODIUM):
-    -- permanen, draggable, tetap tampil walau window hidden, mati saat gui destroy.
-    function Window:StatusCard(o)
-        o = o or {}
-        local wrap = new("Frame", {Name = "StatusCard", AnchorPoint = Vector2.new(0.5, 0), Position = o.Position or UDim2.new(0.5, 0, 0, 64), Size = UDim2.new(0, o.Width or 250, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Active = true, ZIndex = 150}, gui)
-        local f = new("Frame", {Name = "Body", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.card, BorderSizePixel = 0, ZIndex = 151}, wrap)
-        corner(f, 10) stroke(f, T.stroke2, 1, 0)
-        local bar = new("Frame", {Name = "Bar", Size = UDim2.new(0, 3, 1, -16), Position = UDim2.fromOffset(10, 8), BackgroundColor3 = T.text, BorderSizePixel = 0, ZIndex = 152}, f)
-        corner(bar, 2)
-        new("UIPadding", {PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 20), PaddingRight = UDim.new(0, 12)}, f)
-        local titleL = label(f, {Name = "Title", Text = tostring(o.Title or "Status"), Size = UDim2.new(1, 0, 0, 16), Font = F_BOLD, TextSize = 13, ZIndex = 152})
-        local linesHolder = new("Frame", {Name = "Lines", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 152}, f)
-        new("UIListLayout", {Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder}, linesHolder)
-        local pool = {}
-        local function setLines(list)
-            if type(list) ~= "table" then list = {} end
-            for i = 1, math.max(#list, #pool) do
-                local l = pool[i]
-                if i <= #list then
-                    if not l then
-                        l = label(linesHolder, {Name = "Line" .. i, Text = "", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 12, TextColor3 = T.dim, TextWrapped = true, RichText = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None, LayoutOrder = i, ZIndex = 152})
-                        pool[i] = l
-                    end
-                    l.Text = tostring(list[i]) l.Visible = l.Text ~= ""
-                elseif l then
-                    l.Visible = false
-                end
+    -- ====== CARD (floating, di luar window) ======
+    -- Window:Card({Icon=..., Spin=bool, Lines={...}}) -> handle (SetLine, SetLines, SetIcon, SetIconColor, Spin, SetVisible, Destroy)
+    local TweenService = game:GetService("TweenService")
+    local cardHolder, cardPos = nil, nil local cardN = 0
+    local COL = {
+        white = Color3.fromRGB(255, 255, 255), gray = Color3.fromRGB(161, 161, 161), red = Color3.fromRGB(255, 69, 58),
+        green = Color3.fromRGB(48, 209, 88), blue = Color3.fromRGB(77, 163, 255), yellow = Color3.fromRGB(255, 204, 0),
+        orange = Color3.fromRGB(255, 159, 10), cyan = Color3.fromRGB(100, 210, 255), purple = Color3.fromRGB(191, 90, 242),
+        pink = Color3.fromRGB(255, 105, 180),
+    }
+    local function toColor3(c)
+        if typeof(c) == "Color3" then return c end
+        if type(c) == "string" then
+            local k = c:lower()
+            if COL[k] then return COL[k] end
+            if typeof(T[k]) == "Color3" then return T[k] end
+            local h = c:match("^#?(%x%x%x%x%x%x)$")
+            if h then return Color3.fromRGB(tonumber(h:sub(1, 2), 16), tonumber(h:sub(3, 4), 16), tonumber(h:sub(5, 6), 16)) end
+            local s = c:match("^#(%x%x%x)$")
+            if s then return Color3.fromRGB(tonumber(s:sub(1, 1), 16) * 17, tonumber(s:sub(2, 2), 16) * 17, tonumber(s:sub(3, 3), 16) * 17) end
+        elseif type(c) == "table" and #c >= 3 then
+            return Color3.fromRGB(c[1], c[2], c[3])
+        end
+        return nil
+    end
+    local function toHex(c)
+        return string.format("#%02X%02X%02X", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+    end
+    local function esc(s) return (tostring(s):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
+    -- line: string (RichText mentah) ATAU list segmen {"teks"} / {"teks", warna} / {Text=, Color=}; opsi baris: Color=, Size=
+    local function renderLine(line)
+        if type(line) ~= "table" then return tostring(line), nil, nil end
+        local out = {}
+        for _, seg in ipairs(line) do
+            if type(seg) == "table" then
+                local txt = esc(seg.Text or seg[1] or "")
+                local col = toColor3(seg.Color or seg[2])
+                if col then txt = '<font color="' .. toHex(col) .. '">' .. txt .. "</font>" end
+                out[#out + 1] = txt
+            else
+                out[#out + 1] = esc(seg)
             end
         end
-        local function setStatus(kind)
-            bar.BackgroundColor3 = (kind == "ok" and T.ok) or (kind == "bad" and T.bad) or (kind == "warn" and T.warn) or T.text
-        end
-        setStatus(o.Status) setLines(o.Lines)
-        track(wrap,
-            function() return wrap.Position end,
-            function(dx, dy, st, moved)
-                if moved and st then
-                    wrap.Position = UDim2.new(st.X.Scale, st.X.Offset + dx, st.Y.Scale, st.Y.Offset + dy)
-                end
-            end)
-        local api = {}
-        function api:SetTitle(t) titleL.Text = tostring(t) end
-        function api:SetLines(list) setLines(list) end
-        function api:SetStatus(kind) setStatus(kind) end
-        function api:SetPosition(p) wrap.Position = p end
-        function api:Show() wrap.Visible = true end
-        function api:Hide() wrap.Visible = false end
-        function api:IsVisible() return wrap.Visible end
-        function api:Destroy() wrap:Destroy() end
-        return api
+        return table.concat(out), line.Color, line.Size
     end
+    local function ensureCardHolder()
+        if cardHolder and cardHolder.Parent then return cardHolder end
+        cardHolder = new("Frame", {Name = "Cards", AnchorPoint = Vector2.new(0.5, 0), Position = cardPos or UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 150}, gui)
+        new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center}, cardHolder)
+        return cardHolder
+    end
+    function Window:Card(o)
+        if type(o) ~= "table" then o = {Lines = {tostring(o)}} end
+        local holder = ensureCardHolder()
+        if o.Position then cardPos = o.Position holder.Position = o.Position end
+        cardN = cardN + 1
+        local draggable = o.Draggable ~= false
+        local card = new("Frame", {Name = "Card", AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.fromOffset(0, 0), BackgroundColor3 = Color3.fromRGB(8, 8, 8), BackgroundTransparency = o.Transparency or 0.08, BorderSizePixel = 0, LayoutOrder = cardN, ZIndex = 151, Active = draggable}, holder)
+        corner(card, 12) stroke(card, T.stroke2, 1, 0)
+        new("UIPadding", {PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 16)}, card)
+        new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, card)
+        local ICON_SZ = o.IconSize or 34
+        local iconColor = toColor3(o.IconColor) or WHITE
+        local spinning = o.Spin == true
+        local iconObj, spinTween
+        local function stopSpin()
+            if spinTween then spinTween:Cancel() spinTween = nil end
+            if iconObj then iconObj.Rotation = 0 end
+        end
+        local function startSpin()
+            stopSpin()
+            if iconObj then
+                spinTween = TweenService:Create(iconObj, TweenInfo.new(o.SpinTime or 1, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {Rotation = 360})
+                spinTween:Play()
+            end
+        end
+        local function buildIcon(ic)
+            if iconObj then stopSpin() iconObj:Destroy() iconObj = nil end
+            if ic == nil or ic == false or ic == "" then return end
+            if isImageSpec(ic) then
+                iconObj = new("ImageLabel", {Name = "Icon", Size = UDim2.fromOffset(ICON_SZ, ICON_SZ), BackgroundTransparency = 1, ImageColor3 = iconColor, ScaleType = Enum.ScaleType.Fit, LayoutOrder = 1, ZIndex = 152}, card)
+                setIcon(iconObj, ic)
+            else -- emoji / teks
+                iconObj = label(card, {Name = "Icon", Text = tostring(ic), Size = UDim2.fromOffset(ICON_SZ, ICON_SZ), TextSize = math.floor(ICON_SZ * 0.7), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = iconColor, TextTruncate = Enum.TextTruncate.None, LayoutOrder = 1, ZIndex = 152})
+            end
+            if spinning then startSpin() end
+        end
+        local col = new("Frame", {Name = "Text", Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, BackgroundTransparency = 1, LayoutOrder = 2, ZIndex = 152}, card)
+        new("UIListLayout", {Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder}, col)
+        local lines = {}
+        local function setLine(i, line)
+            local lb = lines[i]
+            if not lb then
+                lb = label(col, {Name = "Line" .. i, Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, RichText = true, TextTruncate = Enum.TextTruncate.None, Font = F_BOLD, TextSize = 12, LayoutOrder = i, ZIndex = 153})
+                lines[i] = lb
+            end
+            local txt, c, size = renderLine(line)
+            lb.Text = txt lb.TextColor3 = toColor3(c) or T.text lb.TextSize = size or 12
+        end
+        local H = {Frame = card}
+        function H:SetLine(i, line) setLine(i, line) end
+        function H:SetLines(list)
+            list = list or {}
+            for i, line in ipairs(list) do setLine(i, line) end
+            for i = #lines, #list + 1, -1 do lines[i]:Destroy() lines[i] = nil end
+        end
+        function H:SetIcon(ic, color)
+            if color then iconColor = toColor3(color) or iconColor end
+            buildIcon(ic)
+        end
+        function H:SetIconColor(c)
+            iconColor = toColor3(c) or iconColor
+            if iconObj then
+                if iconObj:IsA("ImageLabel") then iconObj.ImageColor3 = iconColor else iconObj.TextColor3 = iconColor end
+            end
+        end
+        function H:Spin(on)
+            spinning = on ~= false
+            if spinning then
+                if not iconObj then buildIcon("loader") else startSpin() end
+            else
+                stopSpin()
+            end
+        end
+        function H:SetVisible(v) card.Visible = v ~= false end
+        function H:Destroy() stopSpin() if card.Parent then card:Destroy() end end
+        if o.Icon ~= nil then buildIcon(o.Icon) elseif spinning then buildIcon("loader") end
+        H:SetLines(o.Lines or (o.Text and {o.Text}) or {})
+        if draggable then
+            track(card,
+                function() return holder.Position end,
+                function(dx, dy, st, moved)
+                    if moved and st then holder.Position = UDim2.new(st.X.Scale, st.X.Offset + dx, st.Y.Scale, st.Y.Offset + dy) end
+                end,
+                function() cardPos = holder.Position end)
+        end
+        if o.Duration then task.delay(o.Duration, function() H:Destroy() end) end
+        return H
+    end
+    function Window:CardPosition(pos)
+        cardPos = pos
+        if cardHolder and cardHolder.Parent then cardHolder.Position = pos end
+    end
+    function Window:ClearCards()
+        if cardHolder then
+            for _, c in ipairs(cardHolder:GetChildren()) do
+                if c:IsA("Frame") then c:Destroy() end
+            end
+        end
+    end
+    function Window:Notify(title, msg, kind, dur) notify(title, msg, kind, dur) end
     function Window:Toggle() toggleWin() end
     function Window:Open() openWin() end
     function Window:Close() closeWin() end
