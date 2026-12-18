@@ -1270,6 +1270,57 @@ function Sphinx:CreateWindow(C)
         return K
     end
     function Window:Notify(title, msg, kind, dur) notify(title, msg, kind, dur) end
+    -- Card status melayang di luar window (gaya Watermark dump CODIUM):
+    -- permanen, draggable, tetap tampil walau window hidden, mati saat gui destroy.
+    function Window:StatusCard(o)
+        o = o or {}
+        local wrap = new("Frame", {Name = "StatusCard", AnchorPoint = Vector2.new(0.5, 0), Position = o.Position or UDim2.new(0.5, 0, 0, 64), Size = UDim2.new(0, o.Width or 250, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Active = true, ZIndex = 150}, gui)
+        local f = new("Frame", {Name = "Body", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.card, BorderSizePixel = 0, ZIndex = 151}, wrap)
+        corner(f, 10) stroke(f, T.stroke2, 1, 0)
+        local bar = new("Frame", {Name = "Bar", Size = UDim2.new(0, 3, 1, -16), Position = UDim2.fromOffset(10, 8), BackgroundColor3 = T.text, BorderSizePixel = 0, ZIndex = 152}, f)
+        corner(bar, 2)
+        new("UIPadding", {PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 20), PaddingRight = UDim.new(0, 12)}, f)
+        local titleL = label(f, {Name = "Title", Text = tostring(o.Title or "Status"), Size = UDim2.new(1, 0, 0, 16), Font = F_BOLD, TextSize = 13, ZIndex = 152})
+        local linesHolder = new("Frame", {Name = "Lines", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 152}, f)
+        new("UIListLayout", {Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder}, linesHolder)
+        local pool = {}
+        local function setLines(list)
+            if type(list) ~= "table" then list = {} end
+            for i = 1, math.max(#list, #pool) do
+                local l = pool[i]
+                if i <= #list then
+                    if not l then
+                        l = label(linesHolder, {Name = "Line" .. i, Text = "", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 12, TextColor3 = T.dim, TextWrapped = true, RichText = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None, LayoutOrder = i, ZIndex = 152})
+                        pool[i] = l
+                    end
+                    l.Text = tostring(list[i]) l.Visible = l.Text ~= ""
+                elseif l then
+                    l.Visible = false
+                end
+            end
+        end
+        local function setStatus(kind)
+            bar.BackgroundColor3 = (kind == "ok" and T.ok) or (kind == "bad" and T.bad) or (kind == "warn" and T.warn) or T.text
+        end
+        setStatus(o.Status) setLines(o.Lines)
+        track(wrap,
+            function() return wrap.Position end,
+            function(dx, dy, st, moved)
+                if moved and st then
+                    wrap.Position = UDim2.new(st.X.Scale, st.X.Offset + dx, st.Y.Scale, st.Y.Offset + dy)
+                end
+            end)
+        local api = {}
+        function api:SetTitle(t) titleL.Text = tostring(t) end
+        function api:SetLines(list) setLines(list) end
+        function api:SetStatus(kind) setStatus(kind) end
+        function api:SetPosition(p) wrap.Position = p end
+        function api:Show() wrap.Visible = true end
+        function api:Hide() wrap.Visible = false end
+        function api:IsVisible() return wrap.Visible end
+        function api:Destroy() wrap:Destroy() end
+        return api
+    end
     function Window:Toggle() toggleWin() end
     function Window:Open() openWin() end
     function Window:Close() closeWin() end
