@@ -47,6 +47,9 @@ local T = {bg = Color3.fromRGB(0, 0, 0), card = Color3.fromRGB(20, 20, 20), card
     dim = Color3.fromRGB(161, 161, 161), dimmer = Color3.fromRGB(92, 92, 92), scroll = Color3.fromRGB(64, 64, 70), accent = Color3.fromRGB(142, 142, 147), field = Color3.fromRGB(10, 10, 10), ok = Color3.fromRGB(48, 209, 88), bad = Color3.fromRGB(255, 69, 58), warn = Color3.fromRGB(255, 204, 0),
     tabBg = Color3.fromRGB(26, 26, 26), tabStroke = Color3.fromRGB(46, 46, 46), tabIdle = Color3.fromRGB(161, 161, 161), tabAct = Color3.fromRGB(237, 237, 237), groupTxt = Color3.fromRGB(92, 92, 92), sepLine = Color3.fromRGB(70, 70, 70), focus = Color3.fromRGB(44, 44, 44), }
 local WHITE = Color3.new(1, 1, 1)
+-- Warna khusus toggle (desain dari dump CoreGui): kartu gelap transparan, kotak centang, teks terang.
+local TOG = {bg = Color3.fromRGB(21, 21, 24), stroke = Color3.fromRGB(37, 37, 42), boxOff = Color3.fromRGB(27, 27, 31), boxEdge = Color3.fromRGB(44, 44, 50),
+    text = Color3.fromRGB(242, 242, 246), dim = Color3.fromRGB(150, 150, 158), check = Color3.fromRGB(13, 13, 15)}
 local function pickFont(name, fb)
     local ok, f = pcall(function() return Enum.Font[name] end)
     if ok and f then return f end
@@ -71,13 +74,20 @@ local ICOALIAS = {alias = {home = "house", sliders = "sliders-horizontal", chevr
     picture = "image", photo = "image", movie = "video", edit = "pencil", world = "globe", web = "globe", internet = "wifi", award = "medal", cup = "trophy", fire = "flame",
     hamburger = "menu", controller = "gamepad", gaming = "gamepad", vehicle = "car", add = "plus", remove = "minus", download2 = "download", fullscreen = "maximize", expand = "maximize", collapse = "minimize",
     night = "moon", day = "sun", magic = "sparkles", idea = "lightbulb", hourglass2 = "hourglass", password = "key", secure = "lock", }}
-local resolveIcon
+-- Sumber ikon utama = paket Icons.lua milik pengguna ("SPHINX ICON LIB", 17 genre / 6000+ ikon).
+-- Nama internal Sphinx yang namanya berbeda di paket dipetakan di sini; nama yang sudah sama
+-- (search, users, home, globe, sword, clock, bot, timer, crosshair, flame, ...) langsung dipakai.
+-- Nama yang tidak ada di paket (check, chevron, x, ...) jatuh ke ikon bawaan ICONS, lalu paket lucide/craft.
+local PACKMAP = {settings = "settings-gear", sliders = "sliders-config", loader = "loading-ring", pause = "pause-game",
+    chat = "chat-bubble", calendar = "calendar-daily", wifi = "wifi-ping", inbox = "mail-inbox", ["trash-2"] = "trash-bin", ["layout-dashboard"] = "grid-dots"}
+local resolveIcon, applySync, packName, queuePack, packFailed
 do
     local EnvG = (getgenv and getgenv()) or _G EnvG.__SPHINX_PACKS = EnvG.__SPHINX_PACKS or {}
     local P = EnvG.__SPHINX_PACKS
     local BASE = "https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/"
     local MINE = "https://raw.githubusercontent.com/dam45383-netizen/Loader/refs/heads/main/Icons.lua"
     local PACK_TAG = "v1"
+    local PACK_TTL = 86400 -- daftar ikon paket utama di-refresh di latar belakang maksimal 1x sehari
     local function packFile(key) return CFG .. "/pack_" .. key .. "_" .. PACK_TAG .. ".lua" end
     local function fetchPack(url)
         for i = 1, 3 do
@@ -104,13 +114,29 @@ do
         if not writefile or type(src) ~= "string" then return end
         pcall(writefile, packFile(key), src)
     end
+    local function savePackTime(key)
+        pcall(writefile, packFile(key) .. ".time", tostring(os.time()))
+    end
+    local function packAge(key)
+        local ok, t = pcall(function() return tonumber(readfile(packFile(key) .. ".time")) end)
+        if ok and t then return os.time() - t end
+        return math.huge
+    end
     local function getPack(key)
         if P[key] == nil then
-            local res, src = loadPackDisk(key), nil
+            local url = key == "mine" and MINE or (BASE .. key .. "/dist/Icons.lua")
+            local res = loadPackDisk(key)
             if not res then
-                local url = key == "mine" and MINE or (BASE .. key .. "/dist/Icons.lua")
+                local src
                 res, src = fetchPack(url)
-                if res and src then savePackDisk(key, src) end
+                if res and src then savePackDisk(key, src) savePackTime(key) end
+            elseif key == "mine" and packAge(key) > PACK_TTL then
+                -- Cache lama tetap dipakai sekarang; hasil unduhan baru dipakai pada execute berikutnya.
+                task.spawn(function()
+                    local fresh = fetchPack(url)
+                    if fresh then savePackDisk(key, fresh) end
+                    savePackTime(key)
+                end)
             end
             P[key] = res
             if key == "mine" and res and type(res.List) == "table" then
@@ -123,12 +149,13 @@ do
         end
         return P[key] or nil
     end
+    -- Urutan fallback untuk nama tanpa awalan: paket lucide -> paket craft (dipakai bila nama tidak
+    -- ada di paket utama maupun ikon bawaan). Awalan "lucide:" / "craft:" memaksa satu paket saja.
     local cache = {}
     local function lookup(name)
         local from, rest = name:match("^(%a+):(.+)$")
         if from then name = rest end
         local key = name:lower()
-        if from == "icons" or from == "my" then from = "pack" end
         if from == nil or from == "lucide" then
             local l = getPack("lucide") local img = l and (l[key] or l[ICOALIAS.alias[key] or key])
             if type(img) == "string" and img ~= "" then return img end
@@ -137,16 +164,6 @@ do
             local c = getPack("craft") local set = c and c.Icons
             local e = set and (set[name] or set[key] or set[key .. "-stroke"])
             if e and c.Spritesheets and c.Spritesheets[tostring(e.Image)] then return c.Spritesheets[tostring(e.Image)], e.ImageRectPosition, e.ImageRectSize end
-        end
-        if from == nil or from == "pack" then
-            local m = getPack("mine")
-            if m and P.mineSet and (P.mineSet[name] or P.mineSet[key]) then
-                local tmp = Instance.new("ImageLabel")
-                local ok = pcall(m.apply, tmp, P.mineSet[name] and name or key)
-                local img, off, size = tmp.Image, tmp.ImageRectOffset, tmp.ImageRectSize
-                tmp:Destroy()
-                if ok and img ~= "" then return img, off, size end
-            end
         end
     end
     resolveIcon = function(name)
@@ -158,34 +175,103 @@ do
         end
         if c then return c[1], c[2], c[3] end
     end
-end
-local function setIcon(img, ic)
-    local spec = ic
-    if type(ic) == "string" and ICONS[ic] then spec = ICONS[ic] end
-    if type(spec) == "table" then
-        img.Image = spec[1] img.ImageRectOffset = Vector2.new(spec[2], spec[3])
-        img.ImageRectSize = Vector2.new(48, 48)
-    elseif type(spec) == "number" then
-        img.Image = "rbxassetid://" .. tostring(spec)
-    elseif type(spec) == "string" then
-        if spec:find("rbx", 1, true) == 1 or spec:find("http", 1, true) == 1 then
-            img.Image = spec return
+    -- Nama di paket utama untuk sebuah nama ikon (nil bila tidak ada / gagal / executor tidak support).
+    -- Awalan "icons:", "my:", "pack:" memaksa paket utama; awalan lain ("lucide:", "craft:") melewatinya.
+    packFailed = {}
+    packName = function(name)
+        if type(name) ~= "string" or name == "" then return nil end
+        if not ((getcustomasset or getsynasset) and writefile and isfile and isfolder and makefolder) then return nil end
+        local from, rest = name:match("^(%a+):(.+)$")
+        if from then
+            if from ~= "icons" and from ~= "my" and from ~= "pack" then return nil end
+            name = rest
         end
-        local image, off, size = resolveIcon(spec)
-        if image then
-            img.Image = image img.ImageRectOffset = off or Vector2.new()
-            img.ImageRectSize = size or Vector2.new()
-        else
-            img.Image = spec
+        local low = name:lower()
+        local m = getPack("mine") local set = m and P.mineSet
+        if not set then return nil end
+        -- kandidat berurutan: nama persis, pemetaan khusus, lalu (tanpa awalan) versi alias-nya
+        local cands = {name, low}
+        if not from then
+            local al = ICOALIAS.alias[low]
+            if PACKMAP[low] then cands[#cands + 1] = PACKMAP[low] end
+            if al then
+                cands[#cands + 1] = al
+                if PACKMAP[al] then cands[#cands + 1] = PACKMAP[al] end
+            end
+        end
+        for _, cand in ipairs(cands) do
+            if set[cand] and not packFailed[cand] then return cand end
+        end
+        return nil
+    end
+    -- Ikon paket dipasang berurutan di latar belakang (unduhan sheet bisa melayang); selama menunggu,
+    -- label memakai ikon bawaan. Nama yang gagal diunduh dicatat supaya tidak dicoba lagi.
+    local want, busy = {}, false
+    queuePack = function(img, name, ic)
+        want[img] = {name = name, ic = ic}
+        if busy then return end
+        busy = true
+        task.spawn(function()
+            local m = getPack("mine")
+            while next(want) do
+                local batch = {}
+                for k, v in pairs(want) do batch[#batch + 1] = {k, v} want[k] = nil end
+                for _, r in ipairs(batch) do
+                    local img, req = r[1], r[2]
+                    if img.Parent and not packFailed[req.name] then
+                        local ok, done = pcall(m.apply, img, req.name)
+                        if not (ok and done ~= false) then
+                            packFailed[req.name] = true applySync(img, req.ic)
+                        end
+                    end
+                end
+            end
+            busy = false
+        end)
+    end
+    applySync = function(img, ic)
+        local spec = ic
+        if type(ic) == "string" then
+            local low = ic:lower()
+            spec = ICONS[ic] or ICONS[low] or (ICOALIAS.alias[low] and ICONS[ICOALIAS.alias[low]]) or ic
+        end
+        if type(spec) == "table" then
+            img.Image = spec[1] img.ImageRectOffset = Vector2.new(spec[2], spec[3])
+            img.ImageRectSize = Vector2.new(48, 48)
+        elseif type(spec) == "number" then
+            img.Image = "rbxassetid://" .. tostring(spec)
+        elseif type(spec) == "string" then
+            if spec:find("rbx", 1, true) == 1 or spec:find("http", 1, true) == 1 then
+                img.Image = spec return
+            end
+            local image, off, size = resolveIcon(spec)
+            if image then
+                img.Image = image img.ImageRectOffset = off or Vector2.new()
+                img.ImageRectSize = size or Vector2.new()
+            else
+                img.Image = spec
+            end
         end
     end
+end
+local function setIcon(img, ic)
+    local pn = type(ic) == "string" and packName(ic) or nil
+    if pn then
+        applySync(img, ic) queuePack(img, pn, ic) return
+    end
+    -- Nama berawalan paket ("pack:x") yang tidak dikenal tidak boleh jadi nama aset mentah.
+    if type(ic) == "string" and (ic:match("^icons:") or ic:match("^my:") or ic:match("^pack:")) then return end
+    applySync(img, ic)
 end
 local function isImageSpec(ic)
     if type(ic) == "table" or type(ic) == "number" then return true end
     if type(ic) == "string" then
         if ICONS[ic] then return true end
         if ic:find("rbx", 1, true) or ic:find("http", 1, true) then return true end
-        if #ic >= 2 and ic:match("^[%a][%w%-_:/]*$") and resolveIcon(ic) then return true end
+        if #ic >= 2 and ic:match("^[%a][%w%-_:/]*$") then
+            if packName(ic) then return true end
+            return resolveIcon(ic) ~= nil
+        end
     end
     return false
 end
@@ -721,18 +807,28 @@ function Sphinx:CreateWindow(C)
             o = o or {} local flag = (not o.NoSave) and (o.Flag or o.Title) or nil
             local val = o.Default and true or false local sv = flag and Data.Features[flag]
             if type(sv) == "boolean" then val = sv end
-            local f = card(nil, true, o.Title, {0, 7, 0, 0})
-            local _, head = textCol(f, o.Title or flag or "Toggle", o.Desc, 66, UDim2.fromOffset(12, 7))
-            -- Switch: track + knob saja (tanpa stroke).
-            local sw = new("Frame", {Name = "Switch", Size = UDim2.fromOffset(34, 18), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 7), BorderSizePixel = 0}, f)
-            corner(sw, 100)
-            local knob = new("Frame", {Size = UDim2.fromOffset(12, 12), AnchorPoint = Vector2.new(0, 0.5), BorderSizePixel = 0}, sw)
-            corner(knob, 100)
+            -- Desain toggle: kartu gelap + judul/deskripsi di kiri + kotak centang 24x24 di kanan.
+            -- Seluruh kartu bisa diklik; kotak berubah putih dengan tanda centang gelap saat ON.
+            local hf = holder(44, true) reg(hf, o.Title)
+            local f = new("TextButton", {Name = "Toggle", Size = UDim2.new(1, 0, 0, 44), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = TOG.bg, BackgroundTransparency = 0.3, BorderSizePixel = 0, Text = "", AutoButtonColor = false, Active = true}, hf)
+            corner(f, 10) stroke(f, TOG.stroke, 1, 0.4)
+            new("UIPadding", {PaddingBottom = UDim.new(0, 11)}, f)
+            local tx = new("Frame", {Name = "Text", Position = UDim2.fromOffset(14, 11), Size = UDim2.new(1, -54, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, BorderSizePixel = 0}, f)
+            local head = label(tx, {Name = "ToggleTitle", Text = tostring(o.Title or flag or "Toggle"), Size = UDim2.new(1, 0, 0, 20), Font = F_BOLD, TextSize = 14, TextColor3 = TOG.text})
+            if o.Desc ~= nil then
+                label(tx, {Name = "Content", Text = tostring(o.Desc), Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = F_MED, TextSize = 12, TextColor3 = TOG.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None})
+            end
+            local box = new("Frame", {Name = "FeatureFrame", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 10), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = TOG.boxOff, BorderSizePixel = 0, ZIndex = 3}, f)
+            corner(box, 7)
+            local boxEdge = stroke(box, TOG.boxEdge, 1, 0)
+            local chk = new("ImageLabel", {Name = "Check", Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1, ImageColor3 = TOG.check, ScaleType = Enum.ScaleType.Stretch, Visible = false, ZIndex = 4}, box)
+            setIcon(chk, "check")
+            f.MouseEnter:Connect(function() f.BackgroundTransparency = 0.15 end)
+            f.MouseLeave:Connect(function() f.BackgroundTransparency = 0.3 end)
             local function paint(on)
-                sw.BackgroundColor3 = on and T.text or Color3.fromRGB(40, 40, 40)
-                head.TextColor3 = on and T.text or T.dim
-                knob.Position = UDim2.new(0, on and 19 or 3, 0.5, 0)
-                knob.BackgroundColor3 = on and T.bg or T.dim
+                box.BackgroundColor3 = on and TOG.text or TOG.boxOff
+                boxEdge.Transparency = on and 1 or 0
+                chk.Visible = on
             end
             paint(val) local entry
             local function apply(v, silent)
@@ -1382,10 +1478,12 @@ function Sphinx:CreateWindow(C)
         cardPos = pos
         if cardHolder and cardHolder.Parent then cardHolder.Position = pos end
     end
+    -- pauseFrame (status card Gameplay Paused) tidak ikut terhapus oleh ClearCards.
+    local pauseCard, pauseFrame = nil, nil
     function Window:ClearCards()
         if cardHolder then
             for _, c in ipairs(cardHolder:GetChildren()) do
-                if c:IsA("Frame") then c:Destroy() end
+                if c:IsA("Frame") and c ~= pauseFrame then c:Destroy() end
             end
         end
     end
@@ -1488,6 +1586,28 @@ function Sphinx:CreateWindow(C)
     function Window:SettingsTab(group)
         if group and sysHeader then sysHeader.Text = string.upper(tostring(group)) end
         return settingsApi
+    end
+    -- ====== GAMEPLAY PAUSED ======
+    -- Popup bawaan Roblox ("Gameplay Paused") dimatikan lewat GuiService. Setiap kali game ter-pause
+    -- (Player.GameplayPaused = true, mis. saat StreamingEnabled dan pemain masuk area yang belum
+    -- dimuat) Sphinx menampilkan status card; card hilang sendiri saat game berjalan lagi.
+    -- Opsi: C.PauseCard = false (tanpa card), C.OnGameplayPaused = function(paused) ... end
+    local function syncPause(paused, changed)
+        paused = paused == true
+        if paused and not pauseFrame then
+            pauseCard = Window:Card({Icon = packName("pause") and "pause" or "timer", Draggable = false, Transparency = 0,
+                Lines = {"Gameplay Paused", {{Text = "Tunggu area selesai dimuat", Color = T.dim}}}})
+            pauseFrame = pauseCard.Frame
+        elseif not paused and pauseFrame then
+            pauseCard:Destroy() pauseCard, pauseFrame = nil, nil
+        end
+        if changed and type(C.OnGameplayPaused) == "function" then fire(C.OnGameplayPaused, paused) end
+    end
+    function Window:IsGameplayPaused() return lp.GameplayPaused == true end
+    pcall(function() game:GetService("GuiService"):SetGameplayPausedNotificationEnabled(false) end)
+    if C.PauseCard ~= false then
+        bind(lp:GetPropertyChangedSignal("GameplayPaused"), function() syncPause(lp.GameplayPaused, true) end)
+        syncPause(lp.GameplayPaused, false)
     end
     task.defer(function()
         if not curTab then setActive(sysTab) end
