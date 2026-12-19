@@ -1,7 +1,7 @@
 local Sphinx = {} Sphinx.Version = "1.2" local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService") local RunService = game:GetService("RunService")
 local Http = game:GetService("HttpService") local TextService = game:GetService("TextService")
-local Market = game:GetService("MarketplaceService") local CFG = "config/Sphinx"
+local Market = game:GetService("MarketplaceService") local TweenService = game:GetService("TweenService") local CFG = "config/Sphinx"
 local CFGS = CFG .. "/configs"
 -- ====== SENSOR IDENTITAS ======
 -- Nama & userid player tidak ditampilkan di UI:
@@ -40,16 +40,17 @@ local function getAsset(name, url)
 end
 local ICON_URL = gh("https://github.com/dam45383-netizen/Loader/blob/main/file_00000000bf0c8211963745088f39f37d.png")
 local BG_URL = gh("https://github.com/dam45383-netizen/Loader/blob/main/image_e013a18b.png")
--- ====== DESAIN SIMPLE ======
--- Semua warna flat: tanpa gradient, tanpa stroke per kartu, tanpa kartu transparan.
--- UIStroke hanya dipakai 1x (tepi window). Kontras antar warna sudah cukup memisahkan elemen.
-local T = {bg = Color3.fromRGB(0, 0, 0), card = Color3.fromRGB(20, 20, 20), card2 = Color3.fromRGB(30, 30, 30), tabOn = Color3.fromRGB(26, 26, 26), stroke = Color3.fromRGB(31, 31, 31), stroke2 = Color3.fromRGB(46, 46, 46), line = Color3.fromRGB(36, 36, 36), text = Color3.fromRGB(237, 237, 237),
-    dim = Color3.fromRGB(161, 161, 161), dimmer = Color3.fromRGB(92, 92, 92), scroll = Color3.fromRGB(64, 64, 70), accent = Color3.fromRGB(142, 142, 147), field = Color3.fromRGB(10, 10, 10), ok = Color3.fromRGB(48, 209, 88), bad = Color3.fromRGB(255, 69, 58), warn = Color3.fromRGB(255, 204, 0),
-    tabBg = Color3.fromRGB(26, 26, 26), tabStroke = Color3.fromRGB(46, 46, 46), tabIdle = Color3.fromRGB(161, 161, 161), tabAct = Color3.fromRGB(237, 237, 237), groupTxt = Color3.fromRGB(92, 92, 92), sepLine = Color3.fromRGB(70, 70, 70), focus = Color3.fromRGB(44, 44, 44), }
+-- ====== DESAIN MODERN (hitam-putih) ======
+-- Permukaan berlapis (bg < card < card2), sudut membulat besar, bayangan lembut 1x di window.
+-- Animasi hanya singkat saat ada aksi (buka window, toast, toggle, panel dropdown); tidak ada tween yang jalan terus.
+-- UIStroke hanya di window, launcher, toast, panel dropdown, dan kartu toggle; kartu lain flat supaya tetap ringan.
+local T = {bg = Color3.fromRGB(9, 9, 11), card = Color3.fromRGB(19, 19, 22), card2 = Color3.fromRGB(30, 30, 34), tabOn = Color3.fromRGB(28, 28, 32), stroke = Color3.fromRGB(33, 33, 38), stroke2 = Color3.fromRGB(52, 52, 60), line = Color3.fromRGB(30, 30, 35), text = Color3.fromRGB(244, 244, 247),
+    dim = Color3.fromRGB(163, 163, 171), dimmer = Color3.fromRGB(98, 98, 107), scroll = Color3.fromRGB(70, 70, 78), accent = Color3.fromRGB(255, 255, 255), field = Color3.fromRGB(13, 13, 15), ok = Color3.fromRGB(52, 211, 105), bad = Color3.fromRGB(255, 84, 74), warn = Color3.fromRGB(255, 206, 60),
+    tabBg = Color3.fromRGB(30, 30, 35), tabStroke = Color3.fromRGB(52, 52, 60), tabIdle = Color3.fromRGB(150, 150, 158), tabAct = Color3.fromRGB(250, 250, 252), groupTxt = Color3.fromRGB(94, 94, 102), sepLine = Color3.fromRGB(70, 70, 78), focus = Color3.fromRGB(44, 44, 50), }
 local WHITE = Color3.new(1, 1, 1)
 -- Warna khusus toggle (desain dari dump CoreGui): kartu gelap transparan, kotak centang, teks terang.
-local TOG = {bg = Color3.fromRGB(21, 21, 24), stroke = Color3.fromRGB(37, 37, 42), boxOff = Color3.fromRGB(27, 27, 31), boxEdge = Color3.fromRGB(44, 44, 50),
-    text = Color3.fromRGB(242, 242, 246), dim = Color3.fromRGB(150, 150, 158), check = Color3.fromRGB(13, 13, 15)}
+local TOG = {bg = Color3.fromRGB(20, 20, 23), stroke = Color3.fromRGB(40, 40, 46), boxOff = Color3.fromRGB(30, 30, 35), boxEdge = Color3.fromRGB(52, 52, 60),
+    text = Color3.fromRGB(245, 245, 248), dim = Color3.fromRGB(152, 152, 160), check = Color3.fromRGB(13, 13, 15)}
 local function pickFont(name, fb)
     local ok, f = pcall(function() return Enum.Font[name] end)
     if ok and f then return f end
@@ -206,7 +207,7 @@ do
     end
     -- Ikon paket dipasang berurutan di latar belakang (unduhan sheet bisa melayang); selama menunggu,
     -- label memakai ikon bawaan. Nama yang gagal diunduh dicatat supaya tidak dicoba lagi.
-    local want, busy = {}, false
+    local want, busy = setmetatable({}, {__mode = "k"}), false
     queuePack = function(img, name, ic)
         want[img] = {name = name, ic = ic}
         if busy then return end
@@ -281,8 +282,8 @@ local function new(class, props, parent)
     if parent then o.Parent = parent end
     return o
 end
--- Sudut lebih kecil (6) supaya bentuk lebih tegas dan sederhana.
-local function corner(o, r) return new("UICorner", {CornerRadius = UDim.new(0, r or 6)}, o) end
+-- Sudut default 8: lebih lembut dari versi sebelumnya (6).
+local function corner(o, r) return new("UICorner", {CornerRadius = UDim.new(0, r or 8)}, o) end
 local function stroke(o, color, th, tr) return new("UIStroke", {Color = color or T.stroke, Thickness = th or 1, Transparency = tr or 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, o) end
 local function label(parent, props)
     local d = {BackgroundTransparency = 1, BorderSizePixel = 0, Font = F_MED, TextSize = 13, TextColor3 = T.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, }
@@ -309,7 +310,7 @@ local function textW(txt, size, font)
 end
 local function flatButton(parent, text, color)
     local b = new("TextButton", {Text = tostring(text), BackgroundColor3 = color or T.field, BorderSizePixel = 0, AutoButtonColor = false, TextColor3 = WHITE, Font = F_BOLD, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd}, parent)
-    corner(b, 6) return b
+    corner(b, 8) return b
 end
 local function checkbox(parent, z)
     local box = new("Frame", {Name = "box", Size = UDim2.fromOffset(24, 24), BackgroundColor3 = T.card2, BorderSizePixel = 0, ZIndex = z}, parent)
@@ -324,7 +325,7 @@ end
 local function searchBox(parent, iconY, props)
     local d = {BackgroundColor3 = T.card2, BorderSizePixel = 0, Text = "", PlaceholderText = "Search", PlaceholderColor3 = T.dimmer, TextColor3 = T.text, Font = F_MED, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false, ClipsDescendants = true}
     for k, v in pairs(props) do d[k] = v end
-    local box = new("TextBox", d, parent) corner(box, 6)
+    local box = new("TextBox", d, parent) corner(box, 8)
     new("UIPadding", {PaddingLeft = UDim.new(0, 28), PaddingRight = UDim.new(0, 8)}, box)
     local icon = new("ImageLabel", {Size = UDim2.fromOffset(14, 14), Position = UDim2.new(0, -20, 0, iconY), BackgroundTransparency = 1, ImageColor3 = T.dimmer, ZIndex = d.ZIndex and d.ZIndex + 1 or 1}, box)
     setIcon(icon, "search") return box
@@ -346,14 +347,31 @@ local function guiHost()
     if ok and p then return p end
     return Players.LocalPlayer:WaitForChild("PlayerGui")
 end
+-- Helper drag / slider / tap. Semua koneksi sementara (InputChanged, InputEnded, input.Changed, Destroying)
+-- dilepas lewat satu finish(): saat input End, Cancel (sentuhan dibatalkan scroll), atau handle dihancurkan.
+-- Versi lama hanya melepas saat End, jadi Cancel meninggalkan listener InputChanged yang hidup selamanya
+-- dan makin banyak = makin berat tiap mouse/touch bergerak.
 local function track(handle, onBegin, onMove, onEnd)
     handle.InputBegan:Connect(function(input)
         local ut = input.UserInputType
         if ut ~= Enum.UserInputType.MouseButton1 and ut ~= Enum.UserInputType.Touch then return end
         local start = input.Position local state = nil
         if onBegin then state = onBegin(start) end
-        local moved, ended = false, false local conn
-        conn = UIS.InputChanged:Connect(function(i)
+        local moved, ended = false, false
+        local cMove, cEnd, cChg, cDes
+        local function finish(cancelled)
+            if ended then return end
+            ended = true
+            if cMove then cMove:Disconnect() cMove = nil end
+            if cEnd then cEnd:Disconnect() cEnd = nil end
+            if cChg then cChg:Disconnect() cChg = nil end
+            if cDes then cDes:Disconnect() cDes = nil end
+            if onEnd then
+                local ok, err = pcall(onEnd, moved, state, cancelled == true)
+                if not ok then warn("[Sphinx] " .. tostring(err)) end
+            end
+        end
+        cMove = UIS.InputChanged:Connect(function(i)
             local it = i.UserInputType
             if it == Enum.UserInputType.MouseMovement or it == Enum.UserInputType.Touch then
                 local dx, dy = i.Position.X - start.X, i.Position.Y - start.Y
@@ -361,13 +379,15 @@ local function track(handle, onBegin, onMove, onEnd)
                 if onMove then onMove(dx, dy, state, moved, i.Position) end
             end
         end)
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End and not ended then
-                ended = true
-                if conn then conn:Disconnect() end
-                if onEnd then onEnd(moved, state) end
-            end
+        cEnd = UIS.InputEnded:Connect(function(i)
+            if i == input or (ut == Enum.UserInputType.MouseButton1 and i.UserInputType == ut) then finish(false) end
         end)
+        cChg = input.Changed:Connect(function()
+            local st = input.UserInputState
+            if st == Enum.UserInputState.End then finish(false)
+            elseif st == Enum.UserInputState.Cancel then finish(true) end
+        end)
+        cDes = handle.Destroying:Connect(function() finish(true) end)
     end)
 end
 -- Hover cukup mengubah warna dasar (tanpa stroke).
@@ -445,22 +465,46 @@ function Sphinx:CreateWindow(C)
     -- Toast: kartu flat + judul berwarna sesuai jenis (tanpa bar samping).
     local toastHolder = new("Frame", {Name = "Toasts", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -14), Size = UDim2.new(0, 280, 1, -28), BackgroundTransparency = 1, ZIndex = 200}, gui)
     new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom}, toastHolder)
-    local toastN = 0 local inboxHist = {}
+    local toastN = 0 local inboxHist = {} local toastList = {} local MAX_TOAST = 4
     local function notify(title, msg, kind, dur)
-        kind = kind or "info" dur = dur or 3.5 toastN = toastN + 1
+        kind = kind or "info" dur = dur or 3.5
         local col = (kind == "ok" and T.ok) or (kind == "bad" and T.bad) or (kind == "warn" and T.warn) or T.text
-        inboxHist[#inboxHist + 1] = {title = tostring(title or ""), msg = tostring(msg or ""), col = col}
+        title, msg = tostring(title or ""), tostring(msg or "")
+        local sig = kind .. "\1" .. title .. "\1" .. msg
+        -- Toast kembar (script yang spam notify) cukup memperpanjang toast lama, bukan membuat yang baru.
+        local last = toastList[#toastList]
+        if last and last.sig == sig and last.wrap.Parent then
+            last.expire = os.clock() + dur return
+        end
+        toastN = toastN + 1
+        inboxHist[#inboxHist + 1] = {title = title, msg = msg, col = col}
         if #inboxHist > 30 then table.remove(inboxHist, 1) end
+        -- Batasi toast di layar: yang paling lama dibuang duluan.
+        while #toastList >= MAX_TOAST do
+            local oldT = table.remove(toastList, 1)
+            if oldT.wrap.Parent then oldT.wrap:Destroy() end
+        end
         local wrap = new("Frame", {Size = UDim2.new(1, 0, 0, 54), BackgroundTransparency = 1, LayoutOrder = toastN, ZIndex = 201}, toastHolder)
-        local f = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.card, BorderSizePixel = 0, ZIndex = 202}, wrap)
-        corner(f, 8)
-        label(f, {Text = tostring(title or ""), Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 16), Font = F_BOLD, TextSize = 13, TextColor3 = col, ZIndex = 203})
-        label(f, {Text = tostring(msg or ""), Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 0, 22), TextSize = 12, TextColor3 = T.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 203})
+        local f = new("Frame", {Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(300, 0), BackgroundColor3 = T.card, BorderSizePixel = 0, ZIndex = 202}, wrap)
+        corner(f, 12) stroke(f, T.stroke2, 1, 0.35)
+        label(f, {Text = title, Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 16), Font = F_BOLD, TextSize = 13, TextColor3 = col, ZIndex = 203})
+        label(f, {Text = msg, Position = UDim2.fromOffset(14, 26), Size = UDim2.new(1, -28, 0, 22), TextSize = 12, TextColor3 = T.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 203})
+        local t = {wrap = wrap, sig = sig, expire = os.clock() + dur}
+        toastList[#toastList + 1] = t
         local function leave()
+            for i = #toastList, 1, -1 do
+                if toastList[i] == t then table.remove(toastList, i) break end
+            end
             if wrap.Parent then wrap:Destroy() end
         end
+        local function check()
+            if not wrap.Parent then return end
+            local left = t.expire - os.clock()
+            if left > 0.05 then task.delay(left, check) else leave() end
+        end
         local hit = new("TextButton", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 210}, f)
-        hit.MouseButton1Click:Connect(leave) task.delay(dur, leave)
+        hit.MouseButton1Click:Connect(leave) task.delay(dur, check)
+        TweenService:Create(f, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Position = UDim2.fromOffset(0, 0)}):Play()
     end
     if type(C.SupportedGames) == "table" and #C.SupportedGames > 0 then
         local okGame = false
@@ -479,14 +523,17 @@ function Sphinx:CreateWindow(C)
     end
     local sz0 = effSize()
     local shell = new("Frame", {Name = "DropShadowHolder", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromOffset(sz0.X, sz0.Y), Visible = false}, gui)
-    local main = new("ImageLabel", {Name = "Main", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.bg, BorderSizePixel = 0, ClipsDescendants = true}, shell)
-    corner(main, 10) stroke(main, T.stroke2, 1, 0)
+    -- Bayangan lembut: 1 ImageLabel 9-slice di belakang window (hilang otomatis bersama shell).
+    new("ImageLabel", {Name = "Shadow", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 50, 1, 50), BackgroundTransparency = 1, Image = "rbxassetid://6014261993", ImageColor3 = Color3.new(0, 0, 0), ImageTransparency = 0.5, ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(49, 49, 450, 450), ZIndex = 0}, shell)
+    local main = new("ImageLabel", {Name = "Main", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.bg, BorderSizePixel = 0, ClipsDescendants = true}, shell)
+    corner(main, 14) stroke(main, T.stroke2, 1, 0.15)
+    local mainScale = new("UIScale", {Scale = 1}, main)
     local bgImg = new("ImageLabel", {Name = "Background", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(1, 0, 1, -37), BackgroundTransparency = 1, BorderSizePixel = 0, Image = BG, ImageTransparency = C.BackgroundTransparency or 0.15, ScaleType = Enum.ScaleType.Fit, ZIndex = 0}, main)
     new("UIAspectRatioConstraint", {AspectRatio = C.BackgroundAspect or 0.667, AspectType = Enum.AspectType.FitWithinMaxSize, DominantAxis = Enum.DominantAxis.Height}, bgImg)
     local side = new("Frame", {Name = "Sidebar", Size = UDim2.new(0, 118, 1, -37), Position = UDim2.fromOffset(0, 37), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2}, main)
     local top = new("Frame", {Name = "TopBar", Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, Active = true}, main)
     local logo = new("ImageLabel", {Name = "Logo", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(10, 5), BackgroundTransparency = 1, BorderSizePixel = 0, Image = ICON, ScaleType = Enum.ScaleType.Crop}, top)
-    corner(logo, 6) local titleText = C.Title or "Sphinx"
+    corner(logo, 8) local titleText = C.Title or "Sphinx"
     if ICON == "" then label(logo, {Text = string.upper(string.sub(titleText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 14}) end
     local titleL = label(top, {Name = "Title", Text = titleText, Position = UDim2.fromOffset(42, 7), Size = UDim2.fromOffset(86, 22), Font = F_BOLD, TextSize = 14})
     -- Versi: teks kecil abu-abu (bukan pill bergradient).
@@ -509,7 +556,7 @@ function Sphinx:CreateWindow(C)
     new("Frame", {Name = "HeaderLine", Size = UDim2.new(1, 0, 0, 1), Position = UDim2.fromOffset(0, 36), BackgroundColor3 = T.line, BorderSizePixel = 0}, main)
     local tabScroll = new("ScrollingFrame", {Name = "ScrollTab", Size = UDim2.new(1, 0, 1, -54), Position = UDim2.fromOffset(0, 2), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y}, side)
     new("UIPadding", {PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5)}, tabScroll)
-    new("UIListLayout", {Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder}, tabScroll)
+    new("UIListLayout", {Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder}, tabScroll)
     local ufoot = new("Frame", {Name = "UserFooter", Size = UDim2.new(1, 0, 0, 52), Position = UDim2.new(0, 0, 1, -52), BackgroundTransparency = 1}, side)
     local head = new("ImageLabel", {Name = "Avatar", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(12, 13), BackgroundColor3 = T.card2, BorderSizePixel = 0, ImageColor3 = T.dim}, ufoot)
     corner(head, 13) setIcon(head, "users")
@@ -528,7 +575,7 @@ function Sphinx:CreateWindow(C)
     local sbox = searchBox(tools, 5, {Name = "SearchBox", Size = UDim2.fromOffset(130, 24), LayoutOrder = 3, TextSize = 12})
     local function toolBtn(order)
         local b = new("TextButton", {Size = UDim2.fromOffset(24, 24), BackgroundColor3 = T.card2, BackgroundTransparency = 1, Text = "", AutoButtonColor = false, LayoutOrder = order}, tools)
-        corner(b, 6)
+        corner(b, 8)
         b.MouseEnter:Connect(function() b.BackgroundTransparency = 0 end)
         b.MouseLeave:Connect(function() b.BackgroundTransparency = 1 end)
         return b
@@ -586,23 +633,35 @@ function Sphinx:CreateWindow(C)
         end)
     local LSIZE = 64
     local launcher = new("TextButton", {Name = "Launcher", Size = UDim2.fromOffset(LSIZE, LSIZE), Position = UDim2.fromOffset(14, 200), BackgroundColor3 = T.bg, Text = "", AutoButtonColor = false, Visible = true, ZIndex = 90}, gui)
-    corner(launcher, 14)
+    corner(launcher, 18) stroke(launcher, T.stroke2, 1, 0.1)
     local LAUNCH_ICON = C.LauncherIcon or ICON
     local lImg = new("ImageLabel", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = LAUNCH_ICON, ScaleType = Enum.ScaleType.Crop, ZIndex = 91}, launcher)
-    corner(lImg, 14)
+    corner(lImg, 18)
     if LAUNCH_ICON == "" then label(launcher, {Text = string.upper(string.sub(titleText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 18, ZIndex = 91}) end
     local launchPos = nil local togglesAll = {} local accAll = {} local tabOrder = {}
     local isOpen = false local binding = false
+    local openTw = nil
     local function openWin()
         if isOpen then return end
         isOpen = true layoutWin() shell.Visible = true
+        if openTw then openTw:Cancel() end
+        mainScale.Scale = 0.95
+        openTw = TweenService:Create(mainScale, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Scale = 1})
+        openTw:Play()
         if hbStart then hbStart() end
     end
     local function closeWin()
         if not isOpen then return end
         isOpen = false closePopup() shell.Visible = false
+        if openTw then openTw:Cancel() openTw = nil end
+        mainScale.Scale = 1
         if hbStop then hbStop() end
     end
+    -- Bersih-bersih saat UI di-unload: tween dihentikan dan popup "Gameplay Paused" bawaan Roblox dikembalikan.
+    gui.Destroying:Connect(function()
+        if openTw then pcall(function() openTw:Cancel() end) openTw = nil end
+        pcall(function() game:GetService("GuiService"):SetGameplayPausedNotificationEnabled(true) end)
+    end)
     local function toggleWin() if isOpen then closeWin() else openWin() end end
     local toggleKey = C.ToggleKey or Enum.KeyCode.RightShift
     do
@@ -618,14 +677,14 @@ function Sphinx:CreateWindow(C)
         if confirm then return end
         closePopup()
         confirm = new("TextButton", {Name = "Confirm", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4, Text = "", AutoButtonColor = false, ZIndex = 80}, main)
-        corner(confirm, 10)
+        corner(confirm, 14)
         local box = new("TextButton", {Size = UDim2.fromOffset(300, 140), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = T.card, Text = "", AutoButtonColor = false, ZIndex = 81}, confirm)
-        corner(box, 10)
+        corner(box, 14)
         label(box, {Text = "Close " .. titleL.Text .. "?", Position = UDim2.fromOffset(18, 16), Size = UDim2.new(1, -36, 0, 20), Font = F_BOLD, TextSize = 15, ZIndex = 82})
         label(box, {Text = "Every feature stops and the window closes. Run the script again to open it.", Position = UDim2.fromOffset(18, 42), Size = UDim2.new(1, -36, 0, 34), TextSize = 12, TextColor3 = T.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None, ZIndex = 82})
         local function mk(text, pos, color)
             local b = new("TextButton", {Text = text, Position = pos, Size = UDim2.new(0.5, -24, 0, 32), BackgroundColor3 = color, BorderSizePixel = 0, AutoButtonColor = false, TextColor3 = WHITE, Font = F_BOLD, TextSize = 12, ZIndex = 82}, box)
-            corner(b, 6) return b
+            corner(b, 8) return b
         end
         mk("Cancel", UDim2.fromOffset(18, 90), T.card2).MouseButton1Click:Connect(function()
             confirm:Destroy() confirm = nil
@@ -646,7 +705,7 @@ function Sphinx:CreateWindow(C)
                 launchPos = Vector2.new(st.X + dx, st.Y + dy) placeLauncher()
             end
         end,
-        function(moved) if not moved then toggleWin() end end)
+        function(moved, _, cancelled) if not moved and not cancelled then toggleWin() end end)
     bind(gui:GetPropertyChangedSignal("AbsoluteSize"), placeLauncher)
     local function refreshCounts()
         local perTab, perAcc = {}, {}
@@ -659,10 +718,13 @@ function Sphinx:CreateWindow(C)
             end
         end
         for _, t in ipairs(tabOrder) do
-            local c = perTab[t] or 0 t.count.Text = tostring(c) t.count.Visible = c > 0
+            local c = perTab[t] or 0 local cs = tostring(c)
+            if t.count.Text ~= cs then t.count.Text = cs end
+            t.count.Visible = c > 0
         end
         for _, a in ipairs(accAll) do
-            local c = perAcc[a] or 0 a.pill.Text = (c > 0) and ("\226\151\143 " .. c .. " on") or ""
+            local c = perAcc[a] or 0 local ps = (c > 0) and ("\226\151\143 " .. c .. " on") or ""
+            if a.pill.Text ~= ps then a.pill.Text = ps end
         end
     end
     local countsQueued = false
@@ -688,6 +750,88 @@ function Sphinx:CreateWindow(C)
     function hbStop()
         if hbConn then pcall(hbConn.Disconnect, hbConn) hbConn = nil end
     end
+    -- ====== PANEL DROPDOWN (satu panel + pool baris, dipakai semua dropdown) ======
+    -- Dulu tiap buka dropdown membuat ulang panel + semua baris lalu menghancurkannya saat tutup
+    -- (ratusan Instance per klik untuk daftar besar = beban GC yang makin terasa). Sekarang panel dibuat
+    -- 1x dan barisnya dipakai ulang; baris berlebih hanya disembunyikan.
+    local ddPanel, ddSearch, ddCount, ddList, ddClearB, ddAllB, ddCur, ddTw = nil, nil, nil, nil, nil, nil, nil, nil
+    local ddRows = {} local DD_KEEP = 120
+    local function ddPaint()
+        local cur = ddCur if not cur then return end
+        local c = 0
+        for i = 1, cur.n do
+            local r = ddRows[i]
+            local on = cur.isSel(cur.names[i])
+            if on then c = c + 1 end
+            r.btn.BackgroundTransparency = on and 0 or 1 r.ck.Visible = on
+            r.lbl.TextColor3 = on and T.text or T.dim
+        end
+        ddCount.Text = cur.multi and (c .. " / " .. cur.n .. " selected") or (cur.n .. " options")
+    end
+    local function ddFilter()
+        local cur = ddCur if not cur then return end
+        local q = string.lower(ddSearch.Text)
+        for i = 1, cur.n do
+            ddRows[i].btn.Visible = (q == "") or (string.find(string.lower(cur.names[i]), q, 1, true) ~= nil)
+        end
+    end
+    local function ddClose()
+        ddCur = nil
+        if ddTw then ddTw:Cancel() ddTw = nil end
+        if ddPanel then ddPanel.Visible = false end
+        for i = #ddRows, DD_KEEP + 1, -1 do ddRows[i].btn:Destroy() ddRows[i] = nil end
+    end
+    local function ddRow(i)
+        local b = new("TextButton", {Text = "", AutoButtonColor = false, Size = UDim2.new(1, -4, 0, 30), BackgroundColor3 = T.card2, BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = i}, ddList)
+        corner(b, 8)
+        local lbl = label(b, {Text = "", Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -34, 1, 0), Font = F_BOLD, TextSize = 12})
+        local ck = new("ImageLabel", {Size = UDim2.fromOffset(13, 13), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), BackgroundTransparency = 1, ImageColor3 = T.text, Visible = false}, b)
+        setIcon(ck, "check")
+        b.MouseButton1Click:Connect(function()
+            local cur = ddCur
+            if cur and cur.names[i] then cur.pick(cur.names[i]) end
+        end)
+        ddRows[i] = {btn = b, lbl = lbl, ck = ck}
+        return ddRows[i]
+    end
+    local function ddBuild()
+        if ddPanel then return end
+        local p = new("TextButton", {Name = "DropdownPanel", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 220, 0, 37), Size = UDim2.new(0, 210, 1, -37), BackgroundColor3 = T.card, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 41, Visible = false}, popups)
+        ddPanel = p
+        stroke(p, T.stroke2, 1, 0.3)
+        ddSearch = searchBox(p, 7, {Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 28), TextSize = 12})
+        ddCount = label(p, {Text = "", Position = UDim2.fromOffset(10, 44), Size = UDim2.new(1, -106, 0, 22), TextSize = 12, TextColor3 = T.dim})
+        local function smallBtn(text, x, w)
+            local b = flatButton(p, text, T.card2)
+            b.Size, b.Position = UDim2.fromOffset(w, 22), UDim2.new(1, x, 0, 44)
+            b.AnchorPoint = Vector2.new(1, 0) b.Visible = false
+            return b
+        end
+        ddClearB = smallBtn("Clear", -8, 46) ddAllB = smallBtn("All", -60, 32)
+        ddList = new("ScrollingFrame", {Position = UDim2.fromOffset(6, 74), Size = UDim2.new(1, -12, 1, -80), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2, ScrollBarImageColor3 = T.scroll, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new()}, p)
+        new("UIListLayout", {Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder}, ddList)
+        ddSearch:GetPropertyChangedSignal("Text"):Connect(ddFilter)
+        ddAllB.MouseButton1Click:Connect(function() local c = ddCur if c then c.all() end end)
+        ddClearB.MouseButton1Click:Connect(function() local c = ddCur if c then c.clear() end end)
+    end
+    local function ddOpen(spec)
+        ddBuild()
+        spec.n = #spec.names ddCur = spec
+        for i = 1, spec.n do
+            local r = ddRows[i] or ddRow(i)
+            r.lbl.Text = spec.names[i] r.btn.Visible = true
+        end
+        for i = spec.n + 1, #ddRows do ddRows[i].btn.Visible = false end
+        ddAllB.Visible, ddClearB.Visible = spec.multi, spec.multi
+        ddSearch.Text = ""
+        ddPaint() ddFilter()
+        ddList.CanvasPosition = Vector2.new()
+        catcher.Visible = true popupGuard = os.clock() + 0.25 popupClose = ddClose
+        ddPanel.Position = UDim2.new(1, 220, 0, 37) ddPanel.Visible = true
+        if ddTw then ddTw:Cancel() end
+        ddTw = TweenService:Create(ddPanel, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Position = UDim2.new(1, 0, 0, 37)})
+        ddTw:Play()
+    end
     local function makeComponents(tab, container, acc)
         local K = {} local order = 0
         local function nxt() order = order + 1 return order end
@@ -703,7 +847,7 @@ function Sphinx:CreateWindow(C)
             local props = {Name = "Body", Size = h and UDim2.fromScale(1, 1) or UDim2.new(1, 0, 0, 0), BackgroundColor3 = T.card, BorderSizePixel = 0}
             if not h then props.AutomaticSize = Enum.AutomaticSize.Y end
             if clickable then props.Text = "" props.AutoButtonColor = false end
-            local f = new(clickable and "TextButton" or "Frame", props, hf) corner(f, 6)
+            local f = new(clickable and "TextButton" or "Frame", props, hf) corner(f, 10)
             if clickable then hoverFx(f, T.card2, T.card) end
             if pad then new("UIPadding", {PaddingTop = UDim.new(0, pad[1]), PaddingBottom = UDim.new(0, pad[2]), PaddingLeft = UDim.new(0, pad[3]), PaddingRight = UDim.new(0, pad[4])}, f) end
             reg(hf, key) return f
@@ -731,10 +875,10 @@ function Sphinx:CreateWindow(C)
             if type(text) == "table" then text = text.Text or text.Title end
             local hf = holder(0, true) reg(hf, text, true)
             local f = new("Frame", {Name = "Body", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.card, BorderSizePixel = 0}, hf)
-            corner(f, 6)
+            corner(f, 10)
             new("UIPadding", {PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12)}, f)
             local t = label(f, {Text = tostring(text or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextSize = 12, TextColor3 = T.dim, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None})
-            return {Set = function(_, s) t.Text = tostring(s) end}
+            return {Set = function(_, s) s = tostring(s) if t.Text ~= s then t.Text = s end end}
         end
         local function info(o, isCard)
             o = o or {} local hasIcon = o.Icon ~= nil and o.Icon ~= ""
@@ -762,8 +906,11 @@ function Sphinx:CreateWindow(C)
                 b.MouseButton1Click:Connect(function() fire(act.Callback) end)
             end
             return {Set = function(_, title, desc, icon)
-                if title ~= nil then t1.Text = tostring(title) end
-                if desc ~= nil then t2.Text = tostring(desc) t2.Visible = tostring(desc) ~= "" end
+                if title ~= nil and t1.Text ~= tostring(title) then t1.Text = tostring(title) end
+                if desc ~= nil then
+                    if t2.Text ~= tostring(desc) then t2.Text = tostring(desc) end
+                    t2.Visible = tostring(desc) ~= ""
+                end
                 if icon ~= nil and ic then setIcon(ic, icon) end
             end}
         end
@@ -811,7 +958,7 @@ function Sphinx:CreateWindow(C)
             -- Seluruh kartu bisa diklik; kotak berubah putih dengan tanda centang gelap saat ON.
             local hf = holder(44, true) reg(hf, o.Title)
             local f = new("TextButton", {Name = "Toggle", Size = UDim2.new(1, 0, 0, 44), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = TOG.bg, BackgroundTransparency = 0.3, BorderSizePixel = 0, Text = "", AutoButtonColor = false, Active = true}, hf)
-            corner(f, 10) stroke(f, TOG.stroke, 1, 0.4)
+            corner(f, 12) stroke(f, TOG.stroke, 1, 0.4)
             new("UIPadding", {PaddingBottom = UDim.new(0, 11)}, f)
             local tx = new("Frame", {Name = "Text", Position = UDim2.fromOffset(14, 11), Size = UDim2.new(1, -54, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, BorderSizePixel = 0}, f)
             local head = label(tx, {Name = "ToggleTitle", Text = tostring(o.Title or flag or "Toggle"), Size = UDim2.new(1, 0, 0, 20), Font = F_BOLD, TextSize = 14, TextColor3 = TOG.text})
@@ -819,26 +966,31 @@ function Sphinx:CreateWindow(C)
                 label(tx, {Name = "Content", Text = tostring(o.Desc), Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = F_MED, TextSize = 12, TextColor3 = TOG.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None})
             end
             local box = new("Frame", {Name = "FeatureFrame", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 10), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = TOG.boxOff, BorderSizePixel = 0, ZIndex = 3}, f)
-            corner(box, 7)
+            corner(box, 8)
             local boxEdge = stroke(box, TOG.boxEdge, 1, 0)
             local chk = new("ImageLabel", {Name = "Check", Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1, ImageColor3 = TOG.check, ScaleType = Enum.ScaleType.Stretch, Visible = false, ZIndex = 4}, box)
             setIcon(chk, "check")
             f.MouseEnter:Connect(function() f.BackgroundTransparency = 0.15 end)
             f.MouseLeave:Connect(function() f.BackgroundTransparency = 0.3 end)
-            local function paint(on)
-                box.BackgroundColor3 = on and TOG.text or TOG.boxOff
+            local function paint(on, anim)
+                local goal = on and TOG.text or TOG.boxOff
+                if anim then
+                    TweenService:Create(box, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundColor3 = goal}):Play()
+                else
+                    box.BackgroundColor3 = goal
+                end
                 boxEdge.Transparency = on and 1 or 0
                 chk.Visible = on
             end
-            paint(val) local entry
+            paint(val, false) local entry
             local function apply(v, silent)
-                val = v and true or false paint(val)
+                val = v and true or false paint(val, not silent)
                 if not silent then
                     persist(flag, val) fire(o.Callback, val)
                 end
                 queueCounts()
             end
-            entry = {title = tostring(o.Title or flag or "Toggle"), tab = tab, acc = acc, get = function() return val end, set = function(v) apply(v, false) end}
+            entry = {title = tostring(o.Title or flag or "Toggle"), tab = tab, acc = acc, holder = hf, get = function() return val end, set = function(v) apply(v, false) end}
             togglesAll[#togglesAll + 1] = entry
             if flag then
                 Reg[flag] = {Def = o.Default == nil and o.Min or o.Default, Set = function(v, fireCb) apply(v == true, not fireCb) end, Get = function() return val end}
@@ -862,14 +1014,15 @@ function Sphinx:CreateWindow(C)
             -- Nilai ditulis di baris judul: 1 label saja (dulu 2 label bertumpuk + gradient).
             local vl = label(col, {Name = "Value", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 56, 0, 18), TextXAlignment = Enum.TextXAlignment.Right, Font = F_BOLD, TextSize = 12, TextColor3 = T.dim})
             local bar = new("TextButton", {Name = "SliderBar", Text = "", AutoButtonColor = false, Size = UDim2.new(1, 0, 0, 24), BackgroundColor3 = T.card2, BorderSizePixel = 0, LayoutOrder = 2}, f)
-            corner(bar, 6)
+            corner(bar, 12)
             local fill = new("Frame", {Name = "SliderFill", BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 2}, bar)
-            corner(fill, 6)
+            corner(fill, 12)
             local function render(v)
                 local a = (mx == mn) and 0 or (v - mn) / (mx - mn)
                 fill.Size = UDim2.new(a, (1 - a) * 12, 1, 0)
                 local s = (v == math.floor(v)) and tostring(math.floor(v)) or tostring(v)
-                vl.Text = s .. (o.Suffix or "")
+                local vtxt = s .. (o.Suffix or "")
+                if vl.Text ~= vtxt then vl.Text = vtxt end
             end
             local function set(v, silent)
                 v = math.clamp(math.floor(v / step + 0.5) * step, mn, mx)
@@ -905,7 +1058,7 @@ function Sphinx:CreateWindow(C)
             local f = card(nil, false, o.Title, {0, 7, 0, 0})
             textCol(f, o.Title or flag or "Textbox", o.Desc, 0, UDim2.fromOffset(12, 7)).Size = UDim2.new(0.55, -16, 0, 0)
             local wrap = new("Frame", {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 5), Size = UDim2.new(0.42, 0, 0, 22), BackgroundColor3 = T.card2, BorderSizePixel = 0, ClipsDescendants = true}, f)
-            corner(wrap, 6)
+            corner(wrap, 8)
             local box = new("TextBox", {Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Text = val, PlaceholderText = o.Placeholder or "Type here...", PlaceholderColor3 = T.dimmer, TextColor3 = T.text, Font = F_MED, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = o.ClearOnFocus or false, ClipsDescendants = true}, wrap)
             -- Fokus ditandai dengan warna latar (tanpa stroke).
             box.Focused:Connect(function() wrap.BackgroundColor3 = T.focus end)
@@ -973,7 +1126,7 @@ function Sphinx:CreateWindow(C)
             local col = textCol(f, o.Title or flag or "Dropdown", o.Desc, 0, UDim2.fromOffset(12, 7))
             col.Size = UDim2.new(0.55, -16, 0, 0)
             local selF = new("Frame", {Name = "SelectedDisplay", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 4), Size = UDim2.new(0.42, 0, 0, 24), BackgroundColor3 = T.card2, BorderSizePixel = 0}, f)
-            corner(selF, 6)
+            corner(selF, 8)
             local valL = label(selF, {Text = "", Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -30, 1, 0), Font = F_BOLD, TextSize = 12})
             chevron(selF, {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(10, 10), Rotation = -90})
             local function paintVal()
@@ -988,68 +1141,27 @@ function Sphinx:CreateWindow(C)
                 local v = getVal() persist(flag, v)
                 if not silent then fire(o.Callback, v) end
             end
-            local panel = nil
-            local function closeList()
-                if not panel then return end
-                local p = panel panel = nil p:Destroy()
-            end
             local function openList()
                 closePopup()
-                -- Panel: kartu flat opaque, tanpa garis pemisah tambahan.
-                local p = new("TextButton", {Name = "DropdownPanel", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 220, 0, 37), Size = UDim2.new(0, 210, 1, -37), BackgroundColor3 = T.card, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 41}, popups)
-                panel = p
-                local sb = searchBox(p, 7, {Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 28), TextSize = 12})
-                local countL = label(p, {Text = "", Position = UDim2.fromOffset(10, 44), Size = UDim2.new(1, -106, 0, 22), TextSize = 12, TextColor3 = T.dim})
-                local function smallBtn(text, x, w)
-                    local b = flatButton(p, text, T.card2)
-                    b.Size, b.Position = UDim2.fromOffset(w, 22), UDim2.new(1, x, 0, 44)
-                    b.AnchorPoint = Vector2.new(1, 0) b.Visible = multi
-                    return b
-                end
-                local clearB = smallBtn("Clear", -8, 46) local allB = smallBtn("All", -60, 32)
-                local list = new("ScrollingFrame", {Position = UDim2.fromOffset(6, 74), Size = UDim2.new(1, -12, 1, -80), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2, ScrollBarImageColor3 = T.scroll, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new()}, p)
-                new("UIListLayout", {Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder}, list)
-                local rows = {}
-                local function paintRows()
-                    local c = 0
-                    for _, r in ipairs(rows) do
-                        local on = isSel(r.name)
-                        if on then c = c + 1 end
-                        r.btn.BackgroundTransparency = on and 0 or 1 r.ck.Visible = on
-                    end
-                    countL.Text = multi and (c .. " / " .. #rows .. " selected") or (#rows .. " options")
-                end
-                for i, n in ipairs(opts) do
-                    local name = tostring(n)
-                    local b = new("TextButton", {Text = "", AutoButtonColor = false, Size = UDim2.new(1, -4, 0, 30), BackgroundColor3 = T.card2, BorderSizePixel = 0, LayoutOrder = i}, list)
-                    corner(b, 6)
-                    label(b, {Text = name, Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -34, 1, 0), Font = F_BOLD, TextSize = 12})
-                    local ck = new("ImageLabel", {Size = UDim2.fromOffset(13, 13), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), BackgroundTransparency = 1, ImageColor3 = T.text}, b)
-                    setIcon(ck, "check") rows[i] = {btn = b, ck = ck, name = name}
-                    b.MouseButton1Click:Connect(function()
+                local names = {}
+                for i, n in ipairs(opts) do names[i] = tostring(n) end
+                ddOpen({names = names, multi = multi, isSel = isSel,
+                    pick = function(name)
                         if multi then
                             if chosen[name] then chosen[name] = nil else chosen[name] = true end
                         else
                             single = name
                         end
-                        paintVal() paintRows() commit(false)
+                        paintVal() ddPaint() commit(false)
                         if not multi then closePopup() end
-                    end)
-                end
-                paintRows()
-                allB.MouseButton1Click:Connect(function()
-                    for _, r in ipairs(rows) do chosen[r.name] = true end
-                    paintVal() paintRows() commit(false)
-                end)
-                clearB.MouseButton1Click:Connect(function()
-                    chosen = {} paintVal() paintRows() commit(false)
-                end)
-                sb:GetPropertyChangedSignal("Text"):Connect(function()
-                    local q = string.lower(sb.Text)
-                    for _, r in ipairs(rows) do r.btn.Visible = (q == "") or (string.find(string.lower(r.name), q, 1, true) ~= nil) end
-                end)
-                catcher.Visible = true popupGuard = os.clock() + 0.25 popupClose = closeList
-                p.Position = UDim2.new(1, 0, 0, 37)
+                    end,
+                    all = function()
+                        for _, nm in ipairs(names) do chosen[nm] = true end
+                        paintVal() ddPaint() commit(false)
+                    end,
+                    clear = function()
+                        chosen = {} paintVal() ddPaint() commit(false)
+                    end})
             end
             f.MouseButton1Click:Connect(openList) paintVal()
             if flag then
@@ -1072,7 +1184,7 @@ function Sphinx:CreateWindow(C)
             textCol(f, o.Title or flag or "Keybind", o.Desc, 120, UDim2.fromOffset(12, 7))
             -- Pill tombol: saat menunggu input, warna dibalik (tanpa stroke).
             local pillF = new("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 6), Size = UDim2.fromOffset(64, 24), BackgroundColor3 = T.card2, BorderSizePixel = 0}, f)
-            corner(pillF, 6)
+            corner(pillF, 8)
             local kl = label(pillF, {Text = "", Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 12, TextTruncate = Enum.TextTruncate.None})
             local listening = false
             local function show()
@@ -1086,7 +1198,7 @@ function Sphinx:CreateWindow(C)
                 if listening then return end
                 listening = true binding = true show()
             end)
-            bind(UIS.InputBegan, function(i, gp)
+            local kbConn = bind(UIS.InputBegan, function(i, gp)
                 if listening then
                     if i.UserInputType ~= Enum.UserInputType.Keyboard then return end
                     listening = false local changed = true
@@ -1102,6 +1214,10 @@ function Sphinx:CreateWindow(C)
                     return
                 end
                 if not gp and not binding and key and i.KeyCode == key and o.Callback then fire(o.Callback, key) end
+            end)
+            f.Destroying:Connect(function()
+                pcall(kbConn.Disconnect, kbConn)
+                if listening then listening = false binding = false end
             end)
             if flag then
                 Data.Features[flag] = key and key.Name or "None"
@@ -1168,6 +1284,50 @@ function Sphinx:CreateWindow(C)
             end
             return sub
         end
+        -- Tiap komponen mengembalikan handle dengan :Destroy(). Untuk UI dinamis (daftar player, log, dsb.):
+        -- tanpa ini elemen lama tidak bisa dibuang, dan daftar pencarian / hitungan toggle terus membesar.
+        local sweepQ = false
+        local function sweepDead()
+            local items = tab.items
+            for i = #items, 1, -1 do
+                if not items[i].holder.Parent then table.remove(items, i) end
+            end
+            for i = #togglesAll, 1, -1 do
+                local h = togglesAll[i].holder
+                if h and not h.Parent then table.remove(togglesAll, i) end
+            end
+            for i = #accAll, 1, -1 do
+                if not accAll[i].holder.Parent then table.remove(accAll, i) end
+            end
+            queueCounts()
+        end
+        local function sweepLater()
+            if sweepQ then return end
+            sweepQ = true
+            task.defer(function() sweepQ = false sweepDead() end)
+        end
+        for _, nm in ipairs({"Section", "Divider", "Label", "Paragraph", "Card", "Button", "ButtonRow", "Toggle", "Slider", "Textbox", "Dropdown", "Keybind", "Accordion"}) do
+            local orig = K[nm]
+            if orig then
+                K[nm] = function(self, ...)
+                    local n0 = #tab.items
+                    local api = orig(self, ...)
+                    local first = tab.items[n0 + 1]
+                    if first then
+                        if type(api) ~= "table" then api = {} end
+                        if api.Destroy == nil then
+                            local hf = first.holder
+                            api.Destroy = function()
+                                if hf.Parent then hf:Destroy() end
+                                sweepLater()
+                            end
+                        end
+                    end
+                    return api
+                end
+            end
+        end
+        K.TextBox = K.Textbox K.Input = K.Textbox K.Bind = K.Keybind
         K.Group = K.Accordion return K
     end
     local curTab = nil local lastQuery = {}
@@ -1225,12 +1385,12 @@ function Sphinx:CreateWindow(C)
         if old then applySearch(old, "") end
         curTab = t closePopup() sbox.Text = ""
         if old then
-            old.btnFrame.BackgroundTransparency = 1
+            old.btnFrame.BackgroundTransparency = 1 old.bar.Visible = false
             old.nameL.TextColor3 = T.tabIdle old.iconL.ImageColor3 = T.tabIdle
             if old.letter then old.letter.TextColor3 = T.tabIdle end
             old.page.Visible = false
         end
-        t.btnFrame.BackgroundTransparency = 0
+        t.btnFrame.BackgroundTransparency = 0 t.bar.Visible = true
         t.nameL.TextColor3 = T.tabAct t.iconL.ImageColor3 = T.tabAct
         if t.letter then t.letter.TextColor3 = T.tabAct end
         t.page.Visible = true
@@ -1258,20 +1418,23 @@ function Sphinx:CreateWindow(C)
         else
             listOrder = listOrder + 1 order = listOrder
         end
-        local btnFrame = new("Frame", {Name = "Tab", Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = T.tabBg, BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = order}, tabScroll)
-        corner(btnFrame, 6)
-        local iconL = new("ImageLabel", {Name = "TabIcon", Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(8, 5), BackgroundTransparency = 1, ImageColor3 = T.tabIdle}, btnFrame)
+        local btnFrame = new("Frame", {Name = "Tab", Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.tabBg, BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = order}, tabScroll)
+        corner(btnFrame, 8)
+        -- Penanda tab aktif: batang kecil di kiri (cuma di-toggle Visible, tanpa tween / sinyal).
+        local indicator = new("Frame", {Name = "Indicator", Size = UDim2.fromOffset(3, 14), Position = UDim2.new(0, 0, 0.5, -7), BackgroundColor3 = T.text, BorderSizePixel = 0, Visible = false}, btnFrame)
+        corner(indicator, 2)
+        local iconL = new("ImageLabel", {Name = "TabIcon", Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(10, 7), BackgroundTransparency = 1, ImageColor3 = T.tabIdle}, btnFrame)
         local letter = nil
         if isImageSpec(o.Icon) then
             setIcon(iconL, o.Icon)
         else
             local txt = (type(o.Icon) == "string" and o.Icon ~= "") and o.Icon or string.upper(string.sub(name, 1, 1))
             if #txt > 2 and txt:match("^[%a][%w%-_:/]+$") then txt = string.upper(string.sub(name, 1, 1)) end
-            letter = label(btnFrame, {Text = txt, Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(24, 26), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 12, TextColor3 = T.tabIdle, TextTruncate = Enum.TextTruncate.None})
+            letter = label(btnFrame, {Text = txt, Position = UDim2.fromOffset(6, 0), Size = UDim2.fromOffset(24, 30), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 12, TextColor3 = T.tabIdle, TextTruncate = Enum.TextTruncate.None})
         end
-        local nameL = label(btnFrame, {Name = "TabName", Text = name, Position = UDim2.fromOffset(28, 0), Size = UDim2.new(1, -46, 1, 0), Font = F_BOLD, TextSize = 12, TextColor3 = T.tabIdle})
+        local nameL = label(btnFrame, {Name = "TabName", Text = name, Position = UDim2.fromOffset(32, 0), Size = UDim2.new(1, -52, 1, 0), Font = F_BOLD, TextSize = 12, TextColor3 = T.tabIdle})
         local count = label(btnFrame, {Name = "TabCount", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 0), Size = UDim2.new(0, 22, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, Font = F_BOLD, TextSize = 11, TextColor3 = T.dimmer, Visible = false})
-        local badgeF = new("Frame", {Name = "TabBadge", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 5), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = T.bad, BorderSizePixel = 0, ZIndex = 3, Visible = false}, btnFrame)
+        local badgeF = new("Frame", {Name = "TabBadge", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 7), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = T.bad, BorderSizePixel = 0, ZIndex = 3, Visible = false}, btnFrame)
         corner(badgeF, 8)
         local badgeL = label(badgeF, {Text = "", Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 10, TextColor3 = WHITE, TextTruncate = Enum.TextTruncate.None, ZIndex = 3})
         local tbtn = new("TextButton", {Name = "TabButton", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 2}, btnFrame)
@@ -1283,7 +1446,7 @@ function Sphinx:CreateWindow(C)
             return sc
         end
         local scroll = mkScroll()
-        local rec = {name = name, btnFrame = btnFrame, iconL = iconL, letter = letter, nameL = nameL, count = count, scroll = scroll, page = page, items = {}}
+        local rec = {name = name, btnFrame = btnFrame, bar = indicator, iconL = iconL, letter = letter, nameL = nameL, count = count, scroll = scroll, page = page, items = {}}
         tabOrder[#tabOrder + 1] = rec tabsByName[name] = rec
         tbtn.MouseEnter:Connect(function()
             if curTab ~= rec then btnFrame.BackgroundTransparency = 0.6 end
@@ -1337,7 +1500,6 @@ function Sphinx:CreateWindow(C)
     end
     -- ====== CARD (floating, di luar window) ======
     -- Window:Card({Icon=..., Spin=bool, Lines={...}}) -> handle (SetLine, SetLines, SetIcon, SetIconColor, Spin, SetVisible, Destroy)
-    local TweenService = game:GetService("TweenService")
     local cardHolder, cardPos = nil, nil local cardN = 0
     local COL = {
         white = Color3.fromRGB(255, 255, 255), gray = Color3.fromRGB(161, 161, 161), red = Color3.fromRGB(255, 69, 58),
@@ -1393,7 +1555,7 @@ function Sphinx:CreateWindow(C)
         cardN = cardN + 1
         local draggable = o.Draggable ~= false
         local card = new("Frame", {Name = "Card", AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.fromOffset(0, 0), BackgroundColor3 = Color3.fromRGB(8, 8, 8), BackgroundTransparency = o.Transparency or 0.08, BorderSizePixel = 0, LayoutOrder = cardN, ZIndex = 151, Active = draggable}, holder)
-        corner(card, 10)
+        corner(card, 14)
         new("UIPadding", {PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 16)}, card)
         new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, card)
         local ICON_SZ = o.IconSize or 34
@@ -1411,6 +1573,7 @@ function Sphinx:CreateWindow(C)
                 spinTween:Play()
             end
         end
+        card.Destroying:Connect(function() if spinTween then spinTween:Cancel() spinTween = nil end end)
         local function buildIcon(ic)
             if iconObj then stopSpin() iconObj:Destroy() iconObj = nil end
             if ic == nil or ic == false or ic == "" then return end
@@ -1432,7 +1595,10 @@ function Sphinx:CreateWindow(C)
                 lines[i] = lb
             end
             local txt, c, size = renderLine(line)
-            lb.Text = txt lb.TextColor3 = toColor3(c) or T.text lb.TextSize = size or 12
+            local tc, ts = toColor3(c) or T.text, size or 12
+            if lb.Text ~= txt then lb.Text = txt end
+            if lb.TextColor3 ~= tc then lb.TextColor3 = tc end
+            if lb.TextSize ~= ts then lb.TextSize = ts end
         end
         local H = {Frame = card}
         function H:SetLine(i, line) setLine(i, line) end
