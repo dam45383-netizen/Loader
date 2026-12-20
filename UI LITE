@@ -1,65 +1,87 @@
--- AirflowToSphinx.lua
--- Adapter: skrip yang memanggil API Airflow UI dirender oleh Sphinx UI.
--- Pakai:
---   local Sphinx  = loadstring(game:HttpGet("<url Sphinx>"))()
---   local Airflow = loadstring(readfile("AirflowToSphinx.lua"))(Sphinx)   -- atau set getgenv().Sphinx lebih dulu
---   -- sisanya: skrip Airflow dipakai apa adanya (CreateWindow, Tab, Button, Toggle, ...)
--- Theme: Airflow.Theme / Airflow.Themes berisi palet Sphinx (hitam, abu flat, aksen putih).
--- Warna widget di dalam Sphinx hardcoded di library-nya, jadi SetTheme hanya mengubah tabel Airflow.Theme.
+--[[
+    AirflowSphinx
+    Pemanggilan komponen AirFlow -> dirender oleh Sphinx UI.
 
-local Sphinx = ...
-if type(Sphinx) ~= "table" then
-    local env = (getgenv and getgenv()) or _G
-    Sphinx = env.Sphinx
-end
-assert(type(Sphinx) == "table" and type(Sphinx.CreateWindow) == "function", "[AirflowToSphinx] library Sphinx tidak ditemukan")
+    Script lama yang memakai API AirFlow (Window, Tab, Section, Toggle, Slider, Dropdown, Input, Keybind, ...)
+    tidak perlu diubah. Cukup ganti baris loadstring AirFlow dengan file ini.
+
+    Cara pakai:
+        -- 1) Beri tahu shim di mana Sphinx berada (pilih salah satu):
+        getgenv().SphinxURL    = "https://.../Sphinx.lua"   -- diunduh lewat game:HttpGet
+        -- getgenv().SphinxSource = "<isi Sphinx.lua>"       -- atau source langsung
+        -- getgenv().Sphinx       = <table hasil loadstring>  -- atau library yang sudah di-load
+
+        -- 2) Ganti loader AirFlow:
+        local Airflow = loadstring(game:HttpGet("https://.../AirflowSphinx.lua"))()
+
+        -- 3) Sisanya tetap sama:
+        local Window = Airflow:Window{Name = "Hub", Subtitle = "v1"}
+        local Tab    = Window:Tab{Name = "Main", Icon = "house"}
+        Tab:Toggle{Name = "Fly", Flag = "Fly", Callback = function(v) end}
+
+    Catatan tema:
+        Sphinx memakai satu tema flat monokrom (hitam / abu / putih). Table Airflow.Theme di sini
+        diisi dengan warna Sphinx yang sama, jadi script yang membaca Airflow.Theme.Success dst.
+        otomatis ikut warna Sphinx. SetTheme / AddTheme / ThemeSelector dibiarkan no-op supaya
+        tampilan tidak keluar dari tema Sphinx.
+]]
 
 local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
 
-local Airflow = {Flags = {}, Windows = {}, Sphinx = Sphinx, KeepInitialCallback = false}
+local Shim = {}
+Shim.Flags = {}
+Shim.Windows = {}
 
--- ====== THEME (palet Sphinx) ======
-local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
-local SPHINX_THEME = {
-    Background = rgb(0, 0, 0), Surface = rgb(20, 20, 20), Surface2 = rgb(30, 30, 30), Surface3 = rgb(44, 44, 44),
-    Stroke = rgb(31, 31, 31), StrokeHover = rgb(46, 46, 46), Accent = rgb(237, 237, 237), AccentDark = rgb(13, 13, 15),
-    Text = rgb(237, 237, 237), Muted = rgb(161, 161, 161), Warning = rgb(255, 204, 0), Success = rgb(48, 209, 88),
-    Error = rgb(255, 69, 58), Glow = rgb(237, 237, 237),
+-- ====== TEMA: palet Sphinx dalam nama key AirFlow ======
+local P = {
+    bg = Color3.fromRGB(0, 0, 0),
+    card = Color3.fromRGB(20, 20, 20),
+    card2 = Color3.fromRGB(30, 30, 30),
+    stroke = Color3.fromRGB(31, 31, 31),
+    stroke2 = Color3.fromRGB(46, 46, 46),
+    sep = Color3.fromRGB(70, 70, 70),
+    text = Color3.fromRGB(237, 237, 237),
+    dim = Color3.fromRGB(161, 161, 161),
+    ok = Color3.fromRGB(48, 209, 88),
+    bad = Color3.fromRGB(255, 69, 58),
+    warn = Color3.fromRGB(255, 204, 0),
 }
-local function cloneTheme() local t = {} for k, v in pairs(SPHINX_THEME) do t[k] = v end return t end
-Airflow.Theme = cloneTheme()
--- Nama preset Airflow lama tetap diterima, semuanya memakai palet Sphinx.
-Airflow.Themes = {Sphinx = cloneTheme(), Airflow = cloneTheme(), Midnight = cloneTheme(), Ocean = cloneTheme(), Crimson = cloneTheme(), Emerald = cloneTheme()}
-Airflow.ThemeOrder = {"Sphinx"}
-Airflow.CurrentTheme = "Sphinx"
-Airflow._themeListeners = {}
-Airflow.Assets = {}
-Airflow.Touch = false
 
-function Airflow.SetTheme(first, second)
-    if first == Airflow then first = second end
-    local name
-    if type(first) == "string" then name = first first = Airflow.Themes[first] end
-    if type(first) ~= "table" then
-        warn("[AirflowToSphinx] tema tidak dikenal: " .. tostring(name or first))
-        return false
-    end
-    for key, base in pairs(SPHINX_THEME) do
-        local v = first[key]
-        Airflow.Theme[key] = (typeof(v) == "Color3") and v or base
-    end
-    Airflow.CurrentTheme = name or "Custom"
-    for _, fn in ipairs(Airflow._themeListeners) do pcall(fn, Airflow.CurrentTheme) end
-    return true
+Shim.Theme = {
+    Background = P.bg,
+    Surface = P.card,
+    Surface2 = P.card2,
+    Surface3 = P.stroke2,
+    Stroke = P.stroke,
+    StrokeHover = P.sep,
+    Accent = P.text,
+    AccentDark = P.bg,
+    Text = P.text,
+    Muted = P.dim,
+    Warning = P.warn,
+    Success = P.ok,
+    Error = P.bad,
+}
+Shim.Themes = { Sphinx = Shim.Theme }
+Shim.ThemeOrder = { "Sphinx" }
+Shim.CurrentTheme = "Sphinx"
+
+-- Tema dikunci ke Sphinx. Mengembalikan true hanya kalau yang diminta memang "Sphinx".
+function Shim.SetTheme(first, second)
+    local name = (first == Shim) and second or first
+    return name == "Sphinx"
 end
-function Airflow.AddTheme(first, second, third)
-    if first == Airflow then first, second = second, third end
-    Airflow.Themes[first] = second
-    if not table.find(Airflow.ThemeOrder, first) then table.insert(Airflow.ThemeOrder, first) end
+function Shim.AddTheme(first, second, third)
+    local name, colors = first, second
+    if first == Shim then name, colors = second, third end
+    if type(name) == "string" and type(colors) == "table" then
+        Shim.Themes[name] = colors -- disimpan untuk dibaca script, tidak diterapkan
+    end
+    return false
 end
 
--- ====== HELPER ======
--- Salinan helper k() milik Airflow: string -> {Name=...}, alias -> nama kanonik, Range -> Min/Max.
+-- ====== UTIL ======
 local function opts(o, aliases)
     local a = {}
     if type(o) == "string" then
@@ -67,8 +89,8 @@ local function opts(o, aliases)
     elseif type(o) == "table" then
         for k, v in pairs(o) do a[k] = v end
     end
-    for from, to in pairs(aliases or {}) do
-        if a[to] == nil and a[from] ~= nil then a[to] = a[from] end
+    for alias, canon in pairs(aliases or {}) do
+        if a[canon] == nil and a[alias] ~= nil then a[canon] = a[alias] end
     end
     if a.Range then
         a.Min = a.Min or a.Range[1]
@@ -76,605 +98,636 @@ local function opts(o, aliases)
     end
     return a
 end
-local function call(cb, ...)
+
+local function fire(cb, ...)
     if type(cb) ~= "function" then return end
     local ok, err = pcall(cb, ...)
-    if not ok then warn("[AirflowToSphinx] callback error: " .. tostring(err)) end
+    if not ok then warn("[AirflowSphinx] callback error: " .. tostring(err)) end
 end
--- Sphinx memanggil Callback sekali saat komponen dibuat (task.defer); Airflow tidak.
--- gate() membuang panggilan awal itu. release() dijalankan setelah komponen jadi:
--- defer-nya antre sesudah defer Sphinx, jadi panggilan awal Sphinx masih tertahan.
--- passTrue: Toggle Airflow memang memanggil Callback(true) saat Default = true.
-local function guarded(cb, passTrue)
-    if type(cb) ~= "function" then return nil, function() end end
-    local init = not Airflow.KeepInitialCallback
-    local function gate(...)
-        if init and not (passTrue and (...) == true) then return end
-        call(cb, ...)
+
+local function valueKey(v)
+    if type(v) == "table" then
+        local t = {}
+        for _, x in ipairs(v) do t[#t + 1] = tostring(x) end
+        table.sort(t)
+        return table.concat(t, "\0")
     end
-    local function release() task.defer(function() init = false end) end
-    return gate, release
+    return tostring(v)
 end
-local function withValue(obj, getter)
-    return setmetatable(obj, {__index = function(_, k) if k == "Value" then return getter() end end})
-end
-local function findGui()
-    local places = {}
-    pcall(function() if gethui then places[#places + 1] = gethui() end end)
-    pcall(function() places[#places + 1] = game:GetService("CoreGui") end)
-    local lp = Players.LocalPlayer
-    if lp then places[#places + 1] = lp:FindFirstChildOfClass("PlayerGui") end
-    for _, p in ipairs(places) do
-        local g = p and p:FindFirstChild("Sphinx")
-        if g then return g end
-    end
-    return nil
-end
+
 local function toHex(c)
     return string.format("#%02X%02X%02X", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
 end
+
 local function fromHex(s)
     local r, g, b = tostring(s):match("^%s*#?(%x%x)(%x%x)(%x%x)%s*$")
     if r then return Color3.fromRGB(tonumber(r, 16), tonumber(g, 16), tonumber(b, 16)) end
     return nil
 end
-local function itemNames(list)
-    local out = {}
-    for _, it in ipairs(list or {}) do out[#out + 1] = tostring(type(it) == "table" and it.Name or it) end
-    return out
+
+local function guiHost()
+    local ok, p = pcall(function() return gethui and gethui() end)
+    if ok and p then return p end
+    ok, p = pcall(function() return game:GetService("CoreGui") end)
+    if ok and p then return p end
+    return Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
--- ====== KOMPONEN (Tab / Accordion / SubTab) ======
--- self._sx = komponen Sphinx, self._ctx.items = daftar item tab (dipakai untuk Destroy).
-local Methods = {}
-local ObjMT = {__index = Methods}
+local function make(class, props, parent)
+    local i = Instance.new(class)
+    for k, v in pairs(props) do i[k] = v end
+    i.Parent = parent
+    return i
+end
 
-local function finish(self, o, obj, before, kind)
-    local items = self._ctx.items
-    obj._type = kind
-    if #items > before and items[#items] then obj._holder = items[#items].holder end
-    if o.Flag then Airflow.Flags[o.Flag] = obj end
+-- ====== LOAD SPHINX ======
+local function getSphinx()
+    if Shim.Sphinx then return Shim.Sphinx end
+    local env = (getgenv and getgenv()) or _G
+    local lib = env.Sphinx
+    if type(lib) ~= "table" or type(lib.CreateWindow) ~= "function" then
+        local src = env.SphinxSource
+        if type(src) ~= "string" then
+            local url = Shim.SphinxURL or env.SphinxURL
+            assert(url, "[AirflowSphinx] isi getgenv().SphinxURL / SphinxSource / Sphinx sebelum CreateWindow")
+            src = game:HttpGet(url)
+        end
+        lib = loadstring(src)()
+    end
+    Shim.Sphinx = lib
+    return lib
+end
+
+-- ====== OBJEK KONTROL ======
+-- Objek yang dikembalikan meniru AirFlow: .Value, :Get(), :Set(v, silent), :Destroy().
+-- Catatan: AirFlow `Set(v, silent)` (true = diam) kebalikan Sphinx `Set(v, fireCb)` (true = panggil).
+local function makeObj(inner)
+    local obj = setmetatable({}, {
+        __index = function(_, k)
+            if k == "Value" then return inner:Get() end
+        end,
+    })
+    function obj:Get() return inner:Get() end
+    function obj:Set(v, silent) inner:Set(v, silent ~= true) end
+    return obj
+end
+
+local function finish(tab, o, obj, kind)
+    local items = tab._k.Items
+    local last = items and items[#items]
+    local holder = last and last.holder
+    obj._type, obj._frame, obj._tab = kind, holder, tab
     function obj:Destroy()
         if self._destroyed then return end
         self._destroyed = true
-        if self._stop then self._stop() end
-        if o.Flag and Airflow.Flags[o.Flag] == self then Airflow.Flags[o.Flag] = nil end
-        if self._holder then pcall(function() self._holder:Destroy() end) end
+        if self._onDestroy then pcall(self._onDestroy) end
+        if holder then pcall(holder.Destroy, holder) end
+        if o.Flag and Shim.Flags[o.Flag] == self then Shim.Flags[o.Flag] = nil end
     end
+    if o.Flag then Shim.Flags[o.Flag] = obj end
     return obj
 end
 
-function Methods:Section(a)
-    if type(a) == "table" then a = a.Name or a.Title or a.Text or "" end
-    local before = #self._ctx.items
-    self._sx:Section(tostring(a or ""))
-    -- teks Section Sphinx tidak bisa diubah setelah dibuat
-    return finish(self, {}, {Set = function() end}, before, "Section")
+local function names(list)
+    local t = {}
+    for _, it in ipairs(list or {}) do
+        t[#t + 1] = tostring(type(it) == "table" and it.Name or it)
+    end
+    return t
 end
 
-function Methods:Divider()
-    local before = #self._ctx.items
-    self._sx:Divider()
-    return finish(self, {}, {}, before, "Divider")
-end
-
-function Methods:Label(a)
-    a = opts(a, {Name = "Text", Title = "Text"})
-    local before = #self._ctx.items
-    local cur = tostring(a.Text or "")
-    -- Color tidak didukung: Label Sphinx selalu memakai warna dim
-    local lbl = self._sx:Label(cur)
-    local obj = {}
-    function obj:Set(t) cur = tostring(t) lbl:Set(cur) end
-    function obj:Get() return cur end
-    if type(a.Update) == "function" then
-        local rate, alive = math.max(tonumber(a.UpdateRate) or 1, 0.05), true
-        function obj:SetUpdateRate(v) rate = math.max(tonumber(v) or rate, 0.05) end
-        obj._stop = function() alive = false end
-        task.spawn(function()
-            while alive and not (obj._holder and obj._holder.Parent == nil) do
-                local ok, res = pcall(a.Update)
-                if ok and res ~= nil then obj:Set(res)
-                elseif not ok then warn("[AirflowToSphinx] label update error: " .. tostring(res)) end
-                task.wait(rate)
-            end
+-- ====== DIALOG / CONFIRM (Sphinx tidak punya, dibuat dengan palet Sphinx) ======
+local function showDialog(o)
+    o = opts(o, { Text = "Content", Message = "Content" })
+    local gui = make("ScreenGui", { Name = "SphinxDialog", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 1000, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, guiHost())
+    local dim = make("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, gui)
+    local card = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(320, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = P.card, BorderSizePixel = 0 }, dim)
+    make("UICorner", { CornerRadius = UDim.new(0, 8) }, card)
+    make("UIStroke", { Color = P.stroke2, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
+    make("UIPadding", { PaddingTop = UDim.new(0, 16), PaddingBottom = UDim.new(0, 14), PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, card)
+    make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, card)
+    make("TextLabel", { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = tostring(o.Title or "Are you sure?"), Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = P.text, TextXAlignment = Enum.TextXAlignment.Left }, card)
+    if o.Content then
+        make("TextLabel", { LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = tostring(o.Content), Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = P.dim, TextWrapped = true, RichText = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, card)
+    end
+    local row = make("Frame", { LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1 }, card)
+    make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, row)
+    local function close() if gui.Parent then gui:Destroy() end end
+    local buttons = o.Buttons
+    if type(buttons) ~= "table" or #buttons == 0 then buttons = { { Title = "OK", Variant = "Primary" } } end
+    for i, b in ipairs(buttons) do
+        local primary = b.Variant == "Primary"
+        local btn = make("TextButton", { LayoutOrder = i, Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = primary and P.text or P.card2, BorderSizePixel = 0, AutoButtonColor = false, Text = tostring(b.Title or "OK"), Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = primary and P.bg or P.text }, row)
+        make("UICorner", { CornerRadius = UDim.new(0, 6) }, btn)
+        make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) }, btn)
+        btn.MouseButton1Click:Connect(function()
+            close()
+            fire(b.Callback)
         end)
     end
-    return finish(self, a, obj, before, "Label")
-end
-
-function Methods:Paragraph(a)
-    a = opts(a, {Title = "Name"})
-    local before = #self._ctx.items
-    local p = self._sx:Paragraph({Title = tostring(a.Name or ""), Desc = a.Content or a.Desc, Icon = a.Icon})
-    local obj = {}
-    function obj:Set(v)
-        if type(v) == "table" then p:Set(v.Title or v.Name, v.Content or v.Desc) else p:Set(nil, v) end
-    end
-    return finish(self, a, obj, before, "Paragraph")
-end
-Methods.RichParagraph = Methods.Paragraph
-
-function Methods:Button(a)
-    a = opts(a, {Title = "Name", Description = "Desc"})
-    local before = #self._ctx.items
-    local sx = self._sx:Button({
-        Title = a.Name or "Button", Desc = a.Desc, Icon = a.Icon,
-        Primary = (a.Style == "Primary" or a.Variant == "Primary"),
-        Callback = function(...) call(a.Callback, ...) end,
-    })
-    local obj = {}
-    function obj:SetText(t) sx:SetTitle(t) end
-    function obj:Fire() sx:Fire() end
-    return finish(self, a, obj, before, "Button")
-end
-
-function Methods:Toggle(a)
-    a = opts(a, {Title = "Name", Description = "Desc", CurrentValue = "Default", Value = "Default"})
-    local before = #self._ctx.items
-    local cb, release = guarded(a.Callback, true)
-    local sx = self._sx:Toggle({
-        Title = a.Name or a.Flag or "Toggle", Desc = a.Desc, Default = a.Default == true,
-        Flag = a.Flag, NoSave = (a.Flag == nil), Callback = cb,
-    })
-    release()
-    local obj = {}
-    function obj:Set(v, silent)
-        v = (v == true)
-        if v == sx:Get() then return end
-        sx:Set(v, not silent)
-    end
-    function obj:Get() return sx:Get() end
-    withValue(obj, function() return sx:Get() end)
-    return finish(self, a, obj, before, "Toggle")
-end
-
-function Methods:Slider(a)
-    a = opts(a, {Title = "Name", Description = "Desc", CurrentValue = "Default", Value = "Default", Increment = "Step"})
-    local before = #self._ctx.items
-    local cb, release = guarded(a.Callback)
-    local sx = self._sx:Slider({
-        Title = a.Name or a.Flag or "Slider", Desc = a.Desc, Min = a.Min or 0, Max = a.Max or 100,
-        Step = a.Step or 1, Default = a.Default, Suffix = a.Suffix, Flag = a.Flag,
-        Callback = cb, OnRelease = a.OnRelease,
-    })
-    release()
-    local obj = {}
-    function obj:Set(v, silent) sx:Set(v, not silent) end
-    function obj:Get() return sx:Get() end
-    withValue(obj, function() return sx:Get() end)
-    return finish(self, a, obj, before, "Slider")
-end
--- Sphinx tidak punya Stepper: dipetakan ke Slider dengan Min/Max/Step yang sama.
-Methods.Stepper = Methods.Slider
-
-function Methods:Dropdown(a)
-    a = opts(a, {Title = "Name", Description = "Desc", CurrentOption = "Default", Value = "Default", MultipleOptions = "Multi", Values = "Options"})
-    local before = #self._ctx.items
-    local multi = (a.Multi == true)
-    local cb, release = guarded(a.Callback)
-    local sx = self._sx:Dropdown({
-        Title = a.Name or a.Flag or "Dropdown", Desc = a.Desc, Options = a.Options or {}, Multi = multi,
-        Default = a.Default, Flag = a.Flag, NoSave = (a.Flag == nil), Callback = cb,
-    })
-    release()
-    local obj = {}
-    function obj:Set(v, silent) sx:Set(v, not silent) end
-    function obj:Get() return sx:Get() end
-    function obj:Refresh(list, keep)
-        sx:Refresh(list)
-        if not keep then sx:Set(multi and {} or nil, false) end
-    end
-    function obj:SetOpen() end -- Sphinx tidak punya API buka dropdown lewat kode
-    withValue(obj, function() return sx:Get() end)
-    return finish(self, a, obj, before, "Dropdown")
-end
-
-function Methods:Input(a)
-    a = opts(a, {Title = "Name", Description = "Desc", PlaceholderText = "Placeholder", CurrentValue = "Default", Value = "Default"})
-    local before = #self._ctx.items
-    local user = a.Callback
-    -- Airflow: Callback(text, enterPressed) dengan text selalu string. Sphinx: Callback(value) tanpa enterPressed,
-    -- jadi argumen kedua selalu true (callback hanya terpanggil saat nilai dikomit).
-    local cb, release = guarded(type(user) == "function" and function(v) user(v == nil and "" or tostring(v), true) end or nil)
-    local sx = self._sx:Textbox({
-        Title = a.Name or a.Flag or "Input", Desc = a.Desc, Placeholder = a.Placeholder or "", Default = a.Default,
-        Numeric = (a.Numeric == true), Min = a.Min, Max = a.Max, Flag = a.Flag, NoSave = (a.Flag == nil), Callback = cb,
-    })
-    release()
-    local function text() local v = sx:Get() return v == nil and "" or tostring(v) end
-    local obj = {}
-    function obj:Set(v, silent)
-        sx:Set(v == nil and "" or v)
-        if not silent then call(user, text(), false) end
-    end
-    function obj:Get() return text() end
-    withValue(obj, text)
-    return finish(self, a, obj, before, "Input")
-end
-
-function Methods:Keybind(a)
-    a = opts(a, {Title = "Name", Description = "Desc", CurrentKeybind = "Default", Value = "Default"})
-    local before = #self._ctx.items
-    local onChanged = a.OnChanged or a.OnChange
-    local sx = self._sx:Keybind({
-        Title = a.Name or a.Flag or "Keybind", Desc = a.Desc, Default = a.Default, Flag = a.Flag,
-        Callback = function(k) call(a.Callback, k) end,
-        OnChange = function(k) call(onChanged, k) end,
-    })
-    local obj = {}
-    function obj:Set(k, silent)
-        sx:Set(k)
-        if not silent then call(onChanged, sx:Get()) end
-    end
-    function obj:Get() return sx:Get() end
-    withValue(obj, function() return sx:Get() end)
-    return finish(self, a, obj, before, "Keybind")
-end
-
--- Sphinx tidak punya color picker: dipetakan ke Textbox hex "#RRGGBB"; Callback/Get tetap Color3.
-function Methods:ColorPicker(a)
-    a = opts(a, {Title = "Name", Description = "Desc", CurrentValue = "Default", Value = "Default"})
-    local before = #self._ctx.items
-    local cur = (typeof(a.Default) == "Color3") and a.Default or Airflow.Theme.Accent
-    local cb, release = guarded(function(txt)
-        local c = fromHex(txt)
-        if c then cur = c call(a.Callback, c) end
-    end)
-    local sx = self._sx:Textbox({
-        Title = a.Name or a.Flag or "Color", Desc = (a.Desc and (tostring(a.Desc) .. " ") or "") .. "(hex #RRGGBB)",
-        Default = toHex(cur), Placeholder = "#RRGGBB", Flag = a.Flag, NoSave = (a.Flag == nil), Callback = cb,
-    })
-    release()
-    local function get() return fromHex(sx:Get()) or cur end
-    local obj = {}
-    function obj:Set(c, silent)
-        if typeof(c) ~= "Color3" then return end
-        cur = c
-        sx:Set(toHex(c))
-        if not silent then call(a.Callback, c) end
-    end
-    function obj:Get() return get() end
-    function obj:SetOpen() end
-    withValue(obj, get)
-    return finish(self, a, obj, before, "ColorPicker")
-end
-
--- Sphinx tidak punya progress bar: dipetakan ke Paragraph dengan bar teks ASCII.
-function Methods:Progress(a)
-    a = opts(a, {Title = "Name", Description = "Desc", CurrentValue = "Default", Value = "Default"})
-    local before = #self._ctx.items
-    local val = math.clamp(tonumber(a.Default) or 0, 0, 1)
-    local function render(v)
-        if type(a.Format) == "function" then
-            local ok, r = pcall(a.Format, v)
-            if ok and r ~= nil then return tostring(r) end
-        end
-        local filled = math.floor(v * 20 + 0.5)
-        return "[" .. string.rep("=", filled) .. string.rep("-", 20 - filled) .. "] " .. math.floor(v * 100 + 0.5) .. "%"
-    end
-    local p = self._sx:Paragraph({Title = tostring(a.Name or "Progress"), Desc = render(val)})
-    local obj = {}
-    function obj:Set(v, silent)
-        v = math.clamp(tonumber(v) or val, 0, 1)
-        if v == val then return end
-        val = v
-        p:Set(nil, render(v))
-        if not silent then call(a.Callback, v) end
-    end
-    function obj:Get() return val end
-    function obj:SetColor() end
-    withValue(obj, function() return val end)
-    return finish(self, a, obj, before, "Progress")
-end
-
--- Sphinx sudah punya tab Settings + Config bawaan (save/load/export/import), jadi ini tidak membuat apa-apa.
-function Methods:ConfigManager()
-    return {Set = function() end, Get = function() end, Destroy = function() end}
-end
--- Palet Sphinx hardcoded di library-nya, tidak ada yang bisa dipilih: tidak membuat apa-apa.
-function Methods:ThemeSelector()
-    return {Set = function() end, Get = function() return Airflow.CurrentTheme end, Destroy = function() end}
-end
-
--- CardGrid Airflow = pilih banyak kartu berdasarkan Name; Callback(list nama). Dipetakan ke Dropdown Multi.
-function Methods:CardGrid(a)
-    a = opts(a, {Title = "Name", Description = "Desc"})
-    local items = a.Items or {}
-    local obj = Methods.Dropdown(self, {Name = a.Name or "Cards", Desc = a.Desc, Options = itemNames(items), Multi = true, Flag = a.Flag, Callback = a.Callback})
-    local refreshList = obj.Refresh
-    function obj:SetItems(list)
-        items = type(list) == "table" and list or {}
-        refreshList(obj, itemNames(items), true)
-    end
-    obj.Refresh = obj.SetItems
-    function obj:SelectAll() obj:Set(itemNames(items)) end
-    function obj:DeselectAll() obj:Set({}) end
-    function obj:GetSelected() return obj:Get() end
-    function obj:SetSelected(v) obj:Set(v) end
-    obj._type = "CardGrid"
-    return obj
-end
-
-function Methods:FilteredCardGrid(a)
-    a = opts(a, {Title = "Name", Description = "Desc"})
-    local groups = a.Groups or {}
-    local function labels()
-        local out = {}
-        for _, g in ipairs(groups) do out[#out + 1] = tostring(g.Label) end
-        return out
-    end
-    local function find(label)
-        for _, g in ipairs(groups) do if tostring(g.Label) == label then return g end end
-    end
-    local current = labels()[1]
-    local list
-    local filter = Methods.Dropdown(self, {Name = a.FilterName or "Group", Desc = a.FilterDesc, Options = labels(), Default = current, Callback = function(option)
-        current = type(option) == "table" and option[1] or option
-        local g = current and find(current)
-        if list then list:SetItems(g and g.Items or {}) end
-    end})
-    local first = current and find(current)
-    list = Methods.CardGrid(self, {Name = a.Name, Desc = a.Desc, Items = first and first.Items or {}, Callback = a.Callback, Flag = a.Flag})
-    function list:SetGroups(newGroups)
-        groups = type(newGroups) == "table" and newGroups or {}
-        if not (current and find(current)) then current = labels()[1] end
-        filter:Refresh(labels(), true)
-        if current then filter:Set(current, true) end
-        local g = current and find(current)
-        list:SetItems(g and g.Items or {})
-    end
-    list.Refresh = list.SetGroups
-    function list:SetGroup(label)
-        label = tostring(label)
-        local g = find(label)
-        if g then
-            current = label
-            filter:Set(label, true)
-            list:SetItems(g.Items or {})
-        end
-    end
-    function list:SelectAll(label)
-        local g = find(tostring(label or current))
-        if not g then return end
-        local merged, seen = {}, {}
-        for _, n in ipairs(list:Get()) do merged[#merged + 1] = n seen[n] = true end
-        for _, n in ipairs(itemNames(g.Items)) do if not seen[n] then merged[#merged + 1] = n end end
-        list:Set(merged)
-    end
-    list._type = "FilteredCardGrid"
-    return list
-end
-
--- Tambahan native Sphinx (tidak ada di Airflow), diteruskan apa adanya.
-function Methods:ButtonRow(o) self._sx:ButtonRow(o) end
-function Methods:Card(o) return self._sx:Card(o) end
-
-function Methods:Accordion(a)
-    a = opts(a, {Name = "Title", Description = "Desc"})
-    local sub = self._sx:Accordion({Title = a.Title or "Section", Desc = a.Desc, Icon = a.Icon, Open = a.Open})
-    return setmetatable({Name = a.Title, Window = self.Window, _sx = sub, _ctx = self._ctx}, ObjMT)
-end
-Methods.Group = Methods.Accordion
-function Methods:Expand() self._sx:Expand() end
-function Methods:Collapse() self._sx:Collapse() end
-function Methods:SetOpen(v) self._sx:SetOpen(v) end
-function Methods:IsOpen() return self._sx:IsOpen() end
-
-function Methods:SubTab(a)
-    local K = self._sx:SubTab(opts(a, {Name = "Title", Description = "Desc"}))
-    return setmetatable({Name = self.Name, Window = self.Window, _sx = K, _ctx = self._ctx}, ObjMT)
-end
-
-function Methods:Select() self._sx:Select() self.Window.CurrentTab = self end
-function Methods:SetBadge(n) self._sx:SetBadge(n) end
-
--- Airflow membuat alias Create<Nama> untuk semua komponen.
-for name, fn in pairs(table.clone(Methods)) do
-    if type(fn) == "function" and name:sub(1, 1) ~= "_" then Methods["Create" .. name] = fn end
+    return { Close = close }
 end
 
 -- ====== WINDOW ======
 local Win = {}
-local KIND = {Success = "ok", Warning = "warn", Error = "bad", Info = "info", success = "ok", warning = "warn", error = "bad", info = "info"}
+Win.__index = Win
+local Tab = {}
+Tab.__index = Tab
+
+local NOTIFY_KIND = { Success = "ok", Error = "bad", Warning = "warn", Info = "info" }
 local AUTO_FILE = "config/Sphinx/autoload.txt"
 
-function Win:Tab(a, icon)
-    a = opts(a, {Title = "Name", Description = "Desc"})
-    if icon ~= nil and a.Icon == nil then a.Icon = icon end
-    -- Desc tab tidak punya tempat di Sphinx
-    local K = self._sx:Tab({Title = a.Name or "Tab", Icon = a.Icon, Group = a.Group})
-    local tab = setmetatable({Name = K.Name, Window = self, _sx = K, _ctx = {win = self, items = K.Items or {}}}, ObjMT)
+function Shim.Window(first, second)
+    local o = (first == Shim) and second or first
+    o = opts(o, { Name = "Title", LoadingSubtitle = "Subtitle", ToggleUIKeybind = "Keybind" })
+    local key = o.Keybind
+    if type(key) == "string" then key = Enum.KeyCode[key] end
+    key = key or Enum.KeyCode.RightControl
+    local size = o.Size
+    if typeof(size) == "UDim2" then
+        size = (size.X.Offset > 0 and size.Y.Offset > 0) and Vector2.new(size.X.Offset, size.Y.Offset) or nil
+    elseif typeof(size) ~= "Vector2" then
+        size = nil
+    end
+    local lib = getSphinx()
+    local sw = lib:CreateWindow({
+        Title = o.Name or Shim.ScriptName or "Sphinx",
+        SubTitle = o.Subtitle,
+        Size = size,
+        ToggleKey = key,
+        Icon = o.Icon,
+        Footer = o.Footer,
+        Tier = Shim.Premium and "Premium" or nil,
+        StartHidden = o.StartHidden,
+    })
+    local win = setmetatable({ _s = sw, Tabs = {}, Name = o.Name, Keybind = key, _baseKey = key }, Win)
+    table.insert(Shim.Windows, win)
+    if Shim._mainCredit then win:_buildMainTab(Shim._mainCredit) end
+    return win
+end
+Shim.CreateWindow = Shim.Window
+
+function Win:Tab(o, icon)
+    o = opts(o, { Title = "Name", Description = "Desc" })
+    if icon ~= nil and o.Icon == nil then o.Icon = icon end
+    local name = o.Name or "Tab"
+    local k = self._s:Tab({ Title = name, Icon = o.Icon, Group = o.Group })
+    local tab = setmetatable({ Name = name, Window = self, _k = k }, Tab)
     table.insert(self.Tabs, tab)
-    if not self.CurrentTab then self.CurrentTab = tab end
     return tab
 end
-Win.CreateTab = Win.Tab
 
-function Win:SelectTab(t)
-    local name = type(t) == "table" and t.Name or t
-    self._sx:SelectTab(name)
-    for _, tab in ipairs(self.Tabs) do
-        if tab.Name == name then self.CurrentTab = tab end
-    end
+function Win:Notify(o)
+    o = opts(o, { Text = "Content", Message = "Content", Image = "Icon" })
+    self._s:Notify(o.Title or "", o.Content or "", NOTIFY_KIND[o.Type] or "info", o.Duration)
+end
+function Win:Dialog(o) return showDialog(o) end
+function Win:Confirm(o)
+    o = opts(o, { Text = "Content", Message = "Content" })
+    return showDialog({
+        Title = o.Title or "Are you sure?", Content = o.Content,
+        Buttons = {
+            { Title = o.CancelText or "Cancel", Callback = o.OnCancel },
+            { Title = o.ConfirmText or "Confirm", Variant = "Primary", Callback = o.Callback },
+        },
+    })
 end
 
-function Win:Notify(a)
-    a = opts(a, {Text = "Content", Message = "Content", Image = "Icon"})
-    self._sx:Notify(tostring(a.Title or "Notification"), a.Content ~= nil and tostring(a.Content) or "", KIND[a.Type] or "info", a.Duration)
-    return {Dismiss = function() end}
-end
-
-function Win:Toggle(b)
-    if b == nil then b = not self.Open end
-    if b == self.Open then return end
-    self.Open = b
-    if b then self._sx:Open() else self._sx:Close() end
-end
-
-function Win:SetKeepOnScreen() end
--- Tombol buka/tutup Sphinx diatur lewat CreateWindow{Keybind=...} atau tab Settings > Menu key.
-function Win:SetKeybind(k) self.Keybind = k end
-
-function Win:SaveConfig(n) return self._sx:SaveConfig(n) end
-function Win:LoadConfig(n) return self._sx:LoadConfig(n) end
-function Win:DeleteConfig(n) return self._sx:DeleteConfig(n) end
-function Win:ListConfigs() return self._sx:ListConfigs() end
-function Win:GetAutoLoad()
-    local ok, n = pcall(function() if isfile and isfile(AUTO_FILE) then return readfile(AUTO_FILE) end end)
-    return ok and n or nil
-end
+function Win:SaveConfig(n) return self._s:SaveConfig(n) end
+function Win:LoadConfig(n) return self._s:LoadConfig(n) end
+function Win:DeleteConfig(n) return self._s:DeleteConfig(n) end
+function Win:ListConfigs() return self._s:ListConfigs() end
 function Win:SetAutoLoad(name)
     pcall(function()
-        if name and name ~= "" then writefile(AUTO_FILE, tostring(name))
-        elseif isfile and delfile and isfile(AUTO_FILE) then delfile(AUTO_FILE) end
+        if name and name ~= "" then
+            writefile(AUTO_FILE, tostring(name))
+        elseif isfile(AUTO_FILE) then
+            delfile(AUTO_FILE)
+        end
     end)
+end
+function Win:GetAutoLoad()
+    local ok, v = pcall(function() return isfile(AUTO_FILE) and readfile(AUTO_FILE) or nil end)
+    return ok and v or nil
+end
+function Win:ShareConfig(name)
+    local n = self._s:SaveConfig(name)
+    local ok, body = pcall(function() return readfile("config/Sphinx/configs/" .. n .. ".json") end)
+    if ok then pcall(setclipboard, body) end
+    return ok and body or nil
+end
+function Win:ImportConfig(text)
+    local ok, d = pcall(function() return game:GetService("HttpService"):JSONDecode(text) end)
+    if not (ok and type(d) == "table" and type(d.Features) == "table") then return false end
+    pcall(writefile, "config/Sphinx/configs/imported.json", text)
+    return self._s:LoadConfig("imported")
+end
+
+function Win:SelectTab(t) self._s:SelectTab(type(t) == "table" and t.Name or t) end
+function Win:Toggle() self._s:Toggle() end
+function Win:Open() self._s:Open() end
+function Win:Close() self._s:Close() end
+function Win:SetTitle(t) self._s:SetTitle(t) end
+function Win:Get(flag) return self._s:Get(flag) end
+function Win:SetKeepOnScreen() end -- Sphinx menjaga window di layar sendiri
+function Win:PlaceTabAfterMain() end
+
+-- Sphinx mengganti tombol menu lewat tab Settings. Ini menambah tombol toggle kedua.
+function Win:SetKeybind(k)
+    if type(k) == "string" then k = Enum.KeyCode[k] end
+    self.Keybind = k
+    if self._kb then self._kb:Disconnect() self._kb = nil end
+    if k and k ~= self._baseKey then
+        self._kb = UIS.InputBegan:Connect(function(i, gp)
+            if not gp and i.KeyCode == k then self._s:Toggle() end
+        end)
+    end
 end
 
 function Win:Destroy()
     if self._destroyed then return end
     self._destroyed = true
-    pcall(function() self._sx:Destroy() end)
-    for i, w in ipairs(Airflow.Windows) do
-        if w == self then table.remove(Airflow.Windows, i) break end
+    if self._kb then self._kb:Disconnect() end
+    for i, w in ipairs(Shim.Windows) do
+        if w == self then table.remove(Shim.Windows, i) break end
     end
+    pcall(function() self._s:Destroy() end)
 end
 
--- Dialog modal sederhana (Sphinx tidak punya). Buttons = {{Title/Name, Callback, Variant="Primary"}}.
-function Win:Dialog(a)
-    a = opts(a, {Text = "Content", Message = "Content"})
-    local gui = self.Gui or findGui()
-    if not gui then return nil end
-    if self._dialog then self._dialog.Close() end
-    local T = Airflow.Theme
-    local function make(class, props, parent)
-        local i = Instance.new(class)
-        for k, v in pairs(props) do i[k] = v end
-        i.Parent = parent
-        return i
+function Win:_buildMainTab(mc)
+    local env = (getgenv and getgenv()) or _G
+    local tab = self:Tab({ Name = mc.TabName or "Main", Icon = mc.Icon or "house" })
+    local function copyButton(name, url)
+        tab:Button({ Name = name, Desc = (url:gsub("^https://", "")), Callback = function()
+            local ok = pcall(setclipboard, url)
+            self:Notify({ Title = ok and "Link copied" or "Copy failed", Content = ok and ("Paste it in your browser: " .. url) or url, Type = ok and "Success" or "Warning", Duration = 4 })
+        end })
     end
-    local back = make("TextButton", {Name = "AirflowDialog", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0, Text = "", AutoButtonColor = false, ZIndex = 300}, gui)
-    local card = make("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.Surface, BorderSizePixel = 0, Active = true, ZIndex = 301}, back)
-    make("UICorner", {CornerRadius = UDim.new(0, 6)}, card)
-    make("UIStroke", {Color = T.Stroke, Thickness = 1}, card)
-    make("UIPadding", {PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14)}, card)
-    make("UIListLayout", {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder}, card)
-    make("TextLabel", {Text = tostring(a.Title or "Are you sure?"), Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = T.Text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 302, LayoutOrder = 1}, card)
-    if a.Content then
-        make("TextLabel", {Text = tostring(a.Content), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = T.Muted, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 302, LayoutOrder = 2}, card)
+    local discord = mc.Discord or env.akkiwiDiscord
+    local links = mc.Links or env.akkiwiLinks
+    if discord then
+        tab:Section("Community")
+        copyButton("Copy Discord invite", discord)
     end
-    local row = make("Frame", {Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, ZIndex = 302, LayoutOrder = 3}, card)
-    make("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder}, row)
-    local closed = false
-    local function close()
-        if closed then return end
-        closed = true
-        back:Destroy()
-        if self._dialog and self._dialog.Close == close then self._dialog = nil end
+    if mc.PayPal or mc.Solana then
+        tab:Section("Support")
+        if mc.PayPal then copyButton("Copy PayPal link", mc.PayPal) end
+        if mc.Solana then copyButton("Copy Solana (SOL) address", mc.Solana) end
     end
-    for i, b in ipairs(a.Buttons or {}) do
-        local primary = (b.Variant == "Primary" or b.Style == "Primary")
-        local btn = make("TextButton", {Text = tostring(b.Title or b.Name or "OK"), Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = primary and T.Text or T.Surface2, BorderSizePixel = 0, AutoButtonColor = false, Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = primary and T.Background or T.Text, ZIndex = 303, LayoutOrder = i}, row)
-        make("UICorner", {CornerRadius = UDim.new(0, 6)}, btn)
-        make("UIPadding", {PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14)}, btn)
-        btn.MouseButton1Click:Connect(function()
-            close()
-            call(b.Callback)
-        end)
+    if type(links) == "table" and #links > 0 then
+        tab:Section("Links")
+        for _, l in ipairs(links) do
+            copyButton("Copy " .. tostring(l.Name or l.name) .. " link", tostring(l.Url or l.url))
+        end
     end
-    if a.CloseOnBackdrop ~= false then
-        back.MouseButton1Click:Connect(function()
-            close()
-            call(a.OnCancel)
-        end)
-    end
-    self._dialog = {Close = close}
-    return self._dialog
+    return tab
 end
 
-function Win:Confirm(a)
-    a = opts(a, {Text = "Content", Message = "Content"})
-    return self:Dialog({
-        Title = a.Title or "Are you sure?", Content = a.Content, OnCancel = a.OnCancel,
-        Buttons = {
-            {Title = a.CancelText or "Cancel", Callback = a.OnCancel},
-            {Title = a.ConfirmText or "Confirm", Variant = "Primary", Callback = a.Callback},
-        },
-    })
+-- ====== GLOBAL HELPER (gaya AirFlow: Airflow:Notify, Airflow.MainCredit, dst) ======
+local function lastWindow() return Shim.Windows[#Shim.Windows] end
+function Shim:Notify(o) local w = lastWindow() if w then return w:Notify(o) end end
+function Shim:Confirm(o) local w = lastWindow() if w then return w:Confirm(o) end end
+function Shim:Dialog(o) local w = lastWindow() if w then return w:Dialog(o) end end
+function Shim.MainCredit(first, second)
+    if first == Shim then first = second end
+    Shim._mainCredit = type(first) == "table" and first or {}
+end
+function Shim.SetScriptName(first, second)
+    if first == Shim then first = second end
+    Shim.ScriptName = first
+end
+function Shim.SetPremium(first, second)
+    if first == Shim then first = second end
+    Shim.Premium = first == true
+end
+function Shim:LoadFont() return false end -- Sphinx memakai font bawaannya
+function Shim:PreloadIcons() end
+function Shim.GetIcon(first, second)
+    if first == Shim then first = second end
+    return first -- Sphinx menerima nama ikon langsung
 end
 
--- Method Sphinx yang tidak ada di Airflow (Card, CardPosition, ClearCards, SetTitle, Close, Get, SettingsTab, ...)
--- diteruskan ke window Sphinx.
-local WinMT = {__index = function(t, k)
-    local v = Win[k]
-    if v ~= nil then return v end
-    local sx = rawget(t, "_sx")
-    local f = sx and sx[k]
-    if type(f) == "function" then
-        return function(self, ...) return f(self._sx, ...) end
-    end
-    return nil
-end}
+-- ====== KOMPONEN ======
+function Tab:Section(o)
+    if type(o) == "table" then o = o.Name or o.Title or "" end
+    local text = tostring(o or "")
+    self._k:Section(text)
+    local items = self._k.Items
+    local holder = items[#items] and items[#items].holder
+    local lbl = holder and holder:FindFirstChildWhichIsA("TextLabel")
+    return finish(self, {}, {
+        Set = function(_, s) if lbl then lbl.Text = tostring(s) end end,
+    }, "Section")
+end
 
-function Airflow.Window(first, second)
-    local o = (first == Airflow) and second or first
-    o = opts(o, {Name = "Title", LoadingSubtitle = "Subtitle", ToggleUIKeybind = "Keybind"})
-    local key = o.Keybind
-    if type(key) == "string" then
-        local ok, k = pcall(function() return Enum.KeyCode[key] end)
-        key = ok and k or nil
+function Tab:Divider()
+    self._k:Divider()
+    return finish(self, {}, {}, "Divider")
+end
+
+function Tab:Label(o)
+    o = opts(o, { Name = "Text", Title = "Text" })
+    self._k:Label(tostring(o.Text or ""))
+    local items = self._k.Items
+    local holder = items[#items] and items[#items].holder
+    local tl = holder and holder:FindFirstChildWhichIsA("TextLabel", true)
+    if tl then
+        tl.RichText = true
+        if typeof(o.Color) == "Color3" then tl.TextColor3 = o.Color end
     end
-    local size
-    if typeof(o.Size) == "UDim2" then
-        size = Vector2.new(o.Size.X.Offset, o.Size.Y.Offset)
-    elseif typeof(o.Size) == "Vector2" then
-        size = o.Size
-    end
-    -- Icon Sphinx = asset gambar; nama ikon lucide milik Airflow dibuang.
-    local icon = o.Icon
-    if type(icon) == "number" then icon = "rbxassetid://" .. icon end
-    if not (type(icon) == "string" and (icon:find("^rbxasset") or icon:find("^http"))) then icon = nil end
-    local sx = Sphinx:CreateWindow({
-        Title = tostring(o.Title or "Airflow"), SubTitle = o.Subtitle, ToggleKey = key, Size = size, Icon = icon,
-    })
-    local win = setmetatable({Tabs = {}, CurrentTab = nil, Open = true, Keybind = key or Enum.KeyCode.RightShift, _sx = sx, _destroyed = false, Gui = findGui()}, WinMT)
-    table.insert(Airflow.Windows, win)
-    if win.Gui then
-        win.Gui.Destroying:Connect(function()
-            win._destroyed = true
-            for i, w in ipairs(Airflow.Windows) do
-                if w == win then table.remove(Airflow.Windows, i) break end
+    local obj = {}
+    function obj:Set(s) if tl then tl.Text = tostring(s) end end
+    function obj:Get() return tl and tl.Text or "" end
+    if type(o.Update) == "function" and tl then
+        local rate = math.max(tonumber(o.UpdateRate) or 1, 0.05)
+        obj._alive = true
+        obj._onDestroy = function() obj._alive = false end
+        task.spawn(function()
+            while obj._alive and tl.Parent do
+                local ok, res = pcall(o.Update)
+                if ok and res ~= nil then
+                    tl.Text = tostring(res)
+                elseif not ok then
+                    warn("[AirflowSphinx] label update error: " .. tostring(res))
+                end
+                task.wait(rate)
             end
         end)
+        function obj:SetUpdateRate(r) rate = math.max(tonumber(r) or rate, 0.05) end
     end
-    return win
-end
-Airflow.CreateWindow = Airflow.Window
-
--- ====== STATIC ======
-function Airflow:Notify(a) local w = Airflow.Windows[#Airflow.Windows] if w then return w:Notify(a) end end
-function Airflow:Confirm(a) local w = Airflow.Windows[#Airflow.Windows] if w then return w:Confirm(a) end end
-function Airflow:Dialog(a) local w = Airflow.Windows[#Airflow.Windows] if w then return w:Dialog(a) end end
-
-function Airflow.SetScriptName(first, second)
-    if first == Airflow then first = second end
-    Airflow.ScriptName = first
-end
-function Airflow.SetPremium(first, second)
-    if first == Airflow then first = second end
-    Airflow.Premium = first
-end
--- Tab "Main" credits milik Airflow fork tidak dibuat di Sphinx; opsinya hanya disimpan.
-function Airflow.MainCredit(first, second)
-    if first == Airflow then first = second end
-    Airflow._mainCredit = type(first) == "table" and first or {}
-end
-function Airflow:LoadFont() end
-function Airflow:PreloadIcons() end
--- Nama ikon diteruskan apa adanya; pencarian ikon dilakukan Sphinx.
-function Airflow.GetIcon(first, second)
-    if first == Airflow then first = second end
-    return first
+    return finish(self, o, obj, "Label")
 end
 
-return Airflow
+function Tab:Paragraph(o)
+    o = opts(o, { Title = "Name" })
+    local title = tostring(o.Name or "")
+    if typeof(o.Color) == "Color3" then
+        title = string.format('<font color="%s">%s</font>', toHex(o.Color), title)
+    end
+    local inner = self._k:Paragraph({ Title = title, Desc = tostring(o.Content or ""), Icon = o.Icon })
+    local obj = {}
+    function obj:Set(a)
+        if type(a) == "table" then
+            inner:Set(a.Title ~= nil and tostring(a.Title) or nil, a.Content ~= nil and tostring(a.Content) or nil)
+        else
+            inner:Set(nil, tostring(a))
+        end
+    end
+    return finish(self, o, obj, "Paragraph")
+end
+Tab.RichParagraph = Tab.Paragraph
+
+function Tab:Button(o)
+    o = opts(o, { Title = "Name", Description = "Desc" })
+    local inner = self._k:Button({ Title = o.Name or "Button", Desc = o.Desc, Primary = o.Style == "Primary", Callback = o.Callback })
+    local obj = {}
+    function obj:SetText(t) inner:SetTitle(t) end
+    function obj:SetTitle(t) inner:SetTitle(t) end
+    function obj:Fire() inner:Fire() end
+    return finish(self, o, obj, "Button")
+end
+
+function Tab:Toggle(o)
+    o = opts(o, { Title = "Name", Description = "Desc", CurrentValue = "Default", Value = "Default" })
+    local live = false
+    local inner = self._k:Toggle({
+        Title = o.Name or "Toggle", Desc = o.Desc, Default = o.Default == true,
+        Flag = o.Flag, NoSave = o.Flag == nil,
+        Callback = function(v)
+            -- AirFlow tidak memanggil callback untuk nilai awal false; Sphinx memanggilnya.
+            if not live and v == false and not o.Default then return end
+            fire(o.Callback, v)
+        end,
+    })
+    task.defer(function() live = true end)
+    return finish(self, o, makeObj(inner), "Toggle")
+end
+
+function Tab:Slider(o)
+    o = opts(o, { Title = "Name", Description = "Desc", CurrentValue = "Default", Value = "Default", Increment = "Step" })
+    local mn, mx = o.Min or 0, o.Max or 100
+    local dflt = math.clamp(o.Default or mn, mn, mx)
+    local live = false
+    local inner = self._k:Slider({
+        Title = o.Name or "Slider", Desc = o.Desc, Min = mn, Max = mx, Step = o.Step or 1,
+        Default = o.Default, Suffix = o.Suffix, Flag = o.Flag,
+        Callback = function(v)
+            if not live and v == dflt then return end
+            fire(o.Callback, v)
+        end,
+    })
+    task.defer(function() live = true end)
+    return finish(self, o, makeObj(inner), "Slider")
+end
+
+-- Sphinx tidak punya Stepper; slider dengan Min/Max/Step yang sama.
+function Tab:Stepper(o)
+    local obj = self:Slider(o)
+    obj._type = "Stepper"
+    return obj
+end
+
+function Tab:Dropdown(o)
+    o = opts(o, { Title = "Name", Description = "Desc", CurrentOption = "Default", Value = "Default", MultipleOptions = "Multi", Values = "Options" })
+    local live = false
+    local dkey = valueKey(o.Default == nil and (o.Multi and {} or "") or o.Default)
+    local inner = self._k:Dropdown({
+        Title = o.Name or "Dropdown", Desc = o.Desc, Options = o.Options or {}, Multi = o.Multi == true,
+        Default = o.Default, Flag = o.Flag, NoSave = o.Flag == nil,
+        Callback = function(v)
+            if not live and valueKey(v) == dkey then return end
+            fire(o.Callback, v)
+        end,
+    })
+    task.defer(function() live = true end)
+    local obj = makeObj(inner)
+    function obj:Refresh(list, keep)
+        inner:Refresh(list or {})
+        if not keep then inner:Set(nil, false) end
+    end
+    function obj:SetOpen() end
+    return finish(self, o, obj, "Dropdown")
+end
+
+function Tab:Input(o)
+    o = opts(o, { Title = "Name", Description = "Desc", PlaceholderText = "Placeholder", CurrentValue = "Default", Value = "Default" })
+    local live = false
+    local dkey = tostring(o.Default or "")
+    local inner = self._k:Textbox({
+        Title = o.Name or "Input", Desc = o.Desc, Default = o.Default, Placeholder = o.Placeholder,
+        Numeric = o.Numeric, Flag = o.Flag, NoSave = o.Flag == nil,
+        Callback = function(v)
+            if not live and tostring(v) == dkey then return end
+            fire(o.Callback, v)
+        end,
+    })
+    task.defer(function() live = true end)
+    local obj = {}
+    function obj:Get() return inner:Get() end
+    function obj:Set(v, silent)
+        inner:Set(v)
+        if silent ~= true then fire(o.Callback, inner:Get()) end
+    end
+    return setmetatable(finish(self, o, obj, "Input"), { __index = function(_, k) if k == "Value" then return inner:Get() end end })
+end
+
+function Tab:Keybind(o)
+    o = opts(o, { Title = "Name", Description = "Desc", CurrentKeybind = "Default", Value = "Default" })
+    local title = tostring(o.Name or "Keybind")
+    local inner = self._k:Keybind({
+        Title = title, Desc = o.Desc, Default = o.Default,
+        Flag = o.Flag or ("Keybind:" .. title), -- Sphinx selalu menyimpan keybind; prefix mencegah bentrok dengan toggle bernama sama
+        Callback = o.Callback,
+        OnChange = function(k) fire(o.OnChanged, k) end,
+    })
+    local obj = {}
+    function obj:Get() return inner:Get() end
+    function obj:Set(k, silent)
+        inner:Set(k)
+        if silent ~= true then fire(o.OnChanged, inner:Get()) end
+    end
+    return setmetatable(finish(self, o, obj, "Keybind"), { __index = function(_, k) if k == "Value" then return inner:Get() end end })
+end
+
+-- Sphinx tidak punya color wheel; diganti kotak hex (#RRGGBB). Callback tetap menerima Color3.
+function Tab:ColorPicker(o)
+    o = opts(o, { Title = "Name", Description = "Desc", Color = "Default", CurrentValue = "Default", Value = "Default" })
+    local cur = typeof(o.Default) == "Color3" and o.Default or Color3.new(1, 1, 1)
+    local live = false
+    local dkey = toHex(cur)
+    local inner
+    inner = self._k:Textbox({
+        Title = o.Name or "Color", Desc = o.Desc, Default = dkey, Placeholder = "#RRGGBB",
+        Flag = o.Flag, NoSave = o.Flag == nil,
+        Callback = function(text)
+            local c = fromHex(text)
+            if not c then
+                inner:Set(toHex(cur)) -- input salah: kembalikan nilai terakhir
+                return
+            end
+            cur = c
+            if not live and toHex(c) == dkey then return end
+            fire(o.Callback, c)
+        end,
+    })
+    task.defer(function() live = true end)
+    local obj = setmetatable({}, { __index = function(_, k) if k == "Value" then return cur end end })
+    function obj:Get() return cur end
+    function obj:Set(c, silent)
+        if type(c) == "string" then c = fromHex(c) end
+        if typeof(c) ~= "Color3" then return end
+        cur = c
+        inner:Set(toHex(c))
+        if silent ~= true then fire(o.Callback, c) end
+    end
+    return finish(self, o, obj, "ColorPicker")
+end
+
+-- Progress: slider Sphinx 0-100 yang tidak bisa disentuh, dipakai sebagai bar.
+function Tab:Progress(o)
+    o = opts(o, { Title = "Name", Description = "Desc", CurrentValue = "Default", Value = "Default" })
+    local value = math.clamp(o.Default or 0, 0, 1)
+    local inner = self._k:Slider({ Title = o.Name or "Progress", Desc = o.Desc, Min = 0, Max = 100, Step = 1, Default = value * 100, Suffix = "%" })
+    local items = self._k.Items
+    local holder = items[#items] and items[#items].holder
+    local bar = holder and holder:FindFirstChild("SliderBar", true)
+    local fill = holder and holder:FindFirstChild("SliderFill", true)
+    local vl = holder and holder:FindFirstChild("Value", true)
+    if bar then bar.Interactable = false end
+    if fill and typeof(o.Color) == "Color3" then fill.BackgroundColor3 = o.Color end
+    local function paint()
+        inner:Set(value * 100, false)
+        if vl and type(o.Format) == "function" then
+            local ok, s = pcall(o.Format, value)
+            if ok then vl.Text = tostring(s) end
+        end
+    end
+    paint()
+    local obj = setmetatable({}, { __index = function(_, k) if k == "Value" then return value end end })
+    function obj:Get() return value end
+    function obj:Set(v, silent)
+        v = math.clamp(tonumber(v) or 0, 0, 1)
+        if v == value then return end
+        value = v
+        paint()
+        if silent ~= true then fire(o.Callback, v) end
+    end
+    function obj:SetColor(c) if fill then fill.BackgroundColor3 = c end end
+    return finish(self, o, obj, "Progress")
+end
+
+-- Sphinx sudah membuat tab Settings + Config (save/load/delete/auto-load/export/import) sendiri.
+function Tab:ConfigManager()
+    return { Refresh = function() end }
+end
+
+-- Tema dikunci ke Sphinx.
+function Tab:ThemeSelector()
+    return { Set = function() end, Get = function() return "Sphinx" end }
+end
+
+-- CardGrid -> dropdown multi-select. Callback tetap menerima table { [nama] = true }.
+function Tab:CardGrid(o)
+    o = opts(o, { Title = "Name", Description = "Desc" })
+    local items = o.Items or {}
+    local dd = self:Dropdown({
+        Name = o.Name or "Items", Desc = o.Desc, Options = names(items), Multi = true, Flag = o.Flag,
+        Callback = function(list)
+            local set = {}
+            for _, n in ipairs(list or {}) do set[n] = true end
+            fire(o.Callback, set)
+        end,
+    })
+    local baseRefresh = dd.Refresh
+    function dd:SetItems(new)
+        items = type(new) == "table" and new or {}
+        baseRefresh(self, names(items), false)
+    end
+    dd.Refresh = dd.SetItems
+    function dd:SelectAll() self:Set(names(items), false) end
+    dd._type = "CardGrid"
+    return dd
+end
+
+function Tab:FilteredCardGrid(o)
+    o = opts(o, { Title = "Name", Description = "Desc" })
+    local groups = o.Groups or {}
+    local function labels()
+        local t = {}
+        for _, g in ipairs(groups) do t[#t + 1] = tostring(g.Label) end
+        return t
+    end
+    local function find(label)
+        for _, g in ipairs(groups) do
+            if tostring(g.Label) == label then return g end
+        end
+    end
+    local current = labels()[1]
+    local grid
+    local filter = self:Dropdown({
+        Name = o.FilterName or "Group", Desc = o.FilterDesc, Options = labels(), Default = current,
+        Callback = function(v)
+            current = type(v) == "table" and v[1] or v
+            local g = current and find(current)
+            if grid then grid:SetItems(g and g.Items or {}) end
+        end,
+    })
+    local g0 = current and find(current)
+    grid = self:CardGrid({ Name = o.Name, Desc = o.Desc, Items = g0 and g0.Items or {}, Callback = o.Callback, Flag = o.Flag })
+    function grid:SelectAll(label)
+        local g = find(tostring(label or current))
+        if g then self:Set(names(g.Items), false) end
+    end
+    function grid:SetGroups(new)
+        groups = type(new) == "table" and new or {}
+        if not (current and find(current)) then current = labels()[1] end
+        filter:Refresh(labels(), true)
+        local g = current and find(current)
+        self:SetItems(g and g.Items or {})
+    end
+    grid.Filter = filter
+    grid._type = "FilteredCardGrid"
+    return grid
+end
+
+return Shim
