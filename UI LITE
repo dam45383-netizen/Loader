@@ -1,4 +1,4 @@
-local Sphinx = {} Sphinx.Version = "1.2" local Players = game:GetService("Players")
+local Sphinx = {} Sphinx.Version = "2.3" local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService") local RunService = game:GetService("RunService")
 local Http = game:GetService("HttpService") local TextService = game:GetService("TextService")
 local Market = game:GetService("MarketplaceService") local TweenService = game:GetService("TweenService") local CFG = "config/Sphinx"
@@ -657,14 +657,14 @@ function Sphinx:CreateWindow(C)
         end
     end)
     local logoImg, bgImage, launchImg, logoLetter, launchLetter
-    local ICON = (type(C.Icon) == "string" and C.Icon) or getAsset("sphinx_icon.png", type(C.IconUrl) == "string" and C.IconUrl or ICON_URL, function(id)
+    local ICON = (type(C.Icon) == "string" and C.Icon) or (type(C.IconImage) == "string" and C.IconImage) or getAsset("sphinx_icon.png", type(C.IconUrl) == "string" and C.IconUrl or type(C.IconURL) == "string" and C.IconURL or ICON_URL, function(id)
         ICON = id
         if logoImg and logoImg.Parent then logoImg.Image = id end
         if logoLetter then logoLetter.Visible = false end
         if launchImg and launchImg.Parent and type(C.LauncherIcon) ~= "string" then launchImg.Image = id end
         if launchLetter and type(C.LauncherIcon) ~= "string" then launchLetter.Visible = false end
     end)
-    local BG = (type(C.Background) == "string" and C.Background) or getAsset("sphinx_bg.png", type(C.BackgroundUrl) == "string" and C.BackgroundUrl or BG_URL, function(id)
+    local BG = (type(C.Background) == "string" and C.Background) or (type(C.Bg) == "string" and C.Bg) or (type(C.BackgroundImage) == "string" and C.BackgroundImage) or getAsset("sphinx_bg.png", type(C.BackgroundUrl) == "string" and C.BackgroundUrl or type(C.BgUrl) == "string" and C.BgUrl or BG_URL, function(id)
         BG = id if bgImage and bgImage.Parent then bgImage.Image = id end
     end) BG = BG or ""
     local Data = {Features = {}} local Reg = {} local claimed = {} local curName = tostring(game.PlaceId)
@@ -772,6 +772,7 @@ function Sphinx:CreateWindow(C)
         if not ok then return nil end
         if r.Kind == "keybind" then return (v and v.Name) or "None" end
         if r.Kind == "textbox" then return tostring(v or "") end
+        if r.Kind == "color" then return typeof(v) == "Color3" and string.format("#%02X%02X%02X", math.floor(v.R * 255 + 0.5), math.floor(v.G * 255 + 0.5), math.floor(v.B * 255 + 0.5)) or tostring(v or "") end
         if type(v) == "table" then
             local arr = {}
             for _, x in ipairs(v) do arr[#arr + 1] = x end
@@ -873,10 +874,10 @@ function Sphinx:CreateWindow(C)
     new("Frame", {Name = "SidebarLine", Size = UDim2.new(0, 1, 1, 0), Position = UDim2.fromOffset(SIDE_W, 0), BackgroundColor3 = T.line, BorderSizePixel = 0, ZIndex = 3}, main)
     local brand = new("Frame", {Name = "Brand", Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1, Active = true}, side)
     local logo = new("ImageLabel", {Name = "Logo", Size = UDim2.fromOffset(34, 34), Position = UDim2.fromOffset(14, 14), BackgroundColor3 = T.card2, BorderSizePixel = 0, Image = ICON, ScaleType = Enum.ScaleType.Crop}, brand)
-    logoImg = logo corner(logo, 10) stroke(logo, T.stroke2, 1, 0) local titleText = (type(C.Title) == "string" or type(C.Title) == "number") and tostring(C.Title) or "Sphinx" if titleText == "" then titleText = "Sphinx" end
-    if ICON == "" then logoLetter = label(logo, {Text = string.upper(string.sub(titleText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_XBOLD, TextSize = 16, TextColor3 = T.accent}) end
-    local titleL = label(brand, {Name = "Title", Text = titleText, Position = UDim2.fromOffset(56, 13), Size = UDim2.fromOffset(96, 20), Font = F_XBOLD, TextSize = 15})
-    label(brand, {Name = "Tagline", Text = type(C.SubTitle) == "string" and C.SubTitle or "BornToLead", Position = UDim2.fromOffset(56, 33), Size = UDim2.fromOffset(96, 14), Font = F_BOLD, TextSize = 11, TextColor3 = T.dim})
+    logoImg = logo corner(logo, 10) stroke(logo, T.stroke2, 1, 0) local brandText = (type(C.Brand) == "string" or type(C.Brand) == "number") and tostring(C.Brand) or (type(C.Title) == "string" or type(C.Title) == "number") and tostring(C.Title) or "Sphinx" if brandText == "" then brandText = "Sphinx" end local titleText = (type(C.Title) == "string" or type(C.Title) == "number") and tostring(C.Title) or brandText if titleText == "" then titleText = brandText end
+    if ICON == "" then logoLetter = label(logo, {Text = string.upper(string.sub(brandText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_XBOLD, TextSize = 16, TextColor3 = T.accent}) end
+    local titleL = label(brand, {Name = "Title", Text = brandText, Position = UDim2.fromOffset(56, 13), Size = UDim2.fromOffset(96, 20), Font = F_XBOLD, TextSize = 15})
+    label(brand, {Name = "Tagline", Text = type(C.Tagline) == "string" and C.Tagline or type(C.SubTitle) == "string" and C.SubTitle or type(C.Subtitle) == "string" and C.Subtitle or "BornToLead", Position = UDim2.fromOffset(56, 33), Size = UDim2.fromOffset(96, 14), Font = F_BOLD, TextSize = 11, TextColor3 = T.dim})
     local verL = label(brand, {Name = "Version", Text = "v" .. Sphinx.Version, Position = UDim2.fromOffset(14, 50), Size = UDim2.fromOffset(44, 12), TextSize = 10, TextColor3 = T.dimmer, TextTruncate = Enum.TextTruncate.None})
     local function fitTitle() end
     local sbox = searchBox(side, 8, {Name = "SearchBox", Position = UDim2.fromOffset(12, 66), Size = UDim2.new(1, -24, 0, 30), TextSize = 12, BackgroundColor3 = T.field})
@@ -900,11 +901,11 @@ function Sphinx:CreateWindow(C)
     refreshTier()
     local top = new("Frame", {Name = "Header", Size = UDim2.new(1, -SIDE_W, 0, HEAD_H), Position = UDim2.fromOffset(SIDE_W, 0), BackgroundTransparency = 1, Active = true, ZIndex = 2}, main)
     local headTitle = label(top, {Name = "TabTitle", Text = titleText, Position = UDim2.fromOffset(18, 9), Size = UDim2.new(1, -182, 0, 20), Font = F_XBOLD, TextSize = 16})
-    local footL = label(top, {Name = "GameName", Text = type(C.Footer) == "string" and C.Footer or "", Position = UDim2.fromOffset(18, 30), Size = UDim2.new(1, -182, 0, 14), Font = F_MED, TextSize = 11, TextColor3 = T.dim})
+    local footDefault = type(C.Footer) == "string" and C.Footer or "" local footL = label(top, {Name = "GameName", Text = footDefault, Position = UDim2.fromOffset(18, 30), Size = UDim2.new(1, -182, 0, 14), Font = F_MED, TextSize = 11, TextColor3 = T.dim})
     if not C.Footer then
         task.spawn(function()
             local ok, info = pcall(function() return Market:GetProductInfo(game.PlaceId) end)
-            if ok and info and info.Name and footL.Parent then footL.Text = info.Name end
+            if ok and info and info.Name and footL.Parent then footDefault = info.Name if not (curTab and curTab.subtitle) then footL.Text = footDefault end end
         end)
     end
     new("Frame", {Name = "HeaderLine", Size = UDim2.new(1, -SIDE_W, 0, 1), Position = UDim2.fromOffset(SIDE_W, HEAD_H), BackgroundColor3 = T.line, BorderSizePixel = 0, ZIndex = 2}, main)
@@ -1211,7 +1212,7 @@ function Sphinx:CreateWindow(C)
     local LAUNCH_ICON = type(C.LauncherIcon) == "string" and C.LauncherIcon or ICON
     local lImg = new("ImageLabel", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = LAUNCH_ICON, ScaleType = Enum.ScaleType.Crop, ZIndex = 91}, launcher)
     launchImg = lImg corner(lImg, 18)
-    if LAUNCH_ICON == "" then launchLetter = label(launcher, {Text = string.upper(string.sub(titleText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_XBOLD, TextSize = 20, TextColor3 = T.accent, ZIndex = 91}) end
+    if LAUNCH_ICON == "" then launchLetter = label(launcher, {Text = string.upper(string.sub(brandText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_XBOLD, TextSize = 20, TextColor3 = T.accent, ZIndex = 91}) end
     local launchPos = nil local togglesAll = {} local accAll = {} local tabOrder = {}
     -- Animasi buka: UIScale 0.96 -> 1 (1 tween, hanya saat dibuka). C.Animations = false untuk mematikan.
     local wscale = new("UIScale", {Scale = 1}, shell) local openTw = nil
@@ -1353,7 +1354,7 @@ function Sphinx:CreateWindow(C)
             hbStop()
         end
     end
-    local function makeComponents(tab, container, acc)
+    local function makeComponents(tab, container, acc, cols)
         local K = {} local order = 0
         local accDepth = 0
         local accP = acc
@@ -1367,19 +1368,21 @@ function Sphinx:CreateWindow(C)
         -- 20 komponen per frame). Logika skrip tetap jalan seperti biasa: callback awal, Window:Get, config
         -- load/save, keybind, semuanya bekerja tanpa menunggu tab dibuka.
         local root = tab.root or tab
-        local function C() if type(container) == "function" then return container() end return container end
+        local curCol, activeCol = nil, nil
+        local function C() if cols then return cols[activeCol or 1] or cols[1] end if type(container) == "function" then return container() end return container end
         local function lazy(build, immediate)
+            local col = curCol
             if dead then
                 return setmetatable({}, {__index = function() return function() end end})
             end
             if root.built and not root.draining then
-                local ok, res = pcall(build)
+                activeCol = col local ok, res = pcall(build) activeCol = nil
                 if not ok then warn("[Sphinx] " .. tostring(res)) return immediate or {} end
                 return res
             end
             local real, calls = nil, {}
             root.pending[#root.pending + 1] = function()
-                local ok, res = pcall(build)
+                activeCol = col local ok, res = pcall(build) activeCol = nil
                 if ok then real = res else warn("[Sphinx] " .. tostring(res)) end
                 if real then
                     for _, c in ipairs(calls) do
@@ -1498,7 +1501,8 @@ function Sphinx:CreateWindow(C)
         end
         local function info(o, isCard) return lazy(function() return infoBuild(o, isCard) end) end
         function K:Paragraph(o) return info(o, false) end
-        function K:Card(o) return info(o, true) end
+        function K:Card(o) if type(o) == "table" and (o.Open ~= nil or o.Column ~= nil or o.Locked) then return K:Accordion(o) end return info(o, true) end
+        function K:Info(o) return info(o, true) end
         local function buttonBuild(o)
             o = o or {} local hasDesc = o.Desc ~= nil
             if o.Primary and not hasDesc then
@@ -1539,6 +1543,10 @@ function Sphinx:CreateWindow(C)
             end
         end
         function K:ButtonRow(o) lazy(function() rowBuild(o) end) end
+        function K:Buttons(o)
+            if type(o) == "table" and o.Buttons == nil and type(o[1]) == "table" then o = {Buttons = o} end
+            o = o or {} lazy(function() rowBuild(o) end)
+        end
         function K:Toggle(o)
             o = o or {} local flag = claimFlag((not o.NoSave) and (o.Flag or o.Title) or nil)
             local def = o.Default and true or false local val = def local sv = flag and Data.Features[flag]
@@ -1988,7 +1996,7 @@ function Sphinx:CreateWindow(C)
                 titleL = label(headB, {Name = "SectionTitle", Text = titleStr, Position = UDim2.fromOffset(textX, hasDesc and 7 or 0), Size = UDim2.new(1, -104 - textX, 0, hasDesc and 20 or HEAD), Font = F_XBOLD, TextSize = 13, TextColor3 = T.dim})
                 if hasDesc then label(headB, {Text = tostring(o.Desc), Position = UDim2.fromOffset(textX, 28), Size = UDim2.new(1, -104 - textX, 0, 15), TextSize = 11, TextColor3 = T.dimmer}) end
                 local pillL2 = label(headB, {Name = "StatusPill", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -36, 0, 0), Size = UDim2.new(0, 70, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, Font = F_BOLD, TextSize = 11, TextColor3 = T.accent})
-                chev = chevron(headB, {Name = "Chevron", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0)})
+                chev = chevron(headB, {Name = "Chevron", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Visible = not o.Locked})
                 -- Isi ditempatkan tepat di bawah header (tanpa UIListLayout + garis pemisah).
                 inner = new("Frame", {Name = "SectionItems", Size = UDim2.new(1, 0, 0, 0), Position = UDim2.fromOffset(0, HEAD + 4), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.card, BackgroundTransparency = math.min(0.88, 0.8 + accDepth * 0.05), BorderSizePixel = 0, Visible = open}, sec)
                 corner(inner, 10)
@@ -1999,6 +2007,7 @@ function Sphinx:CreateWindow(C)
                 headB.MouseEnter:Connect(function() hover = true paint() end)
                 headB.MouseLeave:Connect(function() hover = false paint() end)
                 headB.MouseButton1Click:Connect(function()
+                    if o.Locked then return end
                     userOpen = not open setOpen(userOpen)
                 end)
                 paint()
@@ -2013,7 +2022,161 @@ function Sphinx:CreateWindow(C)
             end
             return sub
         end
-        K.Group = K.Accordion return K
+                function K:MultiDropdown(o)
+            o = o or {} local copy = {} for k, v in pairs(o) do copy[k] = v end copy.Multi = true
+            return K:Dropdown(copy)
+        end
+        function K:Panel(o)
+            o = o or {} local copy = {} for k, v in pairs(o) do copy[k] = v end copy.Open = true copy.Locked = true
+            return K:Accordion(copy)
+        end
+        function K:ColorPicker(o)
+            o = o or {} local flag = claimFlag((not o.NoSave) and (o.Flag or o.Title) or nil)
+            local function parseColor(v, fb)
+                if typeof(v) == "Color3" then return v end
+                if type(v) == "string" then
+                    local h = v:match("^#?(%x%x%x%x%x%x)$")
+                    if h then return Color3.fromRGB(tonumber(h:sub(1, 2), 16), tonumber(h:sub(3, 4), 16), tonumber(h:sub(5, 6), 16)) end
+                    local s3 = v:match("^#(%x%x%x)$")
+                    if s3 then return Color3.fromRGB(tonumber(s3:sub(1, 1), 16) * 17, tonumber(s3:sub(2, 2), 16) * 17, tonumber(s3:sub(3, 3), 16) * 17) end
+                elseif type(v) == "table" and #v >= 3 then
+                    return Color3.fromRGB(math.clamp(tonumber(v[1]) or 0, 0, 255), math.clamp(tonumber(v[2]) or 0, 0, 255), math.clamp(tonumber(v[3]) or 0, 0, 255))
+                end
+                return fb
+            end
+            local def = parseColor(o.Default, Color3.fromRGB(245, 245, 245))
+            local val = def
+            if flag and Data.Features[flag] ~= nil then val = parseColor(Data.Features[flag], def) end
+            local h, sat, bri = val:ToHSV()
+            local paintFn = nil local gen = 0
+            local function hex(c) return string.format("#%02X%02X%02X", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5)) end
+            local function apply(c, fireCb)
+                val = c h, sat, bri = c:ToHSV() gen = gen + 1
+                if paintFn then paintFn() end
+                persist(flag, hex(val))
+                if fireCb then fire(o.Callback, val) end
+            end
+            lazy(function()
+                local hasDesc = o.Desc ~= nil
+                local f = card(nil, false, o.Title, {7, 7, 12, 12})
+                new("UIListLayout", {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder}, f)
+                local head = new("Frame", {Name = "Head", Size = UDim2.new(1, 0, 0, hasDesc and 38 or 24), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = 1}, f)
+                textCol(head, o.Title or flag or "Color", o.Desc, 112)
+                local swatch = new("TextButton", {Name = "Swatch", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(64, 24), BackgroundColor3 = val, BorderSizePixel = 0, Text = hex(val), Font = F_BOLD, TextSize = 11, AutoButtonColor = false}, head)
+                corner(swatch, 6) stroke(swatch, T.stroke2, 1, 0)
+                local picker = new("Frame", {Name = "Picker", Size = UDim2.new(1, 0, 0, 104), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = 2, Visible = false}, f)
+                local sv = new("TextButton", {Name = "SaturationValue", Size = UDim2.new(1, -28, 1, 0), BackgroundColor3 = Color3.fromHSV(h, 1, 1), BorderSizePixel = 0, Text = "", AutoButtonColor = false, ClipsDescendants = true}, picker)
+                corner(sv, 8)
+                local whiteOv = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0}, sv)
+                new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1)})}, whiteOv)
+                local blackOv = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0}, sv)
+                new("UIGradient", {Rotation = 90, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0)})}, blackOv)
+                local svDot = new("Frame", {Name = "Cursor", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 3}, sv)
+                corner(svDot, 100) stroke(svDot, T.bg, 2, 0)
+                local hueBar = new("TextButton", {Name = "Hue", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(16, 104), BackgroundColor3 = WHITE, BorderSizePixel = 0, Text = "", AutoButtonColor = false, ClipsDescendants = true}, picker)
+                corner(hueBar, 8)
+                new("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromHSV(0, 1, 1)), ColorSequenceKeypoint.new(0.17, Color3.fromHSV(0.17, 1, 1)), ColorSequenceKeypoint.new(0.33, Color3.fromHSV(0.33, 1, 1)), ColorSequenceKeypoint.new(0.5, Color3.fromHSV(0.5, 1, 1)), ColorSequenceKeypoint.new(0.67, Color3.fromHSV(0.67, 1, 1)), ColorSequenceKeypoint.new(0.83, Color3.fromHSV(0.83, 1, 1)), ColorSequenceKeypoint.new(1, Color3.fromHSV(1, 1, 1))})}, hueBar)
+                local hueDot = new("Frame", {Name = "Cursor", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, h, 0), Size = UDim2.fromOffset(20, 3), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 3}, hueBar)
+                corner(hueDot, 100) stroke(hueDot, T.bg, 1, 0)
+                paintFn = function()
+                    swatch.BackgroundColor3 = val swatch.Text = hex(val)
+                    swatch.TextColor3 = (val.R * 0.299 + val.G * 0.587 + val.B * 0.114) > 0.6 and T.bg or WHITE
+                    sv.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
+                    svDot.Position = UDim2.new(sat, 0, 1 - bri, 0)
+                    hueDot.Position = UDim2.new(0.5, 0, h, 0)
+                end
+                paintFn()
+                swatch.MouseButton1Click:Connect(function() picker.Visible = not picker.Visible end)
+                local function fromSV(pos)
+                    local size = sv.AbsoluteSize if size.X <= 0 or size.Y <= 0 then return end
+                    sat = math.clamp((pos.X - sv.AbsolutePosition.X) / size.X, 0, 1)
+                    bri = 1 - math.clamp((pos.Y - sv.AbsolutePosition.Y) / size.Y, 0, 1)
+                    apply(Color3.fromHSV(h, sat, bri), true)
+                end
+                local function fromHue(pos)
+                    local size = hueBar.AbsoluteSize if size.Y <= 0 then return end
+                    h = math.clamp((pos.Y - hueBar.AbsolutePosition.Y) / size.Y, 0, 1)
+                    apply(Color3.fromHSV(h, sat, bri), true)
+                end
+                local function dragStart(fn)
+                    return function(pos) if tab.scroll then tab.scroll.ScrollingEnabled = false end fn(pos) return true end
+                end
+                local function dragEnd()
+                    if tab.scroll then tab.scroll.ScrollingEnabled = true end
+                    persist(flag, hex(val))
+                end
+                track(sv, dragStart(fromSV), function(_, _, _, _, pos) fromSV(pos) end, dragEnd)
+                track(hueBar, dragStart(fromHue), function(_, _, _, _, pos) fromHue(pos) end, dragEnd)
+            end)
+            if flag then
+                Data.Features[flag] = hex(val)
+                Reg[flag] = {Kind = "color", Def = hex(def), Set = function(v, fireCb) apply(parseColor(v, val), fireCb) end, Get = function() return val end}
+            end
+            if o.Callback then
+                local g = gen
+                task.defer(function() if gen == g and not dead then fire(o.Callback, val) end end)
+            end
+            return {Set = function(_, v, fireCb) apply(parseColor(v, val), fireCb) end, Get = function() return val end, GetHex = function() return hex(val) end}
+        end
+        function K:CardGrid(o)
+            o = o or {} local items = o.Items or o.Cards or o.Options or {}
+            local colsN = math.clamp(math.floor(tonumber(o.Columns) or 2), 1, 4)
+            local selected = o.Default
+            local paintFn = nil
+            local function itemTitle(it) return type(it) == "table" and tostring(it.Title or it.Name or "") or tostring(it) end
+            local function isSel(i, it) return selected == i or (selected ~= nil and tostring(selected) == itemTitle(it)) end
+            lazy(function()
+                local keys = {}
+                for _, it in ipairs(items) do keys[#keys + 1] = itemTitle(it) end
+                local hf = holder(0, true) reg(hf, table.concat(keys, " "))
+                local grid = new("Frame", {Name = "CardGrid", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, BorderSizePixel = 0}, hf)
+                new("UIGridLayout", {CellSize = UDim2.new(1 / colsN, -math.ceil(6 * (colsN - 1) / colsN), 0, tonumber(o.Height) or 76), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder}, grid)
+                local cells = {}
+                for i, it in ipairs(items) do
+                    local item = type(it) == "table" and it or {Title = tostring(it)}
+                    local cell = new("TextButton", {Name = "GridCard", BackgroundColor3 = T.card, BackgroundTransparency = cardTr, BorderSizePixel = 0, Text = "", AutoButtonColor = false, LayoutOrder = i}, grid)
+                    corner(cell, 10)
+                    local cellStroke = stroke(cell, T.accent, 1, 1)
+                    local tx = 12
+                    if item.Icon ~= nil and item.Icon ~= "" then
+                        local ic = new("ImageLabel", {Name = "Icon", Size = UDim2.fromOffset(22, 22), Position = UDim2.fromOffset(12, 10), BackgroundTransparency = 1, ImageColor3 = WHITE}, cell)
+                        setIcon(ic, item.Icon) tx = 42
+                    end
+                    label(cell, {Name = "Title", Text = itemTitle(item), Position = UDim2.fromOffset(tx, 10), Size = UDim2.new(1, -tx - 10, 0, 18), Font = F_XBOLD, TextSize = 13})
+                    if item.Desc ~= nil then
+                        label(cell, {Name = "Content", Text = tostring(item.Desc), Position = UDim2.fromOffset(12, 38), Size = UDim2.new(1, -24, 0, 30), Font = F_MED, TextSize = 11, TextColor3 = T.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
+                    end
+                    cells[i] = {cell = cell, stroke = cellStroke, item = item}
+                    cell.MouseEnter:Connect(function() cell.BackgroundColor3 = T.card2 cell.BackgroundTransparency = cardHoverTr end)
+                    cell.MouseLeave:Connect(function() cell.BackgroundColor3 = T.card cell.BackgroundTransparency = cardTr end)
+                    cell.MouseButton1Click:Connect(function()
+                        selected = i
+                        if paintFn then paintFn() end
+                        fire(item.Callback, item, i)
+                        fire(o.Callback, item, i)
+                    end)
+                end
+                paintFn = function()
+                    for i, c in ipairs(cells) do c.stroke.Transparency = isSel(i, c.item) and 0 or 1 end
+                end
+                paintFn()
+            end)
+            return {Set = function(_, v) selected = v if paintFn then paintFn() end end, Get = function() return selected end}
+        end
+        K.Group = K.Accordion
+        for _, name in ipairs({"Section", "Divider", "Label", "Paragraph", "Card", "Info", "Button", "ButtonRow", "Buttons", "Toggle", "Slider", "Textbox", "TextBox", "Input", "Dropdown", "MultiDropdown", "Keybind", "Bind", "ColorPicker", "CardGrid", "Accordion", "Group", "Panel"}) do
+            local fn = K[name]
+            if fn then
+                K[name] = function(self, o, ...)
+                    local prev = curCol
+                    if type(o) == "table" and tonumber(o.Column) then curCol = math.clamp(math.floor(tonumber(o.Column)), 1, 2) end
+                    local res = fn(self, o, ...)
+                    curCol = prev
+                    return res
+                end
+            end
+        end
+        return K
     end
     function applySearch(tab, q)
         if not tab then return end
@@ -2104,7 +2267,17 @@ function Sphinx:CreateWindow(C)
         t.btnFrame.BackgroundTransparency = 0 t.ind.Visible = true t.tstroke.Transparency = 0
         t.nameL.TextColor3 = T.tabAct t.iconL.ImageColor3 = T.tabAct
         if t.letter then t.letter.TextColor3 = T.tabAct end
-        t.page.Visible = true headTitle.Text = trText(t.name)
+        t.page.Visible = true headTitle.Text = trText(t.name) footL.Text = t.subtitle or footDefault
+    end
+    local function makeColumns(sc)
+        local holderF = new("Frame", {Name = "Columns", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = 0}, sc)
+        local colFrames = {}
+        for i = 1, 2 do
+            local cf = new("Frame", {Name = "Column" .. i, Size = UDim2.new(0.5, -3, 0, 0), Position = UDim2.new(i == 1 and 0 or 0.5, i == 1 and 0 or 3, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, BorderSizePixel = 0}, holderF)
+            new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, cf)
+            colFrames[i] = cf
+        end
+        return colFrames
     end
     function Window:Tab(o)
         if dead then
@@ -2124,7 +2297,12 @@ function Sphinx:CreateWindow(C)
             end
             -- Label grup: teks saja, tanpa garis gradient di sampingnya.
             local gl = label(tabScroll, {Name = "TabGroup", Text = string.upper(tostring(group)), Size = UDim2.new(1, 0, 0, 22), Font = F_XBOLD, TextSize = 10, TextColor3 = T.groupTxt, TextTruncate = Enum.TextTruncate.None, TextYAlignment = Enum.TextYAlignment.Bottom, RichText = true, LayoutOrder = order})
-            new("UIPadding", {PaddingBottom = UDim.new(0, 2), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4)}, gl)
+            local groupIcon = isImageSpec(o.GroupIcon)
+            new("UIPadding", {PaddingBottom = UDim.new(0, 2), PaddingLeft = UDim.new(0, groupIcon and 22 or 4), PaddingRight = UDim.new(0, 4)}, gl)
+            if groupIcon then
+                local gic = new("ImageLabel", {Name = "GroupIcon", Size = UDim2.fromOffset(14, 14), Position = UDim2.fromOffset(4, 5), BackgroundTransparency = 1, ImageColor3 = T.groupTxt}, gl)
+                setIcon(gic, o.GroupIcon)
+            end
             if buildingSys then sysHeader = gl end
         end
         local order
@@ -2161,7 +2339,8 @@ function Sphinx:CreateWindow(C)
             return sc
         end
         local scroll = mkScroll()
-        local rec = {name = name, btnFrame = btnFrame, iconL = iconL, letter = letter, nameL = nameL, count = count, scroll = scroll, page = page, items = {}, ind = ind, tstroke = tstroke, built = false, draining = false, pending = {}}
+        local colFrames = (tonumber(o.Columns) and tonumber(o.Columns) >= 2) and makeColumns(scroll) or nil
+        local rec = {name = name, subtitle = (type(o.Subtitle) == "string" and o.Subtitle) or (type(o.SubTitle) == "string" and o.SubTitle) or nil, btnFrame = btnFrame, iconL = iconL, letter = letter, nameL = nameL, count = count, scroll = scroll, page = page, items = {}, ind = ind, tstroke = tstroke, built = false, draining = false, pending = {}, columns = colFrames}
         tabOrder[#tabOrder + 1] = rec if not tabsByName[name] then tabsByName[name] = rec end
         tbtn.MouseEnter:Connect(function()
             if curTab ~= rec then btnFrame.BackgroundTransparency = 0.55 end
@@ -2171,7 +2350,7 @@ function Sphinx:CreateWindow(C)
         end)
         tbtn.MouseButton1Click:Connect(function() rec.picked = true setActive(rec) end)
         local subs, pills, activeSub = {}, nil, nil
-        local K = makeComponents(rec, function() return activeSub and activeSub.scroll or scroll end, nil)
+        local K = makeComponents(rec, function() return activeSub and activeSub.scroll or scroll end, nil, colFrames)
         function K:Select() rec.picked = true setActive(rec) end
         local function selectSub(x)
             activeSub = x rec.scroll = x.scroll
@@ -2216,7 +2395,8 @@ function Sphinx:CreateWindow(C)
                 end
                 selectSub(v)
             end
-            return makeComponents({name = rec.name, root = rec, scroll = sc, items = rec.items}, sc, nil)
+            local subCols = (tonumber(so.Columns) and tonumber(so.Columns) >= 2) and makeColumns(sc) or nil
+            return makeComponents({name = rec.name, root = rec, scroll = sc, items = rec.items}, sc, nil, subCols)
         end
         if buildingSys and not sysTab then sysTab = rec end
         function K:SetBadge(n)
@@ -2224,9 +2404,22 @@ function Sphinx:CreateWindow(C)
             badgeL.Text = (v > 99) and "99+" or tostring(v)
             badgeF.Size = UDim2.fromOffset((v > 9) and 24 or 16, 16)
         end
-        K.Name = name K.Scroll = scroll K.Items = rec.items K.Rec = rec
+        K.Name = name K.Subtitle = rec.subtitle K.Scroll = scroll K.Items = rec.items K.Rec = rec
         if not buildingSys and (not curTab or (curTab == sysTab and not sysTab.picked)) then setActive(rec) end
         return K
+    end
+    function Window:Group(go)
+        if type(go) == "string" then go = {Title = go} end
+        go = go or {}
+        local G = {Title = go.Title or go.Name, Icon = go.Icon}
+        function G:Tab(o)
+            if type(o) == "string" then o = {Title = o} end
+            o = o or {} local copy = {} for k, v in pairs(o) do copy[k] = v end
+            if copy.Group == nil then copy.Group = G.Title end
+            if copy.GroupIcon == nil then copy.GroupIcon = G.Icon end
+            return Window:Tab(copy)
+        end
+        return G
     end
     -- ====== CARD (floating, di luar window) ======
     -- Window:Card({Icon=..., Spin=bool, Lines={...}}) -> handle (SetLine, SetLines, SetIcon, SetIconColor, Spin, SetVisible, Destroy)
@@ -2372,6 +2565,7 @@ function Sphinx:CreateWindow(C)
         if tonumber(o.Duration) then task.delay(math.clamp(tonumber(o.Duration), 0.1, 3600), function() H:Destroy() end) end
         return H
     end
+    Window.StatusCard = Window.Card
     function Window:CardPosition(pos)
         if dead or typeof(pos) ~= "UDim2" then return end
         cardPos = pos
