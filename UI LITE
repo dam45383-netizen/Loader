@@ -1,7 +1,8 @@
 -- Sphinx_Airflow.lua
 -- Komponen = Airflow UI, cara manggil = API Sphinx, theme default = "Sphinx".
--- Yang dibuat ala Sphinx: pill/launcher, logo, background, sistem icon (paket Icons.lua + lucide + craft),
--- checkbox Toggle, dan panel Dropdown yang geser dari kanan. Tab Fleet (loader GitHub pihak ketiga) dimatikan.
+-- Yang dibuat ala Sphinx: pill/launcher, logo, background kanan bawah, sistem icon (paket Icons.lua + lucide + craft),
+-- checkbox Toggle, panel Dropdown yang geser dari kanan, accordion header tanpa latar, komponen transparan,
+-- dan Optimize dekorasi di Settings. Tab Fleet (loader GitHub pihak ketiga) dimatikan.
 -- Kode Airflow asli ada di bagian atas; layer Sphinx ada di paling bawah ("SPHINX API LAYER").
 --
 -- Contoh:
@@ -725,12 +726,15 @@ local function w(c)
         a(c,{Color=b.Stroke,Transparency=0},.35)
     end)
 end
+local CARD_T=.45
 local function C(c,d)
     c.MouseEnter:Connect(function()
         a(d,{Color=b.StrokeHover},.12)
+        a(c,{BackgroundTransparency=.28},.12)
     end)
     c.MouseLeave:Connect(function()
         a(d,{Color=b.Stroke},.25)
+        a(c,{BackgroundTransparency=CARD_T},.25)
     end)
 end
 local ah={[Enum.KeyCode.LeftControl]="LCtrl",[Enum.KeyCode.RightControl]="RCtrl",[Enum.KeyCode.LeftShift]="LShift",[Enum.KeyCode.RightShift]="RShift",[Enum.KeyCode.LeftAlt]="LAlt",[Enum.KeyCode.RightAlt]="RAlt",[Enum.KeyCode.Return]="Enter",[Enum.KeyCode.Escape]="Esc",[Enum.KeyCode.Backspace]="Backspace"}
@@ -765,7 +769,7 @@ local function Y(e,f,a)
     end}
 end
 local function B(d,g,i,k)
-    local f={Size=UDim2.new(1,0,0,i),BackgroundColor3=b.Surface2,BorderSizePixel=0,LayoutOrder=d:_nextOrder(),Parent=d.List}
+    local f={Size=UDim2.new(1,0,0,i),BackgroundColor3=b.Surface2,BackgroundTransparency=CARD_T,BorderSizePixel=0,LayoutOrder=d:_nextOrder(),Parent=d.List}
     if g=="TextButton"then
         f.AutoButtonColor=false
         f.Text=""
@@ -1010,7 +1014,7 @@ function j:Slider(g)
     local y,Q=B(self,D,u,g)
     C(y,Q)
     f{Position=UDim2.fromOffset(14,12),Size=UDim2.new(1,-120,0,18),Text=g.Name or"Slider",Parent=y}
-    local r=c(D,{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-10,0,9),Size=UDim2.fromOffset(40,24),BackgroundColor3=b.Surface,BorderSizePixel=0,ClipsDescendants=true,Parent=y})
+    local r=c(D,{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-10,0,9),Size=UDim2.fromOffset(40,24),BackgroundColor3=b.Surface,BackgroundTransparency=.25,BorderSizePixel=0,ClipsDescendants=true,Parent=y})
     e(r,UDim.new(0,6))
     local K=h(r)
     local z=f{Size=UDim2.new(1,0,1,0),TextSize=13,TextColor3=b.Accent,TextXAlignment=Enum.TextXAlignment.Center,TextTruncate=Enum.TextTruncate.None,Parent=r}
@@ -1043,7 +1047,7 @@ function j:Slider(g)
             H(false)
         end
     end)
-    local v=c(D,{Position=UDim2.new(0,14,0,u-18),Size=UDim2.new(1,-28,0,5),BackgroundColor3=b.Surface3,BorderSizePixel=0,Parent=y})
+    local v=c(D,{Position=UDim2.new(0,14,0,u-18),Size=UDim2.new(1,-28,0,5),BackgroundColor3=b.Surface3,BackgroundTransparency=.35,BorderSizePixel=0,Parent=y})
     e(v,UDim.new(1,0))
     local R=c(D,{Size=UDim2.new(0,0,1,0),BackgroundColor3=b.Accent,BorderSizePixel=0,Parent=v})
     e(R,UDim.new(1,0))
@@ -1193,7 +1197,7 @@ function j:Dropdown(d)
     p.ClipsDescendants=true
     local I=c("TextButton",{Size=UDim2.new(1,0,0,u),BackgroundTransparency=1,Text="",AutoButtonColor=false,Parent=p})
     local S,T=D(I,d.Name or"Dropdown",d.Desc,180)
-    local q=c(z,{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-10,.5,0),Size=UDim2.fromOffset(60,r),BackgroundColor3=b.Surface,BorderSizePixel=0,ClipsDescendants=true,Parent=I})
+    local q=c(z,{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-10,.5,0),Size=UDim2.fromOffset(60,r),BackgroundColor3=b.Surface,BackgroundTransparency=.25,BorderSizePixel=0,ClipsDescendants=true,Parent=I})
     e(q,UDim.new(0,6))
     local U=h(q)
     local J=f{Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-34,1,0),TextColor3=b.Muted,TextSize=13,TextTruncate=Enum.TextTruncate.None,ClipsDescendants=true,Parent=q}
@@ -1477,7 +1481,7 @@ end
 function j:Input(f)
     local k,p,t,q,r
     f,k,p,t,q,r=y(self,f,{Title="Name",Description="Desc",PlaceholderText="Placeholder",CurrentValue="Default",Value="Default"},"Frame",160,"Input")
-    local g=c("Frame",{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-10,.5,0),Size=UDim2.fromOffset(170,30),BackgroundColor3=b.Surface,BorderSizePixel=0,Parent=k})
+    local g=c("Frame",{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-10,.5,0),Size=UDim2.fromOffset(170,30),BackgroundColor3=b.Surface,BackgroundTransparency=.25,BorderSizePixel=0,Parent=k})
     e(g,UDim.new(0,6))
     local s=h(g)
     local l=f.Icon
@@ -1551,7 +1555,7 @@ function j:Keybind(g)
     if type(g.Default)=="string"then
         g.Default=Enum.KeyCode[g.Default]
     end
-    local i=c("TextButton",{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-10,.5,0),Size=UDim2.fromOffset(44,r),BackgroundColor3=b.Surface,BorderSizePixel=0,Text="",AutoButtonColor=false,ClipsDescendants=true,Parent=o})
+    local i=c("TextButton",{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-10,.5,0),Size=UDim2.fromOffset(44,r),BackgroundColor3=b.Surface,BackgroundTransparency=.25,BorderSizePixel=0,Text="",AutoButtonColor=false,ClipsDescendants=true,Parent=o})
     e(i,UDim.new(0,6))
     local v=h(i)
     local j=f{Size=UDim2.new(1,0,1,0),TextSize=13,TextColor3=b.Muted,TextXAlignment=Enum.TextXAlignment.Center,TextTruncate=Enum.TextTruncate.None,Parent=i}
@@ -1641,7 +1645,7 @@ function j:ColorPicker(j)
     local x=c(k,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,0,0),Size=UDim2.fromOffset(18,5),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0,ZIndex=3,Parent=r})
     e(x,UDim.new(1,0))
     h(x,b.AccentDark,.4)
-    local I=c(k,{Position=UDim2.fromOffset(6,122),Size=UDim2.fromOffset(118,28),BackgroundColor3=b.Surface,BorderSizePixel=0,Parent=p})
+    local I=c(k,{Position=UDim2.fromOffset(6,122),Size=UDim2.fromOffset(118,28),BackgroundColor3=b.Surface,BackgroundTransparency=.25,BorderSizePixel=0,Parent=p})
     e(I,UDim.new(0,6))
     local L=h(I)
     local s=c("TextBox",{Position=UDim2.fromOffset(14,0),Size=UDim2.new(1,-24,1,0),BackgroundTransparency=1,Text="",TextTruncate=Enum.TextTruncate.None,ClipsDescendants=false,TextColor3=b.Text,TextSize=13,FontFace=i.Regular,TextXAlignment=Enum.TextXAlignment.Left,ClearTextOnFocus=false,Parent=I})
@@ -1762,7 +1766,7 @@ function j:Stepper(g)
     local x=g.Step or 1
     local K=g.Suffix or""
     local z=Y(k,q,x)
-    local j=c("Frame",{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-10,.5,0),Size=UDim2.fromOffset(0,r),AutomaticSize=Enum.AutomaticSize.X,BackgroundColor3=b.Surface,BorderSizePixel=0,Parent=p})
+    local j=c("Frame",{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-10,.5,0),Size=UDim2.fromOffset(0,r),AutomaticSize=Enum.AutomaticSize.X,BackgroundColor3=b.Surface,BackgroundTransparency=.25,BorderSizePixel=0,Parent=p})
     e(j,UDim.new(0,6))
     local A=h(j)
     c("UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,SortOrder=Enum.SortOrder.LayoutOrder,VerticalAlignment=Enum.VerticalAlignment.Center,Parent=j})
@@ -1866,7 +1870,7 @@ function j:Progress(d)
         f{Position=UDim2.fromOffset(14,j+20),Size=UDim2.new(1,-110,0,17),Text=d.Desc,TextSize=13,FontFace=i.Regular,TextColor3=b.Muted,Parent=h}
     end
     local o=f{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-14,0,j),Size=UDim2.fromOffset(90,18),TextXAlignment=Enum.TextXAlignment.Right,TextSize=13,TextColor3=b.Accent,Parent=h}
-    local p=c("Frame",{Position=UDim2.new(0,14,1,-16),Size=UDim2.new(1,-28,0,5),BackgroundColor3=b.Surface3,BorderSizePixel=0,Parent=h})
+    local p=c("Frame",{Position=UDim2.new(0,14,1,-16),Size=UDim2.new(1,-28,0,5),BackgroundColor3=b.Surface3,BackgroundTransparency=.35,BorderSizePixel=0,Parent=h})
     e(p,UDim.new(1,0))
     local l=c("Frame",{Size=UDim2.new(0,0,1,0),BackgroundColor3=d.Color or b.Accent,BorderSizePixel=0,Parent=p})
     e(l,UDim.new(1,0))
@@ -2076,14 +2080,14 @@ function j:_cardGrid(cfg,typeName,getItems)
     local function applyVisual(card,isOn,animate)
         local speed=animate and .15 or 0
         a(card.stroke,{Color=isOn and b.Accent or b.Stroke,Thickness=isOn and 2 or 1},speed)
-        a(card.frame,{BackgroundColor3=isOn and b.Surface3 or b.Surface2},speed)
+        a(card.frame,{BackgroundColor3=isOn and b.Surface3 or b.Surface2,BackgroundTransparency=isOn and .25 or CARD_T},speed)
         a(card.badge,{BackgroundTransparency=isOn and 0 or 1},speed)
         a(card.check,{TextTransparency=isOn and 0 or 1},speed)
         a(card.label,{TextColor3=isOn and b.Text or b.Muted},speed)
     end
 
     local function buildCard(item,order)
-        local frame=c("TextButton",{Name="Card",AutoButtonColor=false,Text="",ClipsDescendants=true,BackgroundColor3=b.Surface2,BorderSizePixel=0,LayoutOrder=order,Parent=grid})
+        local frame=c("TextButton",{Name="Card",AutoButtonColor=false,Text="",ClipsDescendants=true,BackgroundColor3=b.Surface2,BackgroundTransparency=CARD_T,BorderSizePixel=0,LayoutOrder=order,Parent=grid})
         e(frame)
         local stroke=h(frame,b.Stroke)
         local image=c("ImageLabel",{AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,10),Size=UDim2.new(.72,0,1,-44),BackgroundTransparency=1,ScaleType=Enum.ScaleType.Fit,ImageColor3=item.IconColor or Color3.new(1,1,1),Parent=frame})
@@ -2459,6 +2463,22 @@ function d.Window(Z,m)
     j.Body=n
     e(n,UDim.new(0,10))
     j.BodyStroke=h(n,b.Stroke)
+    -- Background ala Sphinx txt: nempel kanan bawah Body, aspect 0.667 dari tinggi,
+    -- memudar ke kiri supaya sidebar/konten tetap kontras.
+    -- Window({Background = "rbxassetid://..."}) menggantinya, Background = false mematikannya,
+    -- BackgroundAspect mengganti rasio, BackgroundTransparency mengganti kepekatan gambar.
+    do
+        local bgImage=m.Background
+        if bgImage==nil then
+            bgImage=s.Bg
+        end
+        if type(bgImage)=="string"and bgImage~=""then
+            local bg=c("ImageLabel",{Name="Background",AnchorPoint=Vector2.new(1,1),Position=UDim2.fromScale(1,1),Size=UDim2.fromScale(1,1),BackgroundTransparency=1,BorderSizePixel=0,Image=bgImage,ImageTransparency=m.BackgroundTransparency or .15,ScaleType=Enum.ScaleType.Fit,ZIndex=0,Parent=n})
+            c("UIAspectRatioConstraint",{AspectRatio=m.BackgroundAspect or .667,AspectType=Enum.AspectType.FitWithinMaxSize,DominantAxis=Enum.DominantAxis.Height,Parent=bg})
+            c("UIGradient",{Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.4,0),NumberSequenceKeypoint.new(1,0)}),Parent=bg})
+            j.BackgroundImage=bg
+        end
+    end
     L(n)
     x(n,UDim2.fromOffset(500,180),UDim2.new(.5,0,1,8),.86,270)
     x(n,UDim2.fromOffset(130,60),UDim2.new(0,-10,1,-10),.75,90)
@@ -2514,16 +2534,6 @@ function d.Window(Z,m)
     j.Content=C
     j._outLayer=c(G,{Name="TransitionOut",Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Visible=false,ZIndex=2,Parent=C})
     j._inLayer=c(G,{Name="TransitionIn",Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Visible=false,ZIndex=3,Parent=C})
-    -- Background ala Sphinx (gambar di belakang isi tab). Window({Background = "rbxassetid://..."}) menggantinya, Background = false mematikannya.
-    do
-        local bgImage=m.Background
-        if bgImage==nil then
-            bgImage=s.Bg
-        end
-        if type(bgImage)=="string"and bgImage~=""then
-            j.BackgroundImage=c("ImageLabel",{Name="Background",AnchorPoint=Vector2.new(1,1),Position=UDim2.fromScale(1,1),Size=UDim2.fromScale(1,1),BackgroundTransparency=1,BorderSizePixel=0,Image=bgImage,ImageTransparency=m.BackgroundTransparency or .15,ScaleType=Enum.ScaleType.Fit,ZIndex=0,Parent=C})
-        end
-    end
     local u=c("TextButton",{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-14,0,14),Size=UDim2.fromOffset(32,32),BackgroundColor3=b.Surface2,BackgroundTransparency=1,Text="×",TextColor3=b.Muted,TextSize=26,FontFace=i.Medium,AutoButtonColor=false,ZIndex=5,Parent=C})
     t(u,0,0,1,0)
     e(u,UDim.new(0,8))
@@ -3644,7 +3654,7 @@ function g:_createSearch()
     local sidebar=list.Parent
     list.Position=list.Position+UDim2.fromOffset(0,38)
     list.Size=list.Size-UDim2.fromOffset(0,38)
-    local box=c("Frame",{Name="Search",Position=UDim2.fromOffset(16,78),Size=UDim2.new(1,-32,0,30),BackgroundColor3=b.Surface,BorderSizePixel=0,Parent=sidebar})
+    local box=c("Frame",{Name="Search",Position=UDim2.fromOffset(16,78),Size=UDim2.new(1,-32,0,30),BackgroundColor3=b.Surface,BackgroundTransparency=.35,BorderSizePixel=0,Parent=sidebar})
     e(box,UDim.new(0,7))
     local boxStroke=h(box)
     local icon=c("ImageLabel",{AnchorPoint=Vector2.new(0,.5),Position=UDim2.new(0,9,.5,0),Size=UDim2.fromOffset(14,14),BackgroundTransparency=1,ImageColor3=b.Muted,ScaleType=Enum.ScaleType.Fit,Parent=box})
@@ -4025,7 +4035,7 @@ function g:_createThemeButton()
     v(icon,"palette")
     table.insert(self._controls,button)
     local backdrop=c("TextButton",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text="",AutoButtonColor=false,Visible=false,ZIndex=29,Parent=self.Content})
-    local panel=c("Frame",{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-14,0,52),Size=UDim2.fromOffset(200,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundColor3=b.Surface,BorderSizePixel=0,Visible=false,ZIndex=30,Parent=self.Content})
+    local panel=c("Frame",{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-14,0,52),Size=UDim2.fromOffset(200,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundColor3=b.Surface,BackgroundTransparency=.12,BorderSizePixel=0,Visible=false,ZIndex=30,Parent=self.Content})
     e(panel,UDim.new(0,8))
     h(panel,b.Stroke)
     t(panel,6,6,6,6)
@@ -4376,7 +4386,7 @@ do
         local act = (isCard and type(o.Button) == "table") and o.Button or nil
         local frame = new("Frame", {
             Name = "Card", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-            BackgroundColor3 = th.Surface2, BorderSizePixel = 0, LayoutOrder = air:_nextOrder(),
+            BackgroundColor3 = th.Surface2, BackgroundTransparency = 0.45, BorderSizePixel = 0, LayoutOrder = air:_nextOrder(),
         }, air.List)
         corner(frame, 8)
         stroke(frame)
@@ -4410,7 +4420,7 @@ do
             local txt = tostring(act.Text or "OK")
             local b = new("TextButton", {
                 AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 136, 0.5, 0),
-                Size = UDim2.fromOffset(math.max(64, #txt * 8 + 26), 28), BackgroundColor3 = th.Surface3, BorderSizePixel = 0,
+                Size = UDim2.fromOffset(math.max(64, #txt * 8 + 26), 28), BackgroundColor3 = th.Surface3, BackgroundTransparency = 0.25, BorderSizePixel = 0,
                 AutoButtonColor = false, Text = txt, FontFace = Airflow.Fonts.Medium, TextSize = 13, TextColor3 = th.Text,
             }, frame)
             corner(b, 6)
@@ -4450,11 +4460,11 @@ do
         }, layer)
         local panel = new("Frame", {
             Name = "Panel", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, DD_W + 10, 0, 0), Size = UDim2.new(0, DD_W, 1, 0),
-            BackgroundColor3 = th.Surface, BorderSizePixel = 0, ClipsDescendants = true, Active = true, ZIndex = 62,
+            BackgroundColor3 = th.Surface, BackgroundTransparency = 0.12, BorderSizePixel = 0, ClipsDescendants = true, Active = true, ZIndex = 62,
         }, layer)
         new("Frame", {Name = "LeftBorder", Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = th.Stroke, BorderSizePixel = 0, ZIndex = 66}, panel)
         local sbox = new("Frame", {
-            Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 26), BackgroundColor3 = th.Surface2, BorderSizePixel = 0, ZIndex = 63,
+            Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 26), BackgroundColor3 = th.Surface2, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 63,
         }, panel)
         corner(sbox, 6)
         local search = new("TextBox", {
@@ -4468,7 +4478,7 @@ do
         local function smallBtn(text, x, w)
             local b = new("TextButton", {
                 AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, x, 0, 40), Size = UDim2.fromOffset(w, 22),
-                BackgroundColor3 = th.Surface3, BorderSizePixel = 0, AutoButtonColor = false, Text = text,
+                BackgroundColor3 = th.Surface3, BackgroundTransparency = 0.25, BorderSizePixel = 0, AutoButtonColor = false, Text = text,
                 FontFace = Airflow.Fonts.Medium, TextSize = 12, TextColor3 = th.Text, ZIndex = 63,
             }, panel)
             corner(b, 6)
@@ -4501,7 +4511,7 @@ do
                 local r = H.rows[i]
                 if r and r.gen == H.gen then
                     r.on = on
-                    r.btn.BackgroundTransparency = on and 0 or 1
+                    r.btn.BackgroundTransparency = on and 0.35 or 1
                     r.ck.Visible = on
                 end
             end
@@ -4549,7 +4559,7 @@ do
             setIcon(ck, "check")
             r = {btn = b, lbl = l, ck = ck, name = "", low = "", on = false}
             b.MouseButton1Click:Connect(function() pick(r) end)
-            b.MouseEnter:Connect(function() if not r.on then b.BackgroundTransparency = 0.6 end end)
+            b.MouseEnter:Connect(function() if not r.on then b.BackgroundTransparency = 0.55 end end)
             b.MouseLeave:Connect(function() if not r.on then b.BackgroundTransparency = 1 end end)
             H.rows[i] = r
             return r
@@ -4724,14 +4734,14 @@ do
             local keys = {}
             for i, it in ipairs(list) do
                 local b = new("TextButton", {
-                    Size = UDim2.new(1 / n, -math.ceil(8 * (n - 1) / n), 1, 0), BackgroundColor3 = th.Surface2, BorderSizePixel = 0,
+                    Size = UDim2.new(1 / n, -math.ceil(8 * (n - 1) / n), 1, 0), BackgroundColor3 = th.Surface2, BackgroundTransparency = 0.45, BorderSizePixel = 0,
                     AutoButtonColor = false, Text = tostring(it.Title or "Button"), FontFace = Airflow.Fonts.Medium, TextSize = 14,
                     TextColor3 = th.Text, LayoutOrder = i,
                 }, row)
                 corner(b, 8)
                 local bs = stroke(b)
-                b.MouseEnter:Connect(function() tween(bs, {Color = T().StrokeHover}, 0.12) end)
-                b.MouseLeave:Connect(function() tween(bs, {Color = T().Stroke}, 0.25) end)
+                b.MouseEnter:Connect(function() tween(bs, {Color = T().StrokeHover}, 0.12) tween(b, {BackgroundTransparency = 0.28}, 0.12) end)
+                b.MouseLeave:Connect(function() tween(bs, {Color = T().Stroke}, 0.25) tween(b, {BackgroundTransparency = 0.45}, 0.25) end)
                 b.MouseButton1Click:Connect(function() fire(it.Callback) end)
                 keys[#keys + 1] = tostring(it.Title)
             end
@@ -4756,7 +4766,7 @@ do
                 local th = T()
                 local box = new("Frame", {
                     Name = "Checkbox", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
-                    Size = UDim2.fromOffset(24, 24), BackgroundColor3 = th.Surface3, BorderSizePixel = 0, ZIndex = 3,
+                    Size = UDim2.fromOffset(24, 24), BackgroundColor3 = th.Surface3, BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 3,
                 }, frame)
                 corner(box, 7)
                 local edge = stroke(box, th.StrokeHover)
@@ -4769,6 +4779,7 @@ do
                     local on = obj.Value == true
                     local cur = T()
                     box.BackgroundColor3 = on and cur.Accent or cur.Surface3
+                    box.BackgroundTransparency = on and 0 or 0.25
                     edge.Transparency = on and 1 or 0
                     chk.ImageColor3 = cur.AccentDark
                     chk.Visible = on
@@ -4976,46 +4987,53 @@ do
             local title = tostring(o.Title or "Section")
             local hasDesc = o.Desc ~= nil and tostring(o.Desc) ~= ""
             local hasIcon = o.Icon ~= nil and o.Icon ~= ""
+            local HEAD = hasDesc and 48 or 38
             local holder = new("Frame", {
                 Name = "Accordion", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
                 BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = air:_nextOrder(),
             }, air.List)
-            new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8)}, holder)
+            new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2)}, holder)
+            -- Header tanpa latar ala Sphinx txt; status terbuka/hover hanya lewat warna teks, ikon, chevron.
             local head = new("TextButton", {
-                Name = "Header", Size = UDim2.new(1, 0, 0, hasDesc and 54 or 42), BackgroundColor3 = th.Surface2,
+                Name = "Header", Size = UDim2.new(1, 0, 0, HEAD), BackgroundTransparency = 1,
                 BorderSizePixel = 0, AutoButtonColor = false, Text = "", LayoutOrder = 1,
             }, holder)
-            corner(head, 8)
-            local hs = stroke(head)
-            local tx = 14
+            local tx = hasIcon and 34 or 10
             local icon
             if hasIcon then
                 icon = new("ImageLabel", {
-                    AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0), Size = UDim2.fromOffset(16, 16),
+                    AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.fromOffset(18, 18),
                     BackgroundTransparency = 1, ImageColor3 = th.Muted, ScaleType = Enum.ScaleType.Fit,
                 }, head)
-                setIcon(icon, o.Icon)
-                tx = 38
+                if not setIcon(icon, o.Icon) then
+                    icon:Destroy()
+                    icon = label(head, {
+                        Text = string.upper(string.sub(title, 1, 1)), Position = UDim2.fromOffset(7, 0),
+                        Size = UDim2.fromOffset(24, HEAD), TextXAlignment = Enum.TextXAlignment.Center,
+                        FontFace = Airflow.Fonts.Bold, TextSize = 15, TextColor3 = th.Muted,
+                        TextTruncate = Enum.TextTruncate.None,
+                    })
+                end
             end
             local titleL = label(head, {
-                Position = UDim2.fromOffset(tx, hasDesc and 9 or 0), Size = UDim2.new(1, -(tx + 40), 0, hasDesc and 18 or 42),
-                Text = title, TextColor3 = th.Muted,
+                Position = UDim2.fromOffset(tx, hasDesc and 6 or 0), Size = UDim2.new(1, -(tx + 40), 0, hasDesc and 20 or HEAD),
+                Text = title, FontFace = Airflow.Fonts.Bold, TextColor3 = th.Muted,
             })
             if hasDesc then
                 label(head, {
-                    Position = UDim2.fromOffset(tx, 28), Size = UDim2.new(1, -(tx + 40), 0, 16), Text = tostring(o.Desc),
-                    TextSize = 13, FontFace = Airflow.Fonts.Regular, TextColor3 = th.Muted,
+                    Position = UDim2.fromOffset(tx, 26), Size = UDim2.new(1, -(tx + 40), 0, 16), Text = tostring(o.Desc),
+                    TextSize = 11, FontFace = Airflow.Fonts.Regular, TextColor3 = th.Muted,
                 })
             end
             local chev = new("ImageLabel", {
-                AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -22, 0.5, 0), Size = UDim2.fromOffset(16, 16),
+                AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(18, 18),
                 BackgroundTransparency = 1, ImageColor3 = th.Muted, ScaleType = Enum.ScaleType.Fit,
             }, head)
             if not setIcon(chev, "chevron-right") then
                 chev:Destroy()
                 chev = label(head, {
-                    AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -22, 0.5, 0), Size = UDim2.fromOffset(18, 18),
-                    Text = "›", TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = th.Muted,
+                    AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(18, 18),
+                    Text = "\u{203a}", TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = th.Muted,
                     TextTruncate = Enum.TextTruncate.None,
                 })
             end
@@ -5023,14 +5041,16 @@ do
                 Name = "Body", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
                 BorderSizePixel = 0, Visible = false, LayoutOrder = 2,
             }, holder)
-            new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8)}, body)
-            new("UIPadding", {PaddingLeft = UDim.new(0, 10)}, body)
+            new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6)}, body)
+            new("UIPadding", {PaddingBottom = UDim.new(0, 8)}, body)
 
             local open, hover = false, false
             local function paint()
                 local c = (open or hover) and T().Text or T().Muted
                 tween(titleL, {TextColor3 = c}, 0.12)
-                if icon then tween(icon, {ImageColor3 = c}, 0.12) end
+                if icon then
+                    if icon:IsA("ImageLabel") then tween(icon, {ImageColor3 = c}, 0.12) else tween(icon, {TextColor3 = c}, 0.12) end
+                end
                 if chev:IsA("ImageLabel") then tween(chev, {ImageColor3 = c}, 0.12) else tween(chev, {TextColor3 = c}, 0.12) end
                 tween(chev, {Rotation = open and 90 or 0}, 0.18)
             end
@@ -5041,8 +5061,8 @@ do
                 body.Visible = v
                 paint()
             end
-            head.MouseEnter:Connect(function() hover = true tween(hs, {Color = T().StrokeHover}, 0.12) paint() end)
-            head.MouseLeave:Connect(function() hover = false tween(hs, {Color = T().Stroke}, 0.25) paint() end)
+            head.MouseEnter:Connect(function() hover = true paint() end)
+            head.MouseLeave:Connect(function() hover = false paint() end)
             head.MouseButton1Click:Connect(function() setOpen(not open) end)
             wrap(function() reg(air, root, title, o.Desc, head) end)
 
@@ -5116,7 +5136,7 @@ do
                 for _, r in ipairs(st.subs) do
                     local on = r == rec
                     r.scroll.Visible = on
-                    tween(r.pill, {BackgroundTransparency = on and 0 or 1, TextColor3 = on and T().Text or T().Muted}, 0.15)
+                    tween(r.pill, {BackgroundTransparency = on and 0.35 or 1, TextColor3 = on and T().Text or T().Muted}, 0.15)
                     tween(r.stroke, {Transparency = on and 0 or 1}, 0.15)
                 end
             end
@@ -5171,6 +5191,354 @@ do
         })
     end
 
+
+    -- ----------------------------------------------------------------- optimize
+    -- Hapus dekorasi/hiasan client-side. Keputusan per model/folder/part dari gabungan
+    -- sinyal subtree-nya: nama, ancestor, atribut, CollectionService tag, script/prompt/
+    -- humanoid/seat, anchored, collide/touch/query, lantai, ukuran, sibling berulang,
+    -- efek/decal/mesh. Satu sinyal gameplay saja cukup buat melindungi subtree itu;
+    -- yang lolos cuma yang terbukti visual/dekorasi. Scan dicicil (yield) biar tidak freeze,
+    -- lalu DescendantAdded menjaga model dekorasi yang baru spawn ikut dibersihkan.
+    local CollectionSvc = game:GetService("CollectionService")
+    local Optimize = {Enabled = false, Mode = "Safe", Deleted = 0, Parts = 0, Effects = 0, Protected = 0, Scanned = 0}
+    Sphinx.Optimize = Optimize
+    local optGen, optConn, optCallback = 0, nil, nil
+    local optQueue, optWorker = {}, false
+    local optQueued = setmetatable({}, {__mode = "k"})
+
+    local function optTokens(name)
+        local s = tostring(name or "")
+        s = s:gsub("(%l)(%u)", "%1 %2"):gsub("(%u)(%u%l)", "%1 %2"):gsub("(%a)(%d)", "%1 %2"):gsub("(%d)(%a)", "%1 %2")
+        local set = {}
+        for w in s:lower():gmatch("%a+") do set[w] = true end
+        return set
+    end
+    local function optHas(tokens, list)
+        for _, k in ipairs(list) do
+            if tokens[k] or tokens[k .. "s"] or tokens[k .. "es"] then return true end
+        end
+        return false
+    end
+    local DECOR_STRONG = {"decor", "decoration", "dressing", "scenery", "ornament", "hiasan", "foliage", "prop", "clutter", "backdrop", "detail"}
+    local DECOR_WEAK = {"grass", "bush", "flower", "plant", "leaf", "leaves", "vine", "moss", "mushroom", "rock", "stone", "pebble", "cloud", "mountain", "hill", "fence", "lamp", "lantern", "torch", "candle", "banner", "flag", "poster", "painting", "statue", "fountain", "bench", "chair", "table", "shelf", "book", "curtain", "rug", "carpet"}
+    local PROTECT_HARD = {"spawn", "checkpoint", "plot", "zone", "portal", "teleport", "shop", "sell", "seller", "upgrade", "treadmill", "egg", "pet", "fruit", "dropped", "drop", "item", "loot", "reward", "chest", "enemy", "boss", "npc", "guard", "customer", "quest", "door", "gate", "button", "lever", "platform", "bridge", "floor", "ground", "wall", "stair", "ramp", "road", "street", "building", "house", "mine", "ore", "crystal", "diamond", "coin", "cash", "money", "shell", "candy", "steal", "bank", "vault", "trigger", "hitbox", "critical", "target", "objective", "interact", "weapon", "tool", "vehicle", "player", "character", "rig", "spawnpoint", "kill", "damage", "heal"}
+    local PROTECT_SOFT = {"tree", "trunk", "branch", "log", "wood", "boulder", "pillar", "column", "roof", "window", "sign", "crate", "barrel", "box", "car", "boat"}
+    local CONTAINER_NAME = {"map", "world", "lobby", "area", "base", "game", "environment", "terrain", "level", "stage", "zone", "plot"}
+    local HARD_CLASS = {
+        Script = true, LocalScript = true, ModuleScript = true, RemoteEvent = true, RemoteFunction = true,
+        BindableEvent = true, BindableFunction = true, ProximityPrompt = true, ClickDetector = true,
+        TouchTransmitter = true, Animator = true, AnimationController = true, Animation = true,
+        Motor6D = true, Motor = true, HingeConstraint = true, PrismaticConstraint = true,
+        CylindricalConstraint = true, SpringConstraint = true, RopeConstraint = true, RodConstraint = true,
+        BallSocketConstraint = true, UniversalConstraint = true, LinearVelocity = true, AngularVelocity = true,
+        AlignPosition = true, AlignOrientation = true, BodyVelocity = true, BodyGyro = true,
+        BodyPosition = true, BodyForce = true, VectorForce = true, Torque = true, SpawnLocation = true,
+    }
+    local EFFECT_CLASS = {ParticleEmitter = true, Trail = true, Beam = true, Fire = true, Smoke = true, Sparkles = true}
+    local NUM_FIELDS = {"parts", "visible", "unanchored", "collide", "touch", "query", "shadow", "effects", "decals", "mesh", "sounds"}
+
+    local function optOwnInfo(inst)
+        local inf = {parts = 0, visible = 0, unanchored = 0, collide = 0, touch = 0, query = 0, shadow = 0,
+            effects = 0, decals = 0, mesh = 0, sounds = 0, hard = false, prune = false, guiText = false,
+            floor = false, invisCollide = false, attrDecor = false, hardNameOwn = false, hardNameSub = false,
+            strong = false, weak = false, soft = false, containerName = false}
+        local okA, attrs = pcall(function() return inst:GetAttributes() end)
+        if okA and attrs then
+            for k in pairs(attrs) do
+                local tk = optTokens(k)
+                if optHas(tk, DECOR_STRONG) or tk.optimize or tk.delete then inf.attrDecor = true else inf.hard = true end
+            end
+        end
+        local okT, tags = pcall(function() return CollectionSvc:GetTags(inst) end)
+        if okT and tags then
+            for _, tag in ipairs(tags) do
+                if optHas(optTokens(tag), DECOR_STRONG) then inf.attrDecor = true else inf.hard = true end
+            end
+        end
+        local cn = inst.ClassName
+        if HARD_CLASS[cn] or inst:IsA("ValueBase") then inf.hard = true end
+        if cn == "Humanoid" or cn == "Seat" or cn == "VehicleSeat" or cn == "Tool" or cn == "Accessory" then
+            inf.prune, inf.hard = true, true
+        end
+        if EFFECT_CLASS[cn] then inf.effects = 1 end
+        if cn == "Decal" or cn == "Texture" or cn == "SurfaceAppearance" then inf.decals = 1 end
+        if cn == "Sound" then inf.sounds = 1 end
+        if cn == "SpecialMesh" or cn == "BlockMesh" or cn == "CylinderMesh" or cn == "FileMesh" then inf.mesh = 1 end
+        if (cn == "TextLabel" or cn == "TextButton" or cn == "TextBox") and tostring(inst.Text or ""):match("%S") then
+            inf.guiText = true
+        end
+        if inst:IsA("BasePart") and cn ~= "Terrain" then
+            inf.parts = 1
+            if inst.Transparency < 0.95 then inf.visible = 1 end
+            if not inst.Anchored then inf.unanchored = 1 end
+            if inst.CanCollide then inf.collide = 1 end
+            if inst.CanTouch then inf.touch = 1 end
+            if inst.CanQuery then inf.query = 1 end
+            if inst.CastShadow then inf.shadow = 1 end
+            local sz, pos = inst.Size, inst.Position
+            if inst.CanCollide and sz.X >= 12 and sz.Z >= 12 and sz.Y <= 2.5 then inf.floor = true end
+            if inst.Transparency >= 0.95 and (inst.CanCollide or inst.CanTouch) then inf.invisCollide = true end
+            inf.min, inf.max = pos - sz / 2, pos + sz / 2
+            if cn == "MeshPart" or cn == "UnionOperation" then inf.mesh = 1 end
+        end
+        if inst:IsA("Model") or cn == "Folder" or inst:IsA("BasePart") then
+            local tk = optTokens(inst.Name)
+            inf.strong = optHas(tk, DECOR_STRONG)
+            inf.weak = optHas(tk, DECOR_WEAK)
+            inf.soft = optHas(tk, PROTECT_SOFT)
+            inf.containerName = optHas(tk, CONTAINER_NAME)
+            if inst:IsA("Model") or cn == "Folder" then
+                inf.hardNameOwn = optHas(tk, PROTECT_HARD)
+            elseif optHas(tk, PROTECT_HARD) then
+                inf.hardNameOwn = true
+            end
+        end
+        return inf
+    end
+
+    local function optMerge(dst, src)
+        for _, f in ipairs(NUM_FIELDS) do dst[f] += src[f] end
+        dst.hard = dst.hard or src.hard
+        dst.prune = dst.prune or src.prune
+        dst.guiText = dst.guiText or src.guiText
+        dst.floor = dst.floor or src.floor
+        dst.invisCollide = dst.invisCollide or src.invisCollide
+        dst.attrDecor = dst.attrDecor or src.attrDecor
+        dst.hardNameSub = dst.hardNameSub or src.hardNameOwn or src.hardNameSub
+        if src.min then
+            if dst.min then
+                dst.min = Vector3.new(math.min(dst.min.X, src.min.X), math.min(dst.min.Y, src.min.Y), math.min(dst.min.Z, src.min.Z))
+                dst.max = Vector3.new(math.max(dst.max.X, src.max.X), math.max(dst.max.Y, src.max.Y), math.max(dst.max.Z, src.max.Z))
+            else
+                dst.min, dst.max = src.min, src.max
+            end
+        end
+    end
+
+    -- Agregasi bottom-up satu pass: info tiap node = gabungan seluruh subtree-nya.
+    local function optBuildInfo(root, gen)
+        local order, kids, stack = {}, {}, {root}
+        local n = 0
+        while #stack > 0 do
+            local inst = table.remove(stack)
+            order[#order + 1] = inst
+            local children = inst:GetChildren()
+            kids[inst] = children
+            for i = #children, 1, -1 do stack[#stack + 1] = children[i] end
+            n += 1
+            if n % 600 == 0 then
+                if gen ~= optGen then return nil end
+                task.wait()
+            end
+        end
+        local info = {}
+        for i = #order, 1, -1 do
+            local inst = order[i]
+            local inf = optOwnInfo(inst)
+            for _, ch in ipairs(kids[inst]) do
+                local ci = info[ch]
+                if ci then optMerge(inf, ci) end
+            end
+            info[inst] = inf
+            if i % 600 == 0 then
+                if gen ~= optGen then return nil end
+                task.wait()
+            end
+        end
+        return info, #order
+    end
+
+    local function optCanDelete(inst, inf, ctx, sibling)
+        if inf.hard or inf.guiText or inf.floor or inf.invisCollide then return false end
+        if inf.hardNameOwn or inf.containerName or inf.hardNameSub then return false end
+        if ctx.primary == inst then return false end
+        if inst:IsA("BasePart") and not inst.Anchored then return false end
+        if inf.parts == 0 and inf.effects == 0 and inf.decals == 0 then return false end
+        if inf.parts > 0 and inf.visible == 0 and not inf.strong and not inf.attrDecor then return false end
+        if inf.parts > 0 and inf.parts <= 3 and inf.unanchored == inf.parts and not inf.strong then return false end
+        if inst:IsA("Model") then
+            local ok, mode = pcall(function() return inst.ModelStreamingMode end)
+            if ok and mode == Enum.ModelStreamingMode.Persistent then return false end
+        end
+        local nameScore = 0
+        if inf.strong then nameScore += 60 end
+        if ctx.ancestorDecor then nameScore += 45 end
+        if inf.weak then nameScore += 30 end
+        if inf.attrDecor then nameScore += 50 end
+        if nameScore > 70 then nameScore = 70 end
+        local visualOnly = inf.collide == 0
+        local score = nameScore + (visualOnly and 35 or -20)
+        score += inf.unanchored == 0 and 10 or -15
+        if inf.touch == 0 then score += 5 end
+        if inf.parts >= 12 then score += 15 elseif inf.parts >= 5 then score += 8 end
+        if inf.mesh + inf.decals + inf.effects > 0 then score += 10 end
+        if sibling >= 4 then score += 15 elseif sibling >= 3 then score += 8 end
+        local maxDim = nil
+        if inf.min then
+            local d = inf.max - inf.min
+            maxDim = math.max(d.X, d.Y, d.Z)
+            if maxDim <= 24 then score += 10 end
+        end
+        if inf.shadow >= 5 then score += 5 end
+        if inf.soft and not ctx.ancestorDecor and not inf.strong then score -= 45 end
+        if inf.sounds > 0 then score -= 20 end
+        if maxDim and maxDim > 70 and (inf.collide > 0 or inf.query > 0) then score -= 30 end
+        if maxDim and maxDim > 140 and not (inf.strong and ctx.ancestorDecor) then score -= 20 end
+        if inf.query > 0 and maxDim and maxDim > 40 and inf.collide == 0 then score -= 15 end
+        local aggressive = Optimize.Mode == "Aggressive"
+        if score < (aggressive and 40 or 60) then return false end
+        if nameScore == 0 and not visualOnly then return false end
+        if not aggressive and nameScore == 0 and inf.mesh + inf.decals + inf.effects == 0 and sibling < 4 then return false end
+        return true
+    end
+
+    local function optProcess(root, gen, wholeWorkspace)
+        local info, count = optBuildInfo(root, gen)
+        if not info then return false end
+        Optimize.Scanned += wholeWorkspace and math.max(0, count - 1) or count
+        local stack = {}
+        local function pushChildren(inst, ctx, inf)
+            local children = inst:GetChildren()
+            local counts = {}
+            for _, ch in ipairs(children) do counts[ch.Name] = (counts[ch.Name] or 0) + 1 end
+            local childCtx = {
+                ancestorDecor = ctx.ancestorDecor or (inf and inf.strong) or false,
+                ancestorHard = ctx.ancestorHard or (inf and inf.hardNameOwn) or false,
+                primary = (inst:IsA("Model") and inst.PrimaryPart) or ctx.primary,
+            }
+            for i = #children, 1, -1 do
+                stack[#stack + 1] = {inst = children[i], ctx = childCtx, sibling = counts[children[i].Name] or 1}
+            end
+        end
+        if wholeWorkspace then
+            pushChildren(root, {ancestorDecor = false, ancestorHard = false}, info[root])
+        else
+            local ctx = {ancestorDecor = false, ancestorHard = false}
+            local p = root.Parent
+            while p and p ~= workspace do
+                local tk = optTokens(p.Name)
+                if optHas(tk, DECOR_STRONG) then ctx.ancestorDecor = true end
+                if optHas(tk, PROTECT_HARD) then ctx.ancestorHard = true end
+                if not ctx.primary and p:IsA("Model") and p.PrimaryPart then ctx.primary = p.PrimaryPart end
+                p = p.Parent
+            end
+            stack[#stack + 1] = {inst = root, ctx = ctx, sibling = 1}
+        end
+        local processed = 0
+        while #stack > 0 do
+            if gen ~= optGen then return false end
+            local entry = table.remove(stack)
+            local inst, ctx = entry.inst, entry.ctx
+            local inf = info[inst]
+            processed += 1
+            if processed % 300 == 0 then
+                if optCallback and processed % 3000 == 0 then pcall(optCallback, Optimize, false) end
+                task.wait()
+            end
+            if not inf or not inst.Parent then continue end
+            local cn = inst.ClassName
+            if cn == "Terrain" or cn == "Camera" or cn == "Tool" or cn == "Accessory" then continue end
+            if inst:IsA("Model") and inf.prune then
+                Optimize.Protected += 1
+                continue
+            end
+            if EFFECT_CLASS[cn] then
+                if (not ctx.ancestorHard or ctx.ancestorDecor) and not optHas(optTokens(inst.Name), PROTECT_HARD) and inst.Enabled then
+                    inst.Enabled = false
+                    Optimize.Effects += 1
+                end
+                continue
+            end
+            if inst:IsA("Light") then
+                if (not ctx.ancestorHard or ctx.ancestorDecor) and inst.Shadows then
+                    inst.Shadows = false
+                    Optimize.Effects += 1
+                end
+                continue
+            end
+            local candidate = inst:IsA("Model") or cn == "Folder" or inst:IsA("BasePart")
+            if candidate then
+                local gate = cn ~= "Folder" or inf.strong or ctx.ancestorDecor or inf.attrDecor
+                if gate and optCanDelete(inst, inf, ctx, entry.sibling) then
+                    Optimize.Deleted += 1
+                    Optimize.Parts += inf.parts
+                    Optimize.Effects += inf.effects
+                    inst:Destroy()
+                    continue
+                end
+                if inst:IsA("Model") or cn == "Folder" then Optimize.Protected += 1 end
+            end
+            pushChildren(inst, ctx, inf)
+        end
+        return true
+    end
+
+    local function optQueueRoot(inst)
+        if not Optimize.Enabled then return end
+        local root = inst
+        while root.Parent and root.Parent ~= workspace do
+            local p = root.Parent
+            if p:IsA("Model") then
+                local tk = optTokens(p.Name)
+                if optHas(tk, CONTAINER_NAME) or optHas(tk, PROTECT_HARD) then break end
+                root = p
+            else
+                break
+            end
+        end
+        if optQueued[root] then return end
+        optQueued[root] = true
+        optQueue[#optQueue + 1] = root
+        if optWorker then return end
+        optWorker = true
+        task.spawn(function()
+            task.wait(0.4)
+            while Optimize.Enabled and #optQueue > 0 do
+                local r = table.remove(optQueue, 1)
+                optQueued[r] = nil
+                local covered, p = false, r.Parent
+                while p and p ~= workspace do
+                    if optQueued[p] then covered = true break end
+                    p = p.Parent
+                end
+                if not covered and (r.Parent or r == workspace) then
+                    optProcess(r, optGen, false)
+                end
+            end
+            optWorker = false
+            if Optimize.Enabled and optCallback then pcall(optCallback, Optimize, true) end
+        end)
+    end
+
+    function Optimize:Scan(callback)
+        if callback then optCallback = callback end
+        optGen += 1
+        local gen = optGen
+        task.spawn(function()
+            local done = optProcess(workspace, gen, true)
+            if done and gen == optGen and optCallback then pcall(optCallback, Optimize, true) end
+        end)
+    end
+    function Optimize:SetMode(mode, callback)
+        Optimize.Mode = mode == "Aggressive" and "Aggressive" or "Safe"
+        if callback then optCallback = callback end
+        if Optimize.Enabled then Optimize:Scan() end
+    end
+    function Optimize:SetEnabled(on, mode, callback)
+        if mode then Optimize.Mode = mode == "Aggressive" and "Aggressive" or "Safe" end
+        if callback then optCallback = callback end
+        Optimize.Enabled = on and true or false
+        if Optimize.Enabled then
+            if not optConn then optConn = workspace.DescendantAdded:Connect(optQueueRoot) end
+            Optimize:Scan()
+        else
+            optGen += 1
+            if optConn then optConn:Disconnect() optConn = nil end
+            table.clear(optQueue)
+            table.clear(optQueued)
+        end
+    end
+
     -- ----------------------------------------------------------------- window
     local KIND = {
         ok = "Success", success = "Success", bad = "Error", error = "Error",
@@ -5206,6 +5574,7 @@ do
             OpenButton = {Icon = C.LauncherIcon},
             Background = C.Background,
             BackgroundTransparency = C.BackgroundTransparency,
+            BackgroundAspect = C.BackgroundAspect,
             ConfigurationSaving = {Enabled = true, FolderName = "Sphinx", FileName = "default", AutoLoad = true},
         })
 
@@ -5221,6 +5590,10 @@ do
 
         local ctx = {reg = {}}
         local W = {Airflow = win, Gui = win.Gui}
+        Optimize._owner = win
+        win.Gui.Destroying:Connect(function()
+            if Optimize._owner == win then Optimize:SetEnabled(false) end
+        end)
         local tabsByName = {}
         local buildingSys = false
         local userTabSeen = false
@@ -5303,7 +5676,7 @@ do
             if o.Info and o.Info ~= "" then
                 local ib = new("TextButton", {
                     AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 20), Size = UDim2.fromOffset(24, 24),
-                    BackgroundColor3 = T().Surface2, BorderSizePixel = 0, AutoButtonColor = false, Text = "i",
+                    BackgroundColor3 = T().Surface2, BackgroundTransparency = 0.45, BorderSizePixel = 0, AutoButtonColor = false, Text = "i",
                     FontFace = Airflow.Fonts.Bold, TextSize = 13, TextColor3 = T().Muted,
                 }, airTab._page)
                 corner(ib, 6)
@@ -5343,6 +5716,10 @@ do
                     if ch:IsA("TextLabel") and ch.Position.Y.Offset == 25 then ch.Text = tostring(t) end
                 end
             end
+        end
+        function W:SetOptimize(on, mode)
+            Optimize._owner = win
+            Optimize:SetEnabled(on, mode)
         end
         function W:Get(flag)
             local r = ctx.reg[flag]
@@ -5579,6 +5956,24 @@ do
             pcall(function() gen:ThemeSelector({Name = "Theme"}) end)
             gen:Toggle({Title = "Watermark", Desc = "FPS, ping, dan jam di pojok kiri atas.", Flag = "UI_Watermark", Default = false, Callback = setWatermark})
             gen:Button({Title = "Unload UI", Desc = "Tutup dan hapus window", Callback = function() win:Destroy() end})
+
+            local opt = t:Accordion({Title = "Optimize", Desc = "Hapus dekorasi/hiasan client-side"})
+            local optInfo = opt:Paragraph({Title = "Status", Desc = "Off"})
+            local optMode = Optimize.Mode
+            local function optStatus(stats)
+                if win._destroyed then return end
+                optInfo:Set("Status", string.format("%s \u{b7} Deleted %d (%d parts) \u{b7} Effects %d \u{b7} Protected %d",
+                    Optimize.Enabled and optMode or "Off", stats.Deleted, stats.Parts, stats.Effects, stats.Protected))
+            end
+            opt:Dropdown({Title = "Mode", Desc = "Safe: visual-only + dekorasi eksplisit. Aggressive: prop collide ikut.", Options = {"Safe", "Aggressive"}, Default = "Safe", Flag = "UI_OptimizeMode", Callback = function(v)
+                optMode = tostring(v)
+                if Optimize.Enabled then Optimize:SetMode(optMode, optStatus) end
+            end})
+            opt:Toggle({Title = "Optimize", Desc = "Model gameplay (atribut/script/prompt/nama) dilindungi.", Flag = "UI_Optimize", Default = false, Callback = function(v)
+                Optimize._owner = win
+                Optimize:SetEnabled(v, optMode, optStatus)
+                optStatus(Optimize)
+            end})
 
             local dg = t:Accordion({Title = "Diagnostics", Desc = "Cek memory dan jumlah objek"})
             local info = dg:Paragraph({Title = "Diagnostics", Desc = "Tekan Refresh untuk membaca angka."})
