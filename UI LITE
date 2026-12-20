@@ -1,5 +1,7 @@
 -- Sphinx_Airflow.lua
--- Tampilan/komponen/asset = Airflow UI (tidak diubah). Cara manggil = API Sphinx. Theme default = "Sphinx".
+-- Komponen = Airflow UI, cara manggil = API Sphinx, theme default = "Sphinx".
+-- Yang dibuat ala Sphinx: pill/launcher, logo, background, sistem icon (paket Icons.lua + lucide + craft),
+-- checkbox Toggle, dan panel Dropdown yang geser dari kanan. Tab Fleet (loader GitHub pihak ketiga) dimatikan.
 -- Kode Airflow asli ada di bagian atas; layer Sphinx ada di paling bawah ("SPHINX API LAYER").
 --
 -- Contoh:
@@ -103,6 +105,285 @@ local function n(f,b,a,e,g)
 end
 d.Theme={Background=Color3.fromRGB(20,16,20),Surface=Color3.fromRGB(24,19,24),Surface2=Color3.fromRGB(28,22,28),Surface3=Color3.fromRGB(42,36,43),Stroke=Color3.fromRGB(40,32,41),StrokeHover=Color3.fromRGB(88,70,90),Accent=Color3.fromRGB(235,199,246),AccentDark=Color3.fromRGB(24,18,26),Text=Color3.fromRGB(233,229,234),Muted=Color3.fromRGB(125,115,126),Warning=Color3.fromRGB(240,176,108),Success=Color3.fromRGB(150,220,170),Error=Color3.fromRGB(240,120,120)}
 d.Assets={Shadow="rbxassetid://6014261993",Glow="rbxassetid://8992230677",Logo="rbxassetid://103859712365480"}
+d.AutoFleet=false
+do
+    local Airflow=d
+    local SX={}
+    Airflow._SX=SX
+    local CFG="config/Sphinx"
+    pcall(function()
+        if makefolder then
+            if not isfolder("config")then makefolder("config")end
+            if not isfolder(CFG)then makefolder(CFG)end
+        end
+    end)
+    local function validImg(b)
+        if type(b)~="string"or#b<64 then return false end
+        return b:sub(1,4)=="\137PNG"or b:sub(1,2)=="\255\216"or b:sub(1,4)=="RIFF"
+    end
+    local function gh(u)
+        return(u:gsub("^https://github%.com/([^/]+)/([^/]+)/blob/","https://raw.githubusercontent.com/%1/%2/"))
+    end
+    local function getAsset(name,url)
+        if not(writefile and isfile and getcustomasset)then return ""end
+        url=gh(url or"")
+        local h=5381
+        for i=1,#url do h=(h*33+url:byte(i))%4294967296 end
+        local path=CFG.."/"..(name:gsub("%.png$","")).."_"..h..".png"
+        local okF,has=pcall(isfile,path)
+        if okF and has then
+            local okA,id=pcall(getcustomasset,path)
+            if okA and id then return id end
+        end
+        if url~=""then
+            local okG,body=pcall(function()return game:HttpGet(url)end)
+            if okG and validImg(body)then
+                pcall(writefile,path,body)
+                local okA,id=pcall(getcustomasset,path)
+                if okA and id then return id end
+            end
+        end
+        return""
+    end
+    SX.getAsset=getAsset
+    local ICON_URL="https://github.com/dam45383-netizen/Loader/blob/main/file_00000000bf0c8211963745088f39f37d.png"
+    local BG_URL="https://github.com/dam45383-netizen/Loader/blob/main/image_e013a18b.png"
+    -- Logo Sphinx menggantikan logo Airflow (header, loading, pill). Bila gagal diunduh, logo Airflow tetap dipakai.
+    local logo=getAsset("sphinx_icon.png",ICON_URL)
+    if logo~=""then
+        Airflow.Assets.Logo=logo
+        Airflow.Assets.Custom=true
+    end
+    Airflow.Assets.Bg=getAsset("sphinx_bg.png",BG_URL)
+    -- ===== sistem icon Sphinx (disalin dari Sphinx_UI) =====
+local ICONS = {check = {"rbxassetid://16898612819", 710, 869}, chevron = {"rbxassetid://16898612819", 869, 759}, search = {"rbxassetid://16898613699", 918, 857}, home = {"rbxassetid://16898613509", 820, 147}, globe = {"rbxassetid://16898613509", 771, 563}, inbox = {"rbxassetid://16898612819", 820, 257},
+    settings = {"rbxassetid://16898613777", 771, 257}, donate = {"rbxassetid://16898613044", 404, 918}, sword = {"rbxassetid://16898613777", 967, 759}, training = {"rbxassetid://16898613044", 967, 906}, pets = {"rbxassetid://16898613699", 771, 257}, shop = {"rbxassetid://16898613044", 869, 612},
+    shell = {"rbxassetid://16898613353", 514, 771}, events = {"rbxassetid://16898612819", 355, 918}, bot = {"rbxassetid://16898613869", 918, 906}, chat = {"rbxassetid://16898613613", 563, 820}, terminal = 106783148545356, calendar = 114792700814035, timer = 85473888890506, wifi = 104669375183960, users = 115398113982385,
+    toggle = 90411952142550, ["toggle-right"] = 90411952142550, ["message-circle"] = 127255077587058, discord = 127255077587058, sliders = 85538382643347, ["layout-dashboard"] = 139929981863901, clock = 121808839832144, }
+local ICOALIAS = {alias = {home = "house", sliders = "sliders-horizontal", chevron = "chevron-down", close = "x", cross = "x", paw = "paw-print", sort = "arrow-up-down", starfill = "star",
+    trash = "trash-2", trash2 = "trash-2", delete = "trash-2", refresh = "refresh-cw", checkcircle = "circle-check", success = "circle-check", xcircle = "circle-x", error = "circle-x",
+    help = "circle-question-mark", question = "circle-question-mark", shieldcheck = "shield-check", alert = "triangle-alert", warning = "triangle-alert", warn = "triangle-alert", logout = "log-out", exit = "log-out", signout = "log-out", external = "external-link", more = "ellipsis", dots = "ellipsis", filter = "funnel",
+    pin = "map-pin", location = "map-pin", mappin = "map-pin", undo = "undo-2", dollar = "circle-dollar-sign", cash = "circle-dollar-sign", money = "circle-dollar-sign", coin = "circle-dollar-sign",
+    dice = "dice-5", drop = "droplet", snow = "snowflake", zoomin = "zoom-in", zoomout = "zoom-out", userplus = "user-plus", unlock = "lock-open", mute = "volume-x", volume = "volume-2", sound = "volume-2",
+    message = "message-square", chat = "message-square", comment = "message-square", tree = "tree-pine", toggle = "toggle-right", layout = "layout-dashboard", columns = "columns-2", sidebar = "panel-left",
+    apps = "layout-grid", grid = "layout-grid", barchart = "chart-column", stats = "chart-column", chart = "chart-column", trending = "trending-up", graph = "trending-up", rank = "chevrons-up",
+    arrowup = "arrow-up", arrowdown = "arrow-down", arrowleft = "arrow-left", arrowright = "arrow-right", chevronup = "chevron-up", chevrondown = "chevron-down", chevronleft = "chevron-left", chevronright = "chevron-right",
+    eyeoff = "eye-off", gear = "settings", cog = "settings", lightning = "zap", bolt = "zap", flash = "zap", crosshairs = "crosshair", aim = "crosshair", email = "mail", time = "clock",
+    picture = "image", photo = "image", movie = "video", edit = "pencil", world = "globe", web = "globe", internet = "wifi", award = "medal", cup = "trophy", fire = "flame",
+    hamburger = "menu", controller = "gamepad", gaming = "gamepad", vehicle = "car", add = "plus", remove = "minus", download2 = "download", fullscreen = "maximize", expand = "maximize", collapse = "minimize",
+    night = "moon", day = "sun", magic = "sparkles", idea = "lightbulb", hourglass2 = "hourglass", password = "key", secure = "lock", }}
+-- Sumber ikon utama = paket Icons.lua milik pengguna ("SPHINX ICON LIB", 17 genre / 6000+ ikon).
+-- Nama internal Sphinx yang namanya berbeda di paket dipetakan di sini; nama yang sudah sama
+-- (search, users, home, globe, sword, clock, bot, timer, crosshair, flame, ...) langsung dipakai.
+-- Nama yang tidak ada di paket (check, chevron, x, ...) jatuh ke ikon bawaan ICONS, lalu paket lucide/craft.
+local PACKMAP = {settings = "settings-gear", sliders = "sliders-config", loader = "loading-ring", pause = "pause-game",
+    chat = "chat-bubble", calendar = "calendar-daily", wifi = "wifi-ping", inbox = "mail-inbox", ["trash-2"] = "trash-bin", ["layout-dashboard"] = "grid-dots"}
+local resolveIcon, applySync, packName, queuePack, packFailed
+do
+    local EnvG = (getgenv and getgenv()) or _G EnvG.__SPHINX_PACKS = EnvG.__SPHINX_PACKS or {}
+    local P = EnvG.__SPHINX_PACKS
+    local BASE = "https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/"
+    local MINE = "https://raw.githubusercontent.com/dam45383-netizen/Loader/refs/heads/main/Icons.lua"
+    local PACK_TAG = "v1"
+    local PACK_TTL = 86400 -- daftar ikon paket utama di-refresh di latar belakang maksimal 1x sehari
+    local function packFile(key) return CFG .. "/pack_" .. key .. "_" .. PACK_TAG .. ".lua" end
+    local function fetchPack(url)
+        for i = 1, 3 do
+            local okS, src = pcall(function() return game:HttpGet(url) end)
+            if okS and type(src) == "string" and #src > 64 then
+                local okL, res = pcall(function() return loadstring(src)() end)
+                if okL and type(res) == "table" then return res, src end
+            end
+            task.wait(0.4 * i)
+        end
+        warn("[SPHINX] gagal memuat ikon: " .. url) return false
+    end
+    local function loadPackDisk(key)
+        if not (readfile and isfile) then return nil end
+        local path = packFile(key) local okF, has = pcall(isfile, path)
+        if not (okF and has) then return nil end
+        local okR, src = pcall(readfile, path)
+        if not okR or type(src) ~= "string" or #src < 64 then return nil end
+        local okL, res = pcall(function() return loadstring(src)() end)
+        if okL and type(res) == "table" then return res end
+        return nil
+    end
+    local function savePackDisk(key, src)
+        if not writefile or type(src) ~= "string" then return end
+        pcall(writefile, packFile(key), src)
+    end
+    local function savePackTime(key)
+        pcall(writefile, packFile(key) .. ".time", tostring(os.time()))
+    end
+    local function packAge(key)
+        local ok, t = pcall(function() return tonumber(readfile(packFile(key) .. ".time")) end)
+        if ok and t then return os.time() - t end
+        return math.huge
+    end
+    -- Fix lag: paket yang gagal diunduh dulu dicoba ulang (3x HttpGet + task.wait) di SETIAP panggilan
+    -- isImageSpec/lookup -> window "nyangkut" tiap bikin tab/ikon. Sekarang kegagalan di-cache 120 detik.
+    local failAt = {}
+    local function getPack(key)
+        if P[key] == false and (not failAt[key] or os.clock() - failAt[key] > 120) then P[key] = nil end
+        if P[key] == nil then
+            local url = key == "mine" and MINE or (BASE .. key .. "/dist/Icons.lua")
+            local res = loadPackDisk(key)
+            if not res then
+                local src
+                res, src = fetchPack(url)
+                if res and src then savePackDisk(key, src) savePackTime(key) end
+            elseif key == "mine" and packAge(key) > PACK_TTL then
+                -- Cache lama tetap dipakai sekarang; hasil unduhan baru dipakai pada execute berikutnya.
+                task.spawn(function()
+                    local fresh = fetchPack(url)
+                    if fresh then savePackDisk(key, fresh) end
+                    savePackTime(key)
+                end)
+            end
+            P[key] = res or false
+            if not res then failAt[key] = os.clock() end
+            if key == "mine" and res and type(res.List) == "table" then
+                local set = {}
+                for _, full in ipairs(res.List) do
+                    set[full] = true set[full:match("[^/]+$")] = true
+                end
+                P.mineSet = set
+            end
+        end
+        return P[key] or nil
+    end
+    -- Urutan fallback untuk nama tanpa awalan: paket lucide -> paket craft (dipakai bila nama tidak
+    -- ada di paket utama maupun ikon bawaan). Awalan "lucide:" / "craft:" memaksa satu paket saja.
+    local cache = {}
+    local function lookup(name)
+        local from, rest = name:match("^(%a+):(.+)$")
+        if from then name = rest end
+        local key = name:lower()
+        if from == nil or from == "lucide" then
+            local l = getPack("lucide") local img = l and (l[key] or l[ICOALIAS.alias[key] or key])
+            if type(img) == "string" and img ~= "" then return img end
+        end
+        if from == nil or from == "craft" then
+            local c = getPack("craft") local set = c and c.Icons
+            local e = set and (set[name] or set[key] or set[key .. "-stroke"])
+            if e and c.Spritesheets and c.Spritesheets[tostring(e.Image)] then return c.Spritesheets[tostring(e.Image)], e.ImageRectPosition, e.ImageRectSize end
+        end
+    end
+    resolveIcon = function(name)
+        if type(name) ~= "string" or name == "" then return nil end
+        local c = cache[name]
+        if c == nil then
+            local img, off, size = lookup(name) c = img and {img, off, size} or false
+            cache[name] = c
+        end
+        if c then return c[1], c[2], c[3] end
+    end
+    -- Nama di paket utama untuk sebuah nama ikon (nil bila tidak ada / gagal / executor tidak support).
+    -- Awalan "icons:", "my:", "pack:" memaksa paket utama; awalan lain ("lucide:", "craft:") melewatinya.
+    packFailed = {}
+    packName = function(name)
+        if type(name) ~= "string" or name == "" then return nil end
+        if not ((getcustomasset or getsynasset) and writefile and isfile and isfolder and makefolder) then return nil end
+        local from, rest = name:match("^(%a+):(.+)$")
+        if from then
+            if from ~= "icons" and from ~= "my" and from ~= "pack" then return nil end
+            name = rest
+        end
+        local low = name:lower()
+        local m = getPack("mine") local set = m and P.mineSet
+        if not set then return nil end
+        -- kandidat berurutan: nama persis, pemetaan khusus, lalu (tanpa awalan) versi alias-nya
+        local cands = {name, low}
+        if not from then
+            local al = ICOALIAS.alias[low]
+            if PACKMAP[low] then cands[#cands + 1] = PACKMAP[low] end
+            if al then
+                cands[#cands + 1] = al
+                if PACKMAP[al] then cands[#cands + 1] = PACKMAP[al] end
+            end
+        end
+        for _, cand in ipairs(cands) do
+            if set[cand] and not packFailed[cand] then return cand end
+        end
+        return nil
+    end
+    -- Ikon paket dipasang berurutan di latar belakang (unduhan sheet bisa melayang); selama menunggu,
+    -- label memakai ikon bawaan. Nama yang gagal diunduh dicatat supaya tidak dicoba lagi.
+    local want, busy = {}, false
+    queuePack = function(img, name, ic)
+        want[img] = {name = name, ic = ic}
+        if busy then return end
+        busy = true
+        task.spawn(function()
+            local m = getPack("mine")
+            if not (m and m.apply) then want = {} busy = false return end
+            while next(want) do
+                local batch = {}
+                for k, v in pairs(want) do batch[#batch + 1] = {k, v} want[k] = nil end
+                for bi, r in ipairs(batch) do
+                    if bi % 12 == 0 then task.wait() end
+                    local img, req = r[1], r[2]
+                    if img.Parent and not packFailed[req.name] then
+                        local ok, done = pcall(m.apply, img, req.name)
+                        if not (ok and done ~= false) then
+                            packFailed[req.name] = true applySync(img, req.ic)
+                        end
+                    end
+                end
+            end
+            busy = false
+        end)
+    end
+    applySync = function(img, ic)
+        local spec = ic
+        if type(ic) == "string" then
+            local low = ic:lower()
+            spec = ICONS[ic] or ICONS[low] or (ICOALIAS.alias[low] and ICONS[ICOALIAS.alias[low]]) or ic
+        end
+        if type(spec) == "table" then
+            img.Image = spec[1] img.ImageRectOffset = Vector2.new(spec[2], spec[3])
+            img.ImageRectSize = Vector2.new(48, 48)
+        elseif type(spec) == "number" then
+            img.Image = "rbxassetid://" .. tostring(spec)
+        elseif type(spec) == "string" then
+            if spec:find("rbx", 1, true) == 1 or spec:find("http", 1, true) == 1 then
+                img.Image = spec return
+            end
+            local image, off, size = resolveIcon(spec)
+            if image then
+                img.Image = image img.ImageRectOffset = off or Vector2.new()
+                img.ImageRectSize = size or Vector2.new()
+            else
+                img.Image = spec
+            end
+        end
+    end
+end
+local function setIcon(img, ic)
+    local pn = type(ic) == "string" and packName(ic) or nil
+    if pn then
+        applySync(img, ic) queuePack(img, pn, ic) return
+    end
+    -- Nama berawalan paket ("pack:x") yang tidak dikenal tidak boleh jadi nama aset mentah.
+    if type(ic) == "string" and (ic:match("^icons:") or ic:match("^my:") or ic:match("^pack:")) then return end
+    applySync(img, ic)
+end
+    SX.setIcon=setIcon
+    SX.packName=packName
+    -- image, rectOffset, rectSize untuk ikon non-paket (bawaan Sphinx -> lucide -> craft). nil bila tidak ketemu.
+    function SX.spec(ic)
+        if type(ic)=="number"then return"rbxassetid://"..tostring(ic)end
+        if type(ic)~="string"or ic==""then return nil end
+        if ic:find("rbx",1,true)==1 or ic:find("http",1,true)==1 then return ic end
+        local low=ic:lower()
+        local sp=ICONS[ic]or ICONS[low]or(ICOALIAS.alias[low]and ICONS[ICOALIAS.alias[low]])
+        if type(sp)=="table"then return sp[1],Vector2.new(sp[2],sp[3]),Vector2.new(48,48)end
+        if type(sp)=="number"then return"rbxassetid://"..tostring(sp)end
+        local image,off,size=resolveIcon(ic)
+        if image then return image,off or Vector2.zero,size or Vector2.zero end
+        return nil
+    end
+end
 local z
 local function H()
     if z~=nil then
@@ -207,6 +488,15 @@ local function ae(a)
     if a:find"^rbxassetid://"or a:find"^rbxasset://"or a:find"^http"then
         return a
     end
+    do
+        local SX=d._SX
+        if SX then
+            local ok,i1,i2,i3=pcall(SX.spec,a)
+            if ok and i1 then
+                return i1,i2,i3
+            end
+        end
+    end
     local d=a:gsub("^lucide:","")
     local b=H()
     if not b then
@@ -309,6 +599,24 @@ local function L(a)
     return c("Frame",{Position=UDim2.fromOffset(0,0),Size=UDim2.new(1,0,0,1),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=.93,BorderSizePixel=0,ZIndex=0,Parent=a})
 end
 local function v(a,c)
+    local SX=d._SX
+    if type(c)=="string"and SX then
+        local okp,pn=pcall(SX.packName,c)
+        if okp and pn then
+            -- ikon dari paket Icons.lua milik user: ikon sementara dulu, lalu diganti saat paket selesai dimuat
+            if pcall(SX.setIcon,a,c)then
+                return
+            end
+        else
+            local ok,i1,i2,i3=pcall(SX.spec,c)
+            if ok and i1 then
+                a.Image=i1
+                a.ImageRectOffset=i2 or Vector2.zero
+                a.ImageRectSize=i3 or Vector2.zero
+                return
+            end
+        end
+    end
     local b,d,e=ae(c)
     if not b then
         return
@@ -317,6 +625,7 @@ local function v(a,c)
     a.ImageRectOffset=d or Vector2.zero
     a.ImageRectSize=e or Vector2.zero
 end
+d.SetIcon=v
 local function af()
     local b
     pcall(function()
@@ -2159,6 +2468,13 @@ function d.Window(Z,m)
     local J=c(o,{Name="Header",Size=UDim2.new(1,0,0,72),BackgroundTransparency=1,Parent=A})
     local V=c("ImageLabel",{Position=UDim2.fromOffset(22,27),Size=UDim2.fromOffset(30,28),BackgroundTransparency=1,Image="",ImageColor3=b.Accent,ScaleType=Enum.ScaleType.Fit,Parent=J})
     v(V,m.Icon or s.Logo)
+    if s.Custom and not m.Icon then
+        V.ImageColor3=Color3.new(1,1,1)
+        V.ScaleType=Enum.ScaleType.Crop
+        V.Size=UDim2.fromOffset(30,30)
+        V.Position=UDim2.fromOffset(22,26)
+        e(V,UDim.new(0,7))
+    end
     f{Position=UDim2.fromOffset(60,25),Size=UDim2.new(1,-70,0,20),Text=m.Title or"Airflow",TextSize=20,Parent=J}
     f{Position=UDim2.fromOffset(60,45),Size=UDim2.new(1,-70,0,14),Text=m.Subtitle or"",TextSize=13,FontFace=i.Regular,TextColor3=b.Muted,Parent=J}
     local w=c("ScrollingFrame",{Name="Tabs",Position=UDim2.fromOffset(0,80),Size=UDim2.new(1,0,1,-116),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=0,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(),Parent=A})
@@ -2198,6 +2514,16 @@ function d.Window(Z,m)
     j.Content=C
     j._outLayer=c(G,{Name="TransitionOut",Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Visible=false,ZIndex=2,Parent=C})
     j._inLayer=c(G,{Name="TransitionIn",Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Visible=false,ZIndex=3,Parent=C})
+    -- Background ala Sphinx (gambar di belakang isi tab). Window({Background = "rbxassetid://..."}) menggantinya, Background = false mematikannya.
+    do
+        local bgImage=m.Background
+        if bgImage==nil then
+            bgImage=s.Bg
+        end
+        if type(bgImage)=="string"and bgImage~=""then
+            j.BackgroundImage=c("ImageLabel",{Name="Background",AnchorPoint=Vector2.new(1,1),Position=UDim2.fromScale(1,1),Size=UDim2.fromScale(1,1),BackgroundTransparency=1,BorderSizePixel=0,Image=bgImage,ImageTransparency=m.BackgroundTransparency or .15,ScaleType=Enum.ScaleType.Fit,ZIndex=0,Parent=C})
+        end
+    end
     local u=c("TextButton",{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-14,0,14),Size=UDim2.fromOffset(32,32),BackgroundColor3=b.Surface2,BackgroundTransparency=1,Text="×",TextColor3=b.Muted,TextSize=26,FontFace=i.Medium,AutoButtonColor=false,ZIndex=5,Parent=C})
     t(u,0,0,1,0)
     e(u,UDim.new(0,8))
@@ -2509,6 +2835,9 @@ function g:_showLoader(g)
     local q=c(j,{Position=UDim2.fromOffset(24,26),Size=UDim2.fromOffset(40,40),BackgroundTransparency=1,Parent=d})
     local r=c("ImageLabel",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(.5,.5),Rotation=-14,BackgroundTransparency=1,ImageColor3=b.Accent,ImageTransparency=1,ScaleType=Enum.ScaleType.Fit,Parent=q})
     v(r,g.Icon or s.Logo)
+    if s.Custom and not g.Icon then
+        r.ImageColor3=Color3.new(1,1,1)
+    end
     task.delay(.15,function()
         a(r,{Size=UDim2.fromScale(.85,.85),Rotation=0,ImageTransparency=0},.6,Enum.EasingStyle.Back)
     end)
@@ -2598,13 +2927,20 @@ function g:_clampToScreen()
 end
 function g:_createOpenButton(j)
     local d=self.Gui
-    local a=c("TextButton",{AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,14),Size=UDim2.fromOffset(0,40),AutomaticSize=Enum.AutomaticSize.X,BackgroundColor3=b.Background,BorderSizePixel=0,Text="",AutoButtonColor=false,ZIndex=30,Parent=d})
-    e(a,UDim.new(1,0))
+    -- Launcher ala Sphinx: kotak 64x64 berisi logo, di tepi kiri layar, bisa digeser, klik = buka/tutup window.
+    local a=c("TextButton",{Name="Launcher",AnchorPoint=Vector2.new(0,.5),Position=UDim2.new(0,8,.5,0),Size=UDim2.fromOffset(64,64),BackgroundColor3=b.Background,BorderSizePixel=0,Text="",AutoButtonColor=false,ZIndex=30,Parent=d})
+    e(a,UDim.new(0,14))
     h(a,b.Stroke)
-    t(a,12,16)
-    local l=c("ImageLabel",{AnchorPoint=Vector2.new(0,.5),Position=UDim2.new(0,0,.5,0),Size=UDim2.fromOffset(20,20),BackgroundTransparency=1,ImageColor3=b.Accent,ScaleType=Enum.ScaleType.Fit,ZIndex=31,Parent=a})
+    local l=c("ImageLabel",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Image="",ScaleType=Enum.ScaleType.Crop,ZIndex=31,Parent=a})
+    e(l,UDim.new(0,14))
     v(l,j.Icon or s.Logo)
-    f{Position=UDim2.fromOffset(28,0),Size=UDim2.new(0,0,1,0),AutomaticSize=Enum.AutomaticSize.X,Text=j.Title or"Airflow",TextSize=13,TextTruncate=Enum.TextTruncate.None,ZIndex=31,Parent=a}
+    if not(j.Icon or s.Custom)then
+        l.AnchorPoint=Vector2.new(.5,.5)
+        l.Position=UDim2.fromScale(.5,.5)
+        l.Size=UDim2.fromOffset(32,32)
+        l.ScaleType=Enum.ScaleType.Fit
+        l.ImageColor3=b.Accent
+    end
     self.OpenButton=a
     local g,i=false,false
     local k=Vector2.zero
@@ -3874,6 +4210,7 @@ do
 
     Sphinx.Version = "1.4"
     Sphinx.Airflow = Airflow
+    Airflow.AutoFleet = false -- tab Fleet (loadstring dari GitHub pihak ketiga) tidak dipakai
 
     -- ------------------------------------------------------------------ theme
     -- Warna diambil dari palet Sphinx. Accent sengaja beda 1-2 angka dari Text
@@ -3946,16 +4283,13 @@ do
         return l
     end
 
+    -- Ikon lewat sistem Sphinx (paket Icons.lua milik user -> bawaan -> lucide -> craft), sama seperti Sphinx_UI.
     local function setIcon(img, spec)
         if spec == nil or spec == "" then return false end
-        local ok, image, off, size = pcall(Airflow.GetIcon, spec)
-        if ok and image and image ~= "" then
-            img.Image = image
-            img.ImageRectOffset = off or Vector2.zero
-            img.ImageRectSize = size or Vector2.zero
-            return true
-        end
-        return false
+        img.ImageRectOffset = Vector2.zero
+        img.ImageRectSize = Vector2.zero
+        pcall(Airflow.SetIcon, img, spec)
+        return img.Image ~= ""
     end
 
     local function toFlag(o)
@@ -4096,6 +4430,219 @@ do
     end
 
     -- ------------------------------------------------------------- components
+    -- ------------------------------------------------- dropdown (panel geser dari kanan, gaya Sphinx)
+    -- Satu panel per window dipakai semua dropdown. Baris dibuat sekali (pool) lalu dipakai ulang,
+    -- diisi bertahap 40 baris/frame, pencarian di-debounce.
+    local DD_W = 190
+    local function ddHost(win)
+        if win._sxdd then return win._sxdd end
+        local H = {rows = {}, gen = 0, cur = nil, filled = false}
+        win._sxdd = H
+        local th = T()
+        local layer = new("Frame", {
+            Name = "SphinxDropdown", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0,
+            ClipsDescendants = true, Visible = false, ZIndex = 60,
+        }, win.Body)
+        corner(layer, 10)
+        local catcher = new("TextButton", {
+            Name = "Catcher", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1,
+            BorderSizePixel = 0, Text = "", AutoButtonColor = false, ZIndex = 61,
+        }, layer)
+        local panel = new("Frame", {
+            Name = "Panel", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, DD_W + 10, 0, 0), Size = UDim2.new(0, DD_W, 1, 0),
+            BackgroundColor3 = th.Surface, BorderSizePixel = 0, ClipsDescendants = true, Active = true, ZIndex = 62,
+        }, layer)
+        new("Frame", {Name = "LeftBorder", Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = th.Stroke, BorderSizePixel = 0, ZIndex = 66}, panel)
+        local sbox = new("Frame", {
+            Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 26), BackgroundColor3 = th.Surface2, BorderSizePixel = 0, ZIndex = 63,
+        }, panel)
+        corner(sbox, 6)
+        local search = new("TextBox", {
+            Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Text = "",
+            PlaceholderText = "Search", PlaceholderColor3 = th.Muted, TextColor3 = th.Text, TextSize = 12, FontFace = Airflow.Fonts.Regular,
+            TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false, ZIndex = 64,
+        }, sbox)
+        local count = label(panel, {
+            Text = "", Position = UDim2.fromOffset(10, 40), Size = UDim2.new(1, -106, 0, 22), TextSize = 12, TextColor3 = th.Muted, ZIndex = 63,
+        })
+        local function smallBtn(text, x, w)
+            local b = new("TextButton", {
+                AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, x, 0, 40), Size = UDim2.fromOffset(w, 22),
+                BackgroundColor3 = th.Surface3, BorderSizePixel = 0, AutoButtonColor = false, Text = text,
+                FontFace = Airflow.Fonts.Medium, TextSize = 12, TextColor3 = th.Text, ZIndex = 63,
+            }, panel)
+            corner(b, 6)
+            return b
+        end
+        local clearB = smallBtn("Clear", -8, 46)
+        local allB = smallBtn("All", -60, 32)
+        new("Frame", {Position = UDim2.fromOffset(0, 70), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = th.Stroke, BorderSizePixel = 0, ZIndex = 63}, panel)
+        local list = new("ScrollingFrame", {
+            Name = "Options", Position = UDim2.fromOffset(6, 74), Size = UDim2.new(1, -12, 1, -78), BackgroundTransparency = 1, BorderSizePixel = 0,
+            ScrollBarThickness = 2, ScrollBarImageColor3 = th.StrokeHover, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 63,
+        }, panel)
+        new("UIListLayout", {Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder}, list)
+        new("UIPadding", {PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 2)}, list)
+        local empty = label(panel, {
+            Text = "No results", Position = UDim2.fromOffset(0, 82), Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Center,
+            TextSize = 12, TextColor3 = th.Muted, Visible = false, ZIndex = 63,
+        })
+        local tw
+
+        local function paint()
+            local cur = H.cur
+            if not cur then return end
+            local set = cur.snapshot()
+            local c = 0
+            for i = 1, #cur.opts do
+                local nm = tostring(cur.opts[i])
+                local on = set[nm] == true
+                if on then c += 1 end
+                local r = H.rows[i]
+                if r and r.gen == H.gen then
+                    r.on = on
+                    r.btn.BackgroundTransparency = on and 0 or 1
+                    r.ck.Visible = on
+                end
+            end
+            count.Text = cur.multi and (c .. " / " .. #cur.opts .. " selected") or (#cur.opts .. " options")
+        end
+
+        local function filter()
+            local cur = H.cur
+            if not cur then return end
+            local q = string.lower(search.Text)
+            local shown = 0
+            for i = 1, #cur.opts do
+                local r = H.rows[i]
+                if r and r.gen == H.gen then
+                    local vis = q == "" or string.find(r.low, q, 1, true) ~= nil
+                    if r.btn.Visible ~= vis then r.btn.Visible = vis end
+                    if vis then shown += 1 end
+                end
+            end
+            empty.Visible = H.filled and shown == 0
+        end
+
+        local function pick(r)
+            local cur = H.cur
+            if not cur then return end
+            local closeAfter = cur.pick(r.name)
+            paint()
+            if closeAfter then H.close() end
+        end
+
+        local function row(i)
+            local r = H.rows[i]
+            if r then return r end
+            local cur = T()
+            local b = new("TextButton", {
+                Text = "", AutoButtonColor = false, Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = cur.Surface3, BackgroundTransparency = 1,
+                BorderSizePixel = 0, LayoutOrder = i, ZIndex = 64, Visible = false,
+            }, list)
+            corner(b, 6)
+            local l = label(b, {Text = "", Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -34, 1, 0), TextSize = 12, ZIndex = 65})
+            local ck = new("ImageLabel", {
+                Size = UDim2.fromOffset(13, 13), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0),
+                BackgroundTransparency = 1, ImageColor3 = cur.Text, Visible = false, ZIndex = 65,
+            }, b)
+            setIcon(ck, "check")
+            r = {btn = b, lbl = l, ck = ck, name = "", low = "", on = false}
+            b.MouseButton1Click:Connect(function() pick(r) end)
+            b.MouseEnter:Connect(function() if not r.on then b.BackgroundTransparency = 0.6 end end)
+            b.MouseLeave:Connect(function() if not r.on then b.BackgroundTransparency = 1 end end)
+            H.rows[i] = r
+            return r
+        end
+
+        local function fill(cur, gen)
+            local n = #cur.opts
+            local i = 1
+            while i <= n do
+                if H.gen ~= gen then return end
+                local stop = math.min(n, i + 39)
+                for k = i, stop do
+                    local name = tostring(cur.opts[k])
+                    local r = row(k)
+                    r.name, r.low, r.gen = name, string.lower(name), gen
+                    r.lbl.Text = name
+                    r.btn.LayoutOrder = k
+                end
+                i = stop + 1
+                if i > n then H.filled = true end
+                paint()
+                filter()
+                if i <= n then task.wait() end
+            end
+            if n == 0 then
+                H.filled = true
+                filter()
+                paint()
+            end
+        end
+
+        function H.close()
+            if not H.cur and not layer.Visible then return end
+            H.gen += 1
+            H.cur = nil
+            catcher.BackgroundTransparency = 1
+            if tw then tw:Cancel() end
+            local g = H.gen
+            tw = TweenService:Create(panel, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = UDim2.new(1, DD_W + 10, 0, 0)})
+            tw.Completed:Once(function() if H.gen == g then layer.Visible = false end end)
+            tw:Play()
+            -- pool baris dipangkas ke 60 supaya tidak menumpuk
+            task.delay(4, function()
+                if H.cur == nil and layer.Parent then
+                    for i = #H.rows, 61, -1 do
+                        H.rows[i].btn:Destroy()
+                        H.rows[i] = nil
+                    end
+                end
+            end)
+        end
+
+        function H.open(cur)
+            H.gen += 1
+            H.cur = cur
+            H.filled = false
+            local gen = H.gen
+            for i = 1, #H.rows do
+                local r = H.rows[i]
+                r.gen = nil
+                if r.btn.Visible then r.btn.Visible = false end
+            end
+            search.Text = ""
+            empty.Visible = false
+            allB.Visible, clearB.Visible = cur.multi, cur.multi
+            list.CanvasPosition = Vector2.new()
+            layer.Visible = true
+            catcher.BackgroundTransparency = 0.55
+            if tw then tw:Cancel() tw = nil end
+            panel.Position = UDim2.new(1, DD_W + 10, 0, 0)
+            tw = TweenService:Create(panel, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Position = UDim2.new(1, 0, 0, 0)})
+            tw:Play()
+            task.spawn(fill, cur, gen)
+        end
+
+        catcher.MouseButton1Click:Connect(function() H.close() end)
+        allB.MouseButton1Click:Connect(function()
+            local c = H.cur
+            if c then c.all() paint() end
+        end)
+        clearB.MouseButton1Click:Connect(function()
+            local c = H.cur
+            if c then c.clear() paint() end
+        end)
+        local seq = 0
+        search:GetPropertyChangedSignal("Text"):Connect(function()
+            seq += 1
+            local mine = seq
+            task.delay(0.06, function() if seq == mine then filter() end end)
+        end)
+        return H
+    end
+
     -- air  : objek container Airflow (tab / sub-tab / body accordion)
     -- root : objek "tab" untuk search & SelectTab
     local function makeK(air, root, win, ctx)
@@ -4197,6 +4744,42 @@ do
             local obj = wrap(function()
                 return air:Toggle({Name = o.Title or flag or "Toggle", Desc = o.Desc, Default = o.Default == true, Flag = flag, Callback = o.Callback})
             end)
+            -- Tampilan Sphinx: switch Airflow disembunyikan, diganti kotak centang 24x24 di kanan.
+            local frame = obj._frame
+            if frame then
+                for _, ch in ipairs(frame:GetChildren()) do
+                    if ch:IsA("Frame") and ch.AnchorPoint == Vector2.new(1, 0.5)
+                        and (ch.Size == UDim2.fromOffset(36, 20) or ch.Size == UDim2.fromOffset(44, 24)) then
+                        ch.Visible = false
+                    end
+                end
+                local th = T()
+                local box = new("Frame", {
+                    Name = "Checkbox", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
+                    Size = UDim2.fromOffset(24, 24), BackgroundColor3 = th.Surface3, BorderSizePixel = 0, ZIndex = 3,
+                }, frame)
+                corner(box, 7)
+                local edge = stroke(box, th.StrokeHover)
+                local chk = new("ImageLabel", {
+                    Name = "Check", Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1,
+                    ImageColor3 = th.AccentDark, ScaleType = Enum.ScaleType.Stretch, Visible = false, ZIndex = 4,
+                }, box)
+                setIcon(chk, "check")
+                local function paint()
+                    local on = obj.Value == true
+                    local cur = T()
+                    box.BackgroundColor3 = on and cur.Accent or cur.Surface3
+                    edge.Transparency = on and 1 or 0
+                    chk.ImageColor3 = cur.AccentDark
+                    chk.Visible = on
+                end
+                local origSet = obj.Set
+                obj.Set = function(self2, v, silent)
+                    origSet(self2, v, silent)
+                    paint()
+                end
+                paint()
+            end
             local p = proxy(obj, {Set = function(_, v, fireCb) obj:Set(v == true, not fireCb) end})
             remember(ctx, flag, p, o.Default == true)
             return p
@@ -4295,15 +4878,78 @@ do
             o = o or {}
             local flag = toFlag(o)
             local multi = o.Multi == true
+            local function copy(list)
+                local t = {}
+                for i, v in ipairs(list or {}) do t[i] = v end
+                return t
+            end
+            local opts = copy(o.Options)
+            local byName = {}
+            local function index()
+                byName = {}
+                for _, v in ipairs(opts) do byName[tostring(v)] = v end
+            end
+            index()
             local obj = wrap(function()
                 return air:Dropdown({
-                    Name = o.Title or flag or "Dropdown", Desc = o.Desc, Options = o.Options or {}, Default = o.Default,
+                    Name = o.Title or flag or "Dropdown", Desc = o.Desc, Options = copy(opts), Default = o.Default,
                     Multi = multi, Flag = flag, Callback = o.Callback,
                 })
             end)
+            local function selected()
+                local g = obj:Get()
+                local set = {}
+                if multi then
+                    for _, v in ipairs(type(g) == "table" and g or {}) do set[tostring(v)] = true end
+                elseif g ~= nil then
+                    set[tostring(g)] = true
+                end
+                return set
+            end
+            -- Dropdown dibuka dengan panel Sphinx (geser dari kanan), bukan daftar yang melebar di dalam kartu.
+            local frame = obj._frame
+            if frame then
+                local ov = new("TextButton", {
+                    Name = "SphinxOpen", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0,
+                    Text = "", AutoButtonColor = false, ZIndex = 8,
+                }, frame)
+                local st = frame:FindFirstChildWhichIsA("UIStroke")
+                ov.MouseEnter:Connect(function() if st then tween(st, {Color = T().StrokeHover}, 0.12) end end)
+                ov.MouseLeave:Connect(function() if st then tween(st, {Color = T().Stroke}, 0.25) end end)
+                ov.MouseButton1Click:Connect(function()
+                    ddHost(win).open({
+                        owner = obj, opts = opts, multi = multi,
+                        snapshot = selected,
+                        pick = function(name)
+                            local v = byName[name]
+                            if v == nil then return false end
+                            if multi then
+                                local set = selected()
+                                set[name] = not set[name] or nil
+                                local out = {}
+                                for _, ov2 in ipairs(opts) do
+                                    if set[tostring(ov2)] then out[#out + 1] = ov2 end
+                                end
+                                obj:Set(out, false)
+                                return false
+                            end
+                            obj:Set(v, false)
+                            return true
+                        end,
+                        all = function() obj:Set(copy(opts), false) end,
+                        clear = function() obj:Set({}, false) end,
+                    })
+                end)
+            end
             local p = proxy(obj, {
                 Set = function(_, v, fireCb) obj:Set(v, not fireCb) end,
-                Refresh = function(_, opts) obj:Refresh(opts or {}, true) end,
+                Refresh = function(_, list)
+                    opts = copy(list)
+                    index()
+                    obj:Refresh(copy(opts), true)
+                    local H = win._sxdd
+                    if H and H.cur and H.cur.owner == obj then H.close() end
+                end,
             })
             remember(ctx, flag, p, o.Default)
             return p
@@ -4557,9 +5203,21 @@ do
             Size = size,
             Keybind = C.ToggleKey or Enum.KeyCode.RightShift,
             Loading = loading,
-            OpenButton = C.LauncherIcon and {Icon = C.LauncherIcon} or nil,
+            OpenButton = {Icon = C.LauncherIcon},
+            Background = C.Background,
+            BackgroundTransparency = C.BackgroundTransparency,
             ConfigurationSaving = {Enabled = true, FolderName = "Sphinx", FileName = "default", AutoLoad = true},
         })
+
+        -- panel dropdown ikut ditutup saat window ditutup/dibuka
+        do
+            local origToggle = win.Toggle
+            win.Toggle = function(self, ...)
+                local H = win._sxdd
+                if H and H.cur then H.close() end
+                return origToggle(self, ...)
+            end
+        end
 
         local ctx = {reg = {}}
         local W = {Airflow = win, Gui = win.Gui}
