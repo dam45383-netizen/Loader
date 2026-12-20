@@ -1,4 +1,4 @@
-local Sphinx = {} Sphinx.Version = "2.0" local Players = game:GetService("Players")
+local Sphinx = {} Sphinx.Version = "2.1" local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService") local RunService = game:GetService("RunService")
 local Http = game:GetService("HttpService") local TextService = game:GetService("TextService")
 local Market = game:GetService("MarketplaceService") local TweenService = game:GetService("TweenService") local CFG = "config/Sphinx"
@@ -21,38 +21,51 @@ end
 local function gh(u) return (u:gsub("^https://github%.com/([^/]+)/([^/]+)/blob/", "https://raw.githubusercontent.com/%1/%2/")) end
 local assetPending = {}
 local function getAsset(name, url, cb)
+    if type(cb) ~= "function" then cb = nil end
     if not (writefile and isfile and getcustomasset) then return "" end
-    url = gh(url or "") local h = 5381
+    name = tostring(name or "asset"):gsub("[^%w%-_%.]", "_")
+    url = type(url) == "string" and gh(url) or "" local h = 5381
     for i = 1, #url do h = (h * 33 + url:byte(i)) % 4294967296 end
     local path = CFG .. "/" .. name:gsub("%.png$", "") .. "_" .. h .. ".png"
     local okF, has = pcall(isfile, path)
     if okF and has then
         local okA, id = pcall(getcustomasset, path)
-        if okA and id then return id end
+        if okA and type(id) == "string" and id ~= "" then return id end
     end
-    if url ~= "" and not assetPending[path] then
-        assetPending[path] = true
-        task.spawn(function()
-            local okG, body = pcall(function() return game:HttpGet(url) end)
-            assetPending[path] = nil
-            if okG and validImg(body) then
-                pcall(writefile, path, body) local okA, id = pcall(getcustomasset, path)
-                if okA and id and cb then pcall(cb, id) end
+    if url == "" then return "" end
+    if assetPending[path] then
+        if cb then assetPending[path][#assetPending[path] + 1] = cb end
+        return ""
+    end
+    assetPending[path] = cb and {cb} or {}
+    task.spawn(function()
+        local okG, body = pcall(function() return game:HttpGet(url) end)
+        local cbs = assetPending[path] assetPending[path] = nil
+        if okG and type(body) == "string" and #body < 5242880 and validImg(body) then
+            local okW = pcall(writefile, path, body)
+            if okW then
+                local okA, id = pcall(getcustomasset, path)
+                if okA and type(id) == "string" and id ~= "" and cbs then
+                    for _, fn in ipairs(cbs) do pcall(fn, id) end
+                end
             end
-        end)
-    end
+        end
+    end)
     return ""
 end
 local ICON_URL = gh("https://github.com/dam45383-netizen/Loader/blob/main/file_00000000bf0c8211963745088f39f37d.png")
 local BG_URL = gh("https://github.com/dam45383-netizen/Loader/blob/main/image_e013a18b.png")
 -- ====== DESAIN SPHINX ======
 -- Identitas sendiri: sidebar penuh, hitam putih sesuai icon, kartu opaque, switch pill.
-local T = {bg = Color3.fromRGB(10, 10, 10), side = Color3.fromRGB(13, 13, 13), card = Color3.fromRGB(20, 20, 20), card2 = Color3.fromRGB(28, 28, 28), tabOn = Color3.fromRGB(34, 34, 34), stroke = Color3.fromRGB(36, 36, 36), stroke2 = Color3.fromRGB(54, 54, 54), line = Color3.fromRGB(34, 34, 34), text = Color3.fromRGB(242, 242, 242),
-    dim = Color3.fromRGB(166, 166, 166), dimmer = Color3.fromRGB(105, 105, 105), scroll = Color3.fromRGB(72, 72, 72), accent = Color3.fromRGB(245, 245, 245), field = Color3.fromRGB(16, 16, 16), ok = Color3.fromRGB(48, 209, 88), bad = Color3.fromRGB(255, 69, 58), warn = Color3.fromRGB(255, 204, 0),
-    tabBg = Color3.fromRGB(34, 34, 34), tabStroke = Color3.fromRGB(72, 72, 72), tabIdle = Color3.fromRGB(166, 166, 166), tabAct = Color3.fromRGB(255, 255, 255), groupTxt = Color3.fromRGB(122, 122, 122), sepLine = Color3.fromRGB(58, 58, 58), focus = Color3.fromRGB(42, 42, 42), }
+-- Palet CHLOEEX (persis dari CoreGui dump): base 13,13,15 / card 27,27,31 /
+-- layer 21,21,24 / stroke 44,44,50 & 37,37,42 / teks 242,242,246 / aksen ungu 178,80,255.
+local T = {bg = Color3.fromRGB(13, 13, 15), side = Color3.fromRGB(13, 13, 15), card = Color3.fromRGB(27, 27, 31), card2 = Color3.fromRGB(30, 30, 34), tabOn = Color3.fromRGB(21, 21, 24), stroke = Color3.fromRGB(44, 44, 50), stroke2 = Color3.fromRGB(37, 37, 42), line = Color3.fromRGB(37, 37, 42), text = Color3.fromRGB(242, 242, 246),
+    dim = Color3.fromRGB(150, 150, 158), dimmer = Color3.fromRGB(142, 142, 147), scroll = Color3.fromRGB(46, 46, 52), accent = Color3.fromRGB(178, 80, 255), field = Color3.fromRGB(16, 16, 19), ok = Color3.fromRGB(48, 209, 88), bad = Color3.fromRGB(255, 69, 58), warn = Color3.fromRGB(255, 204, 0),
+    tabBg = Color3.fromRGB(21, 21, 24), tabStroke = Color3.fromRGB(44, 44, 50), tabIdle = Color3.fromRGB(150, 150, 158), tabAct = Color3.fromRGB(242, 242, 246), groupTxt = Color3.fromRGB(142, 142, 147), sepLine = Color3.fromRGB(37, 37, 42), focus = Color3.fromRGB(46, 46, 52), }
 local WHITE = Color3.new(1, 1, 1)
-local TOG = {bg = Color3.fromRGB(20, 20, 20), stroke = Color3.fromRGB(38, 38, 38), trackOff = Color3.fromRGB(44, 44, 44), knob = Color3.fromRGB(242, 242, 242), knobOn = Color3.fromRGB(12, 12, 12),
-    text = Color3.fromRGB(242, 242, 242), dim = Color3.fromRGB(150, 150, 150)}
+-- Checkbox Chloeex: kotak 24x24 corner 7 + stroke 44,44,50 + ikon check saat ON.
+local TOG = {bg = Color3.fromRGB(27, 27, 31), stroke = Color3.fromRGB(44, 44, 50), trackOff = Color3.fromRGB(46, 46, 52), knob = Color3.fromRGB(242, 242, 246), knobOn = Color3.fromRGB(178, 80, 255),
+    text = Color3.fromRGB(242, 242, 246), dim = Color3.fromRGB(150, 150, 158)}
 local function pickFont(name, fb)
     local ok, f = pcall(function() return Enum.Font[name] end)
     if ok and f then return f end
@@ -61,6 +74,7 @@ end
 local F_BOLD = pickFont("BuilderSansBold", Enum.Font.GothamBold)
 local F_MED = pickFont("BuilderSansMedium", Enum.Font.GothamMedium)
 local F_XBOLD = pickFont("BuilderSansExtraBold", F_BOLD)
+local F_GOTHAM = pickFont("GothamBold", Enum.Font.GothamBold)
 local ICONS = {check = {"rbxassetid://16898612819", 710, 869}, chevron = {"rbxassetid://16898612819", 869, 759}, search = {"rbxassetid://16898613699", 918, 857}, home = {"rbxassetid://16898613509", 820, 147}, globe = {"rbxassetid://16898613509", 771, 563}, inbox = {"rbxassetid://16898612819", 820, 257},
     settings = {"rbxassetid://16898613777", 771, 257}, donate = {"rbxassetid://16898613044", 404, 918}, sword = {"rbxassetid://16898613777", 967, 759}, training = {"rbxassetid://16898613044", 967, 906}, pets = {"rbxassetid://16898613699", 771, 257}, shop = {"rbxassetid://16898613044", 869, 612},
     shell = {"rbxassetid://16898613353", 514, 771}, events = {"rbxassetid://16898612819", 355, 918}, bot = {"rbxassetid://16898613869", 918, 906}, chat = {"rbxassetid://16898613613", 563, 820}, terminal = 106783148545356, calendar = 114792700814035, timer = 85473888890506, wifi = 104669375183960, users = 115398113982385,
@@ -95,11 +109,11 @@ do
     local function fetchPack(url)
         for i = 1, 3 do
             local okS, src = pcall(function() return game:HttpGet(url) end)
-            if okS and type(src) == "string" and #src > 64 then
+            if okS and type(src) == "string" and #src > 64 and #src < 20971520 then
                 local okL, res = pcall(function() return loadstring(src)() end)
                 if okL and type(res) == "table" then return res, src end
             end
-            task.wait(0.4 * i)
+            if i < 3 then task.wait(0.4 * i) end
         end
         warn("[SPHINX] gagal memuat ikon: " .. url) return false
     end
@@ -108,7 +122,7 @@ do
         local path = packFile(key) local okF, has = pcall(isfile, path)
         if not (okF and has) then return nil end
         local okR, src = pcall(readfile, path)
-        if not okR or type(src) ~= "string" or #src < 64 then return nil end
+        if not okR or type(src) ~= "string" or #src < 64 or #src >= 20971520 then return nil end
         local okL, res = pcall(function() return loadstring(src)() end)
         if okL and type(res) == "table" then return res end
         return nil
@@ -134,6 +148,7 @@ do
         if P[key] ~= nil or packLoading[key] then return end
         packLoading[key] = true
         task.spawn(function()
+            local okRun, errRun = pcall(function()
             task.wait()
             local url = key == "mine" and MINE or (BASE .. key .. "/dist/Icons.lua")
             local res = loadPackDisk(key)
@@ -153,9 +168,14 @@ do
             if key == "mine" and res and type(res.List) == "table" then
                 local set = {}
                 for _, full in ipairs(res.List) do
-                    set[full] = true set[full:match("[^/]+$")] = true
+                    if type(full) == "string" then set[full] = true set[full:match("[^/]+$")] = true end
                 end
                 P.mineSet = set
+            end
+            end)
+            if not okRun then
+                warn("[SPHINX] pack " .. tostring(key) .. ": " .. tostring(errRun))
+                if P[key] == nil then P[key] = false failAt[key] = os.clock() end
             end
             packLoading[key] = nil iconCache = {}
             local ws = packWaiters[key] packWaiters[key] = nil
@@ -168,7 +188,11 @@ do
         return P[key] or nil
     end
     local function onPack(key, fn)
-        if type(P[key]) == "table" then fn() return end
+        if type(P[key]) == "table" then pcall(fn) return end
+        if P[key] == false then
+            if failAt[key] and os.clock() - failAt[key] <= 120 then pcall(fn) return end
+            P[key] = nil
+        end
         packWaiters[key] = packWaiters[key] or {}
         packWaiters[key][#packWaiters[key] + 1] = fn
         ensurePack(key)
@@ -223,7 +247,7 @@ do
             end
         end
         for _, cand in ipairs(cands) do
-            if set[cand] and not packFailed[cand] then return cand end
+            if set[cand] and (not packFailed[cand] or os.clock() - packFailed[cand] > 120) then return cand end
         end
         return nil
     end
@@ -231,27 +255,34 @@ do
     -- label memakai ikon bawaan. Nama yang gagal diunduh dicatat supaya tidak dicoba lagi.
     local want, busy = {}, false
     queuePack = function(img, name, ic)
+        if not img then return end
         want[img] = {name = name, ic = ic}
         if busy then return end
         busy = true
         task.spawn(function()
-            local m = getPack("mine")
-            if not (m and m.apply) then want = {} busy = false return end
-            while next(want) do
-                local batch = {}
-                for k, v in pairs(want) do batch[#batch + 1] = {k, v} want[k] = nil end
-                for bi, r in ipairs(batch) do
-                    if bi % 5 == 0 then task.wait() end
-                    local img, req = r[1], r[2]
-                    if img.Parent and not packFailed[req.name] and img:GetAttribute("SphinxIcon") ~= req.name then
-                        local ok, done = pcall(m.apply, img, req.name)
-                        if ok and done ~= false then img:SetAttribute("SphinxIcon", req.name) end
-                        if not (ok and done ~= false) then
-                            packFailed[req.name] = true applySync(img, req.ic)
-                        end
+            local okQ, errQ = pcall(function()
+                local m = getPack("mine")
+                if not (m and m.apply) then want = {} return end
+                while next(want) do
+                    local batch = {}
+                    for k, v in pairs(want) do batch[#batch + 1] = {k, v} want[k] = nil end
+                    for bi, r in ipairs(batch) do
+                        if bi % 5 == 0 then task.wait() end
+                        local im, req = r[1], r[2]
+                        pcall(function()
+                            if im.Parent and (not packFailed[req.name] or os.clock() - packFailed[req.name] > 120) and im:GetAttribute("SphinxIcon") ~= req.name then
+                                local ok, done = pcall(m.apply, im, req.name)
+                                if ok and done ~= false then
+                                    im:SetAttribute("SphinxIcon", req.name)
+                                else
+                                    packFailed[req.name] = os.clock() applySync(im, req.ic)
+                                end
+                            end
+                        end)
                     end
                 end
-            end
+            end)
+            if not okQ then warn("[SPHINX] icon queue: " .. tostring(errQ)) want = {} end
             busy = false
         end)
     end
@@ -262,7 +293,7 @@ do
             spec = ICONS[ic] or ICONS[low] or (ICOALIAS.alias[low] and ICONS[ICOALIAS.alias[low]]) or ic
         end
         if type(spec) == "table" then
-            img.Image = spec[1] img.ImageRectOffset = Vector2.new(spec[2], spec[3])
+            img.Image = tostring(spec[1] or "") img.ImageRectOffset = Vector2.new(tonumber(spec[2]) or 0, tonumber(spec[3]) or 0)
             img.ImageRectSize = Vector2.new(48, 48)
         elseif type(spec) == "number" then
             img.Image = "rbxassetid://" .. tostring(spec)
@@ -285,8 +316,10 @@ do
 end
 local pendingIcons, pendingHooked = {}, false
 local function setIcon(img, ic)
+    if not img then return end
     local pn = type(ic) == "string" and packName(ic) or nil
     if pn then
+        pendingIcons[img] = nil
         applySync(img, ic) queuePack(img, pn, ic) return
     end
     if type(ic) == "string" and (ic:match("^icons:") or ic:match("^my:") or ic:match("^pack:")) then
@@ -295,6 +328,7 @@ local function setIcon(img, ic)
         applySync(img, ic)
         pendingIcons[img] = ic
     else
+        pendingIcons[img] = nil
         applySync(img, ic) return
     end
     if not pendingHooked then
@@ -369,8 +403,8 @@ local function flatButton(parent, text, color)
 end
 local function checkbox(parent, z)
     local box = new("Frame", {Name = "box", Size = UDim2.fromOffset(24, 24), BackgroundColor3 = T.card2, BorderSizePixel = 0, ZIndex = z}, parent)
-    corner(box, 6)
-    local chk = new("ImageLabel", {Name = "Check", Size = UDim2.fromOffset(16, 16), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, ImageColor3 = T.bg, Visible = false, ZIndex = z + 1}, box)
+    corner(box, 7)
+    local chk = new("ImageLabel", {Name = "Check", Size = UDim2.fromOffset(16, 16), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, ImageColor3 = T.text, Visible = false, ZIndex = z + 1}, box)
     setIconBuiltin(chk, "check")
     return box, function(on)
         box.BackgroundColor3 = on and T.text or T.card2
@@ -391,8 +425,9 @@ local function fire(cb, ...)
     if not ok then warn("[Sphinx] " .. tostring(err)) end
 end
 local function toKey(n)
+    if type(n) ~= "string" or n == "" or n == "None" then return nil end
     local ok, v = pcall(function() return Enum.KeyCode[n] end)
-    if ok then return v end
+    if ok and v ~= Enum.KeyCode.None then return v end
     return nil
 end
 local function guiHost()
@@ -400,7 +435,9 @@ local function guiHost()
     if ok and p then return p end
     ok, p = pcall(function() return game:GetService("CoreGui") end)
     if ok and p then return p end
-    return Players.LocalPlayer:WaitForChild("PlayerGui")
+    local lp = Players.LocalPlayer
+    if lp then return lp:WaitForChild("PlayerGui") end
+    return nil
 end
 -- ====== DRAG CONTROLLER (anti-leak) ======
 -- Versi lama: tiap klik menyambung UIS.InputChanged BARU dan baru dilepas kalau input.Changed melapor End.
@@ -430,7 +467,8 @@ EnvG.__SPHINX_DRAGC = {
         local mine = (d.ut == Enum.UserInputType.Touch and it == Enum.UserInputType.Touch and i == d.input)
             or (d.ut ~= Enum.UserInputType.Touch and it == Enum.UserInputType.MouseMovement)
         if not mine then return end
-        if not d.handle:IsDescendantOf(game) then endDrag(true) return end
+        local okIn, inside = pcall(d.handle.IsDescendantOf, d.handle, game)
+        if not okIn or not inside then endDrag(true) return end
         local p = i.Position
         local dx, dy = p.X - d.start.X, p.Y - d.start.Y
         if not d.moved and (math.abs(dx) > 4 or math.abs(dy) > 4) then d.moved = true end
@@ -452,10 +490,20 @@ local function track(handle, onBegin, onMove, onEnd)
     handle.InputBegan:Connect(function(input)
         local ut = input.UserInputType
         if ut ~= Enum.UserInputType.MouseButton1 and ut ~= Enum.UserInputType.Touch then return end
-        if activeDrag then endDrag(true) end
-        local start = input.Position local state = nil
-        if onBegin then state = onBegin(start) end
-        activeDrag = {handle = handle, input = input, ut = ut, start = start, state = state, moved = false, onMove = onMove, onEnd = onEnd}
+        if activeDrag then
+            if os.clock() - (activeDrag.t0 or 0) > 10 then endDrag(true) else return end
+        end
+        local d = {handle = handle, input = input, ut = ut, start = input.Position, state = nil, moved = false, onMove = onMove, onEnd = onEnd, t0 = os.clock()}
+        activeDrag = d
+        if onBegin then
+            local ok, state = pcall(onBegin, d.start)
+            if not ok then
+                warn("[Sphinx] " .. tostring(state))
+                if activeDrag == d then endDrag(true) end
+                return
+            end
+            if activeDrag == d then d.state = state end
+        end
     end)
 end
 -- Hover cukup mengubah warna dasar (tanpa stroke).
@@ -474,68 +522,183 @@ local function fadeLine(parent, props, vertical)
     return f
 end
 function Sphinx:CreateWindow(C)
-    C = C or {} local lp = Players.LocalPlayer local host = guiHost()
+    if type(C) ~= "table" then C = {} end
+    local lp = Players.LocalPlayer
+    if not lp then
+        local okLp, pl = pcall(function() return Players.PlayerAdded:Wait() end)
+        if okLp then lp = pl end
+    end
+    local host = guiHost()
+    if not host then warn("[SPHINX] no GUI host") return nil end
+    if EnvG.__SPHINX_GUI then pcall(function() EnvG.__SPHINX_GUI:Destroy() end) EnvG.__SPHINX_GUI = nil end
     local prev = host:FindFirstChild("Sphinx")
     if prev then prev:Destroy() end
-    local gui = new("ScreenGui", {Name = "Sphinx", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 100})
+    local gui = new("ScreenGui", {Name = "Chloeex", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 100})
+    gui.Parent = host
     pcall(function() if syn and syn.protect_gui then syn.protect_gui(gui) end end)
-    gui.Parent = host local conns = {}
+    EnvG.__SPHINX_GUI = gui
+    local conns = {}
     local hbConn = nil local hbAcc, hbN = 0, 0
     local hbStart, hbStop, updateWatermark
     local wmOn = false local trimT = 0
+    local dead, isOpen, binding = false, false, false
+    local listenOwner, listenCancel, listenGen = nil, nil, 0
+    local curTab, lastQuery, applySearch, confirm = nil, {}, nil, nil
     local function bind(sig, fn)
-        local c = sig:Connect(fn) conns[#conns + 1] = c return c
+        if dead or not sig then return {Disconnect = function() end} end
+        local ok, c = pcall(sig.Connect, sig, fn)
+        if not ok then return {Disconnect = function() end} end
+        conns[#conns + 1] = c return c
     end
     gui.Destroying:Connect(function()
-        if activeDrag and activeDrag.handle:IsDescendantOf(gui) then endDrag(true) end
-        pcall(hbStop)
+        dead = true isOpen = false binding = false listenOwner, listenCancel = nil, nil
+        if activeDrag then
+            local okIn, inside = pcall(activeDrag.handle.IsDescendantOf, activeDrag.handle, gui)
+            if okIn and inside then endDrag(true) end
+        end
+        if hbStop then pcall(hbStop) end
         for _, c in ipairs(conns) do pcall(c.Disconnect, c) end
+        if EnvG.__SPHINX_GUI == gui then
+            EnvG.__SPHINX_GUI = nil
+            pcall(function() game:GetService("GuiService"):SetGameplayPausedNotificationEnabled(true) end)
+        end
     end)
     local logoImg, bgImage, launchImg, logoLetter, launchLetter
-    local ICON = C.Icon or getAsset("sphinx_icon.png", C.IconUrl or ICON_URL, function(id)
+    local ICON = (type(C.Icon) == "string" and C.Icon) or getAsset("sphinx_icon.png", type(C.IconUrl) == "string" and C.IconUrl or ICON_URL, function(id)
         ICON = id
-        if logoImg then logoImg.Image = id end
+        if logoImg and logoImg.Parent then logoImg.Image = id end
         if logoLetter then logoLetter.Visible = false end
-        if launchImg and not C.LauncherIcon then launchImg.Image = id end
-        if launchLetter and not C.LauncherIcon then launchLetter.Visible = false end
+        if launchImg and launchImg.Parent and type(C.LauncherIcon) ~= "string" then launchImg.Image = id end
+        if launchLetter and type(C.LauncherIcon) ~= "string" then launchLetter.Visible = false end
     end)
-    local BG = C.Background or getAsset("sphinx_bg.png", C.BackgroundUrl or BG_URL, function(id)
-        BG = id if bgImage then bgImage.Image = id end
+    local BG = (type(C.Background) == "string" and C.Background) or getAsset("sphinx_bg.png", type(C.BackgroundUrl) == "string" and C.BackgroundUrl or BG_URL, function(id)
+        BG = id if bgImage and bgImage.Parent then bgImage.Image = id end
     end) BG = BG or ""
-    local Data = {Features = {}} local Reg = {} local curName = tostring(game.PlaceId)
+    local Data = {Features = {}} local Reg = {} local claimed = {} local curName = tostring(game.PlaceId)
     local loading = false
-    local function cpath(n) return CFGS .. "/" .. tostring(n) .. ".json" end
+    local function cleanName(n)
+        if type(n) ~= "string" and type(n) ~= "number" then return nil end
+        n = tostring(n):gsub("^%s+", ""):gsub("%s+$", ""):gsub("[^%w%-_ ]", ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if n == "" then return nil end
+        return n:sub(1, 64)
+    end
+    local function cpath(n) return CFGS .. "/" .. n .. ".json" end
+    local function cleanFeatures(f)
+        local out, cnt = {}, 0
+        for k, v in pairs(f) do
+            if type(k) == "string" and k ~= "" then
+                local t = type(v)
+                if t == "boolean" or t == "number" or t == "string" then
+                    out[k] = v cnt = cnt + 1
+                elseif t == "table" then
+                    local arr = {}
+                    for _, x in ipairs(v) do
+                        if type(x) == "string" or type(x) == "number" then arr[#arr + 1] = x end
+                        if #arr >= 200 then break end
+                    end
+                    out[k] = arr cnt = cnt + 1
+                end
+                if cnt >= 2000 then break end
+            end
+        end
+        return out
+    end
     local function readCfg(n)
+        n = cleanName(n)
+        if not n then return nil end
         local ok, d = pcall(function()
-            if isfile and isfile(cpath(n)) then return Http:JSONDecode(readfile(cpath(n))) end
+            if isfile and readfile and isfile(cpath(n)) then
+                local src = readfile(cpath(n))
+                if type(src) == "string" and #src < 1048576 then return Http:JSONDecode(src) end
+            end
             return nil
         end)
-        if ok and type(d) == "table" and type(d.Features) == "table" then return d end
+        if ok and type(d) == "table" and type(d.Features) == "table" then
+            d.Features = cleanFeatures(d.Features)
+            if type(d.Size) == "table" then
+                local w, h = tonumber(d.Size.W), tonumber(d.Size.H)
+                d.Size = (w and h) and {W = math.clamp(math.floor(w), 460, 4000), H = math.clamp(math.floor(h), 300, 4000)} or nil
+            else
+                d.Size = nil
+            end
+            return d
+        end
         return nil
     end
-    local AUTO_FILE = CFG .. "/autoload.txt" local winSize = C.Size or Vector2.new(720, 460)
+    local AUTO_FILE = CFG .. "/autoload.txt" local SIZE_FILE = CFG .. "/size.txt"
+    local winSize = Vector2.new(640, 390) -- ukuran default Chloeex
+    if typeof(C.Size) == "Vector2" or type(C.Size) == "table" then
+        local w, h = tonumber(C.Size.X), tonumber(C.Size.Y)
+        if w and h then winSize = Vector2.new(math.clamp(w, 300, 4000), math.clamp(h, 220, 4000)) end
+    end
     local function saveCfg(n)
-        n = (tostring(n or curName):gsub("[^%w%-_ ]", ""))
-        if n == "" then n = curName end
-        curName = n Data.Size = {W = math.floor(winSize.X), H = math.floor(winSize.Y)}
-        pcall(function() writefile(cpath(n), Http:JSONEncode(Data)) end)
+        n = cleanName(n or curName)
+        if not n or not writefile then return nil end
+        Data.Size = {W = math.floor(winSize.X), H = math.floor(winSize.Y)}
+        local ok = pcall(function() writefile(cpath(n), Http:JSONEncode(Data)) end)
+        if not ok then return nil end
+        curName = n
         return n
+    end
+    local function saveSize()
+        if writefile then pcall(writefile, SIZE_FILE, math.floor(winSize.X) .. "," .. math.floor(winSize.Y)) end
     end
     local autoName = nil
     pcall(function()
-        if isfile and isfile(AUTO_FILE) then
-            local n = readfile(AUTO_FILE) local d = readCfg(n)
+        if isfile and readfile and isfile(AUTO_FILE) then
+            local n = cleanName(readfile(AUTO_FILE))
+            local d = n and readCfg(n)
             if d then Data, curName, autoName = d, n, n end
         end
     end)
     local function persist(flag, v)
-        if not flag or loading then return end
+        if loading or type(flag) ~= "string" or flag == "" then return end
+        local t = type(v)
+        if t == "table" then
+            local arr = {}
+            for _, x in ipairs(v) do if type(x) == "string" or type(x) == "number" then arr[#arr + 1] = x end end
+            v = arr
+        elseif t ~= "boolean" and t ~= "number" and t ~= "string" and v ~= nil then
+            return
+        end
         Data.Features[flag] = v
+    end
+    local function claimFlag(flag)
+        if type(flag) == "number" then flag = tostring(flag) end
+        if type(flag) ~= "string" or flag == "" then return nil end
+        if not claimed[flag] then claimed[flag] = true return flag end
+        local i = 2
+        while claimed[flag .. "#" .. i] do i = i + 1 end
+        local nf = flag .. "#" .. i
+        claimed[nf] = true
+        warn("[SPHINX] duplicate flag \"" .. flag .. "\" -> \"" .. nf .. "\"")
+        return nf
+    end
+    local function regValue(r)
+        local ok, v = pcall(r.Get)
+        if not ok then return nil end
+        if r.Kind == "keybind" then return (v and v.Name) or "None" end
+        if r.Kind == "textbox" then return tostring(v or "") end
+        if type(v) == "table" then
+            local arr = {}
+            for _, x in ipairs(v) do arr[#arr + 1] = x end
+            return arr
+        end
+        return v
     end
     local MINW, MINH = 460, 300 local TOP = 60 local winPos = nil local curPos = Vector2.new(0, 0)
     local function applySize()
         local d = Data.Size
-        if type(d) == "table" and d.W and d.H then winSize = Vector2.new(math.max(MINW, d.W), math.max(MINH, d.H)) end
+        if type(d) == "table" and tonumber(d.W) and tonumber(d.H) then
+            winSize = Vector2.new(math.clamp(tonumber(d.W), MINW, 4000), math.clamp(tonumber(d.H), MINH, 4000))
+            return
+        end
+        pcall(function()
+            if isfile and readfile and isfile(SIZE_FILE) then
+                local w, h = tostring(readfile(SIZE_FILE)):match("^(%d+),(%d+)")
+                if w and h then winSize = Vector2.new(math.clamp(tonumber(w), MINW, 4000), math.clamp(tonumber(h), MINH, 4000)) end
+            end
+        end)
     end
     applySize()
     local function viewport()
@@ -548,14 +711,15 @@ function Sphinx:CreateWindow(C)
     end
     local function effSize()
         local vp = viewport()
-        return Vector2.new(math.min(winSize.X, vp.X - 16), math.min(winSize.Y, vp.Y - TOP - 8))
+        return Vector2.new(math.clamp(winSize.X, 200, math.max(200, vp.X - 16)), math.clamp(winSize.Y, 180, math.max(180, vp.Y - TOP - 8)))
     end
     -- Toast: kartu flat + judul berwarna sesuai jenis (tanpa bar samping).
     local toastHolder = new("Frame", {Name = "Toasts", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.new(0, 230, 1, -28), BackgroundTransparency = 1, ZIndex = 200}, gui)
     new("UIListLayout", {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Top, HorizontalAlignment = Enum.HorizontalAlignment.Right}, toastHolder)
     local toastN = 0 local inboxHist = {} local toastLive = {}
     local function notify(title, msg, kind, dur)
-        kind = kind or "info" dur = dur or 3.5 toastN = toastN + 1
+        if dead then return end
+        kind = kind or "info" dur = math.clamp(tonumber(dur) or 3.5, 0.5, 30) toastN = toastN + 1
         local col = (kind == "ok" and T.ok) or (kind == "bad" and T.bad) or (kind == "warn" and T.warn) or T.text
         inboxHist[#inboxHist + 1] = {title = tostring(title or ""), msg = tostring(msg or ""), col = col}
         if #inboxHist > 30 then table.remove(inboxHist, 1) end
@@ -592,46 +756,48 @@ function Sphinx:CreateWindow(C)
         end
         if not okGame then
             task.defer(function()
+                if dead then return end
                 notify("Game not supported", "Place ID " .. tostring(game.PlaceId), "bad", 5)
                 if C.KickIfNotSupported then
                     task.wait(5)
+                    if dead then return end
                     pcall(function() lp:Kick("NOT SUPPORTED - SPHINX\n" .. tostring(game.PlaceId)) end)
                 end
             end)
         end
     end
     local sz0 = effSize()
-    local SIDE_W, HEAD_H = 164, 54
+    local SIDE_W, HEAD_H = 138, 46 -- Chloeex: sidebar 138px, top bar 46px
     local shell = new("Frame", {Name = "Shell", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromOffset(sz0.X, sz0.Y), Visible = false}, gui)
     local main = new("Frame", {Name = "Main", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.bg, BorderSizePixel = 0, ClipsDescendants = true}, shell)
-    corner(main, 14) stroke(main, T.stroke2, 1, 0)
-    local bgImg = new("ImageLabel", {Name = "Background", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.new(1, -SIDE_W, 1, -HEAD_H), BackgroundTransparency = 1, BorderSizePixel = 0, Image = BG, ImageTransparency = C.BackgroundTransparency or 0.82, ScaleType = Enum.ScaleType.Fit, ZIndex = 0}, main)
+    corner(main, 12) stroke(main, T.stroke, 1, 0) -- Chloeex: corner 12 + stroke 44,44,50
+    local bgImg = new("ImageLabel", {Name = "Background", AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Image = BG, ImageColor3 = Color3.fromRGB(217, 217, 217), ImageTransparency = math.clamp(tonumber(C.BackgroundTransparency) or 0, 0, 1), ScaleType = Enum.ScaleType.Crop, ZIndex = 0}, main)
     bgImage = bgImg
-    new("UIAspectRatioConstraint", {AspectRatio = C.BackgroundAspect or 0.667, AspectType = Enum.AspectType.FitWithinMaxSize, DominantAxis = Enum.DominantAxis.Height}, bgImg)
-    new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.55, 0.25), NumberSequenceKeypoint.new(1, 0)})}, bgImg)
+    -- Chloeex: PageScrim gelap (13,13,15 @ 0.35) di atas gambar background
+    new("Frame", {Name = "PageScrim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.bg, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 0}, main)
     local side = new("Frame", {Name = "Sidebar", Size = UDim2.new(0, SIDE_W, 1, 0), BackgroundColor3 = T.side, BorderSizePixel = 0, ZIndex = 2}, main)
     new("Frame", {Name = "SidebarLine", Size = UDim2.new(0, 1, 1, 0), Position = UDim2.fromOffset(SIDE_W, 0), BackgroundColor3 = T.line, BorderSizePixel = 0, ZIndex = 3}, main)
-    local brand = new("Frame", {Name = "Brand", Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1, Active = true}, side)
-    local logo = new("ImageLabel", {Name = "Logo", Size = UDim2.fromOffset(34, 34), Position = UDim2.fromOffset(14, 14), BackgroundColor3 = T.card2, BorderSizePixel = 0, Image = ICON, ScaleType = Enum.ScaleType.Crop}, brand)
-    logoImg = logo corner(logo, 10) stroke(logo, T.stroke2, 1, 0) local titleText = C.Title or "Sphinx"
+    local brand = new("Frame", {Name = "Brand", Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 1, Active = true}, side)
+    local logo = new("ImageLabel", {Name = "Logo", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(12, 13), BackgroundColor3 = T.card2, BorderSizePixel = 0, Image = ICON, ScaleType = Enum.ScaleType.Crop}, brand)
+    logoImg = logo corner(logo, 7) stroke(logo, T.stroke2, 1, 0) local titleText = (type(C.Title) == "string" or type(C.Title) == "number") and tostring(C.Title) or "Chloeex" if titleText == "" then titleText = "Chloeex" end
     if ICON == "" then logoLetter = label(logo, {Text = string.upper(string.sub(titleText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_XBOLD, TextSize = 16, TextColor3 = T.accent}) end
-    local titleL = label(brand, {Name = "Title", Text = titleText, Position = UDim2.fromOffset(56, 13), Size = UDim2.fromOffset(96, 20), Font = F_XBOLD, TextSize = 15})
-    label(brand, {Name = "Tagline", Text = C.SubTitle or "BornToLead", Position = UDim2.fromOffset(56, 33), Size = UDim2.fromOffset(96, 14), Font = F_BOLD, TextSize = 11, TextColor3 = T.dim})
-    local verL = label(brand, {Name = "Version", Text = "v" .. Sphinx.Version, Position = UDim2.fromOffset(14, 50), Size = UDim2.fromOffset(44, 12), TextSize = 10, TextColor3 = T.dimmer, TextTruncate = Enum.TextTruncate.None})
+    local titleL = label(brand, {Name = "Title", Text = titleText, Position = UDim2.fromOffset(46, 9), Size = UDim2.fromOffset(88, 18), Font = F_XBOLD, TextSize = 15})
+    label(brand, {Name = "Tagline", Text = type(C.SubTitle) == "string" and C.SubTitle or "Chloeex UI", Position = UDim2.fromOffset(46, 27), Size = UDim2.fromOffset(88, 14), Font = F_MED, TextSize = 12, TextColor3 = T.dim})
+    local verL = label(brand, {Name = "Version", Text = "v" .. Sphinx.Version, Position = UDim2.fromOffset(14, 40), Size = UDim2.fromOffset(30, 12), TextSize = 10, TextColor3 = T.dimmer, TextTruncate = Enum.TextTruncate.None})
     local function fitTitle() end
-    local sbox = searchBox(side, 8, {Name = "SearchBox", Position = UDim2.fromOffset(12, 66), Size = UDim2.new(1, -24, 0, 30), TextSize = 12, BackgroundColor3 = T.field})
-    local tabScroll = new("ScrollingFrame", {Name = "ScrollTab", Size = UDim2.new(1, 0, 1, -172), Position = UDim2.fromOffset(0, 106), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y}, side)
+    local sbox = searchBox(side, 8, {Name = "SearchBox", Position = UDim2.fromOffset(12, 56), Size = UDim2.new(1, -24, 0, 30), TextSize = 12, BackgroundColor3 = T.field})
+    local tabScroll = new("ScrollingFrame", {Name = "ScrollTab", Size = UDim2.new(1, 0, 1, -144), Position = UDim2.fromOffset(0, 90), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y}, side)
     new("UIPadding", {PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}, tabScroll)
     new("UIListLayout", {Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder}, tabScroll)
-    local ufoot = new("Frame", {Name = "UserContainer", Size = UDim2.new(1, 0, 0, 64), Position = UDim2.new(0, 0, 1, -64), BackgroundTransparency = 1}, side)
+    local ufoot = new("Frame", {Name = "UserContainer", Size = UDim2.new(1, 0, 0, 52), Position = UDim2.new(0, 0, 1, -52), BackgroundTransparency = 1}, side)
     new("Frame", {Size = UDim2.new(1, -24, 0, 1), Position = UDim2.fromOffset(12, 0), BackgroundColor3 = T.line, BorderSizePixel = 0}, ufoot)
-    local avatar = new("ImageLabel", {Name = "Avatar", Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(12, 10), BackgroundColor3 = T.card2, BorderSizePixel = 0, ImageColor3 = T.dim}, ufoot)
-    corner(avatar, 9) stroke(avatar, T.stroke, 1, 0) setIconBuiltin(avatar, "users")
-    local dot = new("Frame", {Name = "OnlineDot", Position = UDim2.fromOffset(33, 31), Size = UDim2.fromOffset(7, 7), BackgroundColor3 = T.accent, BorderSizePixel = 0, ZIndex = 4}, ufoot)
+    local avatar = new("ImageLabel", {Name = "Avatar", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(12, 13), BackgroundColor3 = T.card2, BorderSizePixel = 0, ImageColor3 = T.dim}, ufoot)
+    corner(avatar, 13) stroke(avatar, T.stroke, 1, 0) setIconBuiltin(avatar, "users")
+    local dot = new("Frame", {Name = "OnlineDot", Position = UDim2.fromOffset(31, 29), Size = UDim2.fromOffset(7, 7), BackgroundColor3 = T.accent, BorderSizePixel = 0, ZIndex = 4}, ufoot)
     corner(dot, 100) stroke(dot, T.side, 1, 0)
-    label(ufoot, {Name = "Username", Text = SENSOR_NAME, Position = UDim2.fromOffset(48, 9), Size = UDim2.fromOffset(104, 16), TextSize = 12, Font = F_BOLD})
-    local tierL = label(ufoot, {Name = "Tier", Text = tostring(C.Tier or "Free"), Position = UDim2.fromOffset(48, 25), Size = UDim2.fromOffset(104, 14), Font = F_BOLD, TextSize = 11, TextColor3 = T.dim})
-    local fpsL = label(ufoot, {Name = "FPS", Text = "60 FPS", Position = UDim2.fromOffset(12, 44), Size = UDim2.fromOffset(80, 14), Font = F_BOLD, TextSize = 11, TextColor3 = T.dimmer, TextTruncate = Enum.TextTruncate.None})
+    label(ufoot, {Name = "Username", Text = SENSOR_NAME, Position = UDim2.fromOffset(46, 10), Size = UDim2.fromOffset(90, 15), TextSize = 12, Font = F_MED})
+    local tierL = label(ufoot, {Name = "Tier", Text = (type(C.Tier) == "string" or type(C.Tier) == "number") and tostring(C.Tier) or "Free", Position = UDim2.fromOffset(46, 26), Size = UDim2.fromOffset(90, 14), Font = F_BOLD, TextSize = 11, TextColor3 = T.dim})
+    local fpsL = label(ufoot, {Name = "FPS", Text = "60 FPS", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -6), Size = UDim2.fromOffset(70, 14), TextXAlignment = Enum.TextXAlignment.Right, Font = F_BOLD, TextSize = 11, TextColor3 = T.dimmer, TextTruncate = Enum.TextTruncate.None})
     local fps = 60 local lastTier = nil
     local function refreshTier()
         local txt = tostring(fps) .. " FPS"
@@ -639,8 +805,8 @@ function Sphinx:CreateWindow(C)
     end
     refreshTier()
     local top = new("Frame", {Name = "Header", Size = UDim2.new(1, -SIDE_W, 0, HEAD_H), Position = UDim2.fromOffset(SIDE_W, 0), BackgroundTransparency = 1, Active = true, ZIndex = 2}, main)
-    local headTitle = label(top, {Name = "TabTitle", Text = titleText, Position = UDim2.fromOffset(18, 9), Size = UDim2.new(1, -110, 0, 20), Font = F_XBOLD, TextSize = 16})
-    local footL = label(top, {Name = "GameName", Text = C.Footer or "", Position = UDim2.fromOffset(18, 30), Size = UDim2.new(1, -110, 0, 14), Font = F_MED, TextSize = 11, TextColor3 = T.dim})
+    local headTitle = label(top, {Name = "TabTitle", Text = titleText, Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -110, 0, 20), Font = F_XBOLD, TextSize = 16})
+    local footL = label(top, {Name = "GameName", Text = type(C.Footer) == "string" and C.Footer or "", Position = UDim2.fromOffset(16, 28), Size = UDim2.new(1, -110, 0, 14), Font = F_MED, TextSize = 11, TextColor3 = T.dim})
     if not C.Footer then
         task.spawn(function()
             local ok, info = pcall(function() return Market:GetProductInfo(game.PlaceId) end)
@@ -658,18 +824,21 @@ function Sphinx:CreateWindow(C)
     end
     local minB = toolBtn(0) minB.Name = "Min"
     new("Frame", {Size = UDim2.fromOffset(12, 2), Position = UDim2.fromOffset(8, 13), BackgroundColor3 = T.dim, BorderSizePixel = 0}, minB)
-    local closeB = toolBtn(36) closeB.Name = "Close"
-    for i = 1, 2 do new("Frame", {Size = UDim2.fromOffset(13, 2), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = T.dim, BorderSizePixel = 0, Rotation = (i == 1) and 45 or -45}, closeB) end
+    local closeB = toolBtn(36) closeB.Name = "Close" closeB.BackgroundTransparency = 0 closeB.BackgroundColor3 = T.bad
+    closeB.MouseLeave:Connect(function() closeB.BackgroundColor3 = T.bad closeB.BackgroundTransparency = 0 end)
+    for i = 1, 2 do new("Frame", {Size = UDim2.fromOffset(13, 2), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = WHITE, BorderSizePixel = 0, Rotation = (i == 1) and 45 or -45}, closeB) end
     local content = new("Frame", {Name = "Content", Size = UDim2.new(1, -SIDE_W, 1, -HEAD_H), Position = UDim2.fromOffset(SIDE_W, HEAD_H), BackgroundTransparency = 1}, main)
     local layers = new("Frame", {Name = "Layers", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true}, content)
     local popups = new("Frame", {Name = "Popups", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 40}, main)
     local catcher = new("TextButton", {Name = "Catcher", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Text = "", AutoButtonColor = false, ZIndex = 40, Visible = false}, popups)
     local popupClose, popupGuard = nil, 0
     local function closePopup()
-        if popupClose then
-            local f = popupClose popupClose = nil f()
+        local f = popupClose popupClose = nil
+        if f then
+            local ok, err = pcall(f)
+            if not ok then warn("[Sphinx] " .. tostring(err)) end
         end
-        catcher.Visible = false
+        if not popupClose then catcher.Visible = false end
     end
     catcher.MouseButton1Click:Connect(function()
         if os.clock() < popupGuard then return end
@@ -699,6 +868,7 @@ function Sphinx:CreateWindow(C)
         local cur = dd.cur
         if not cur then return end
         local close = cur.pick(r.name)
+        if dd.cur ~= cur then return end
         ddPaint()
         if close then closePopup() end
     end
@@ -706,7 +876,7 @@ function Sphinx:CreateWindow(C)
         local r = dd.rows[i]
         if r then return r end
         local b = new("TextButton", {Text = "", AutoButtonColor = false, Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = T.card2, BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = i, ZIndex = 42, Visible = false}, ddList)
-        corner(b, 6)
+        corner(b, 8)
         local l = label(b, {Text = "", Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -34, 1, 0), Font = F_BOLD, TextSize = 12, ZIndex = 43})
         local ck = new("ImageLabel", {Size = UDim2.fromOffset(13, 13), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), BackgroundTransparency = 1, ImageColor3 = T.text, Visible = false, ZIndex = 43}, b)
         setIconBuiltin(ck, "check")
@@ -722,14 +892,15 @@ function Sphinx:CreateWindow(C)
         if not cur then return end
         local c = 0
         for i = 1, #cur.opts do
+            if cur.isSel(tostring(cur.opts[i])) then c = c + 1 end
             local r = dd.rows[i]
             if r and r.gen == dd.gen then
                 local on = cur.isSel(r.name)
                 r.on = on
-                r.btn.BackgroundTransparency = on and 0 or 1
-                r.ck.Visible = on
+                local tr = on and 0 or 1
+                if r.btn.BackgroundTransparency ~= tr then r.btn.BackgroundTransparency = tr end
+                if r.ck.Visible ~= on then r.ck.Visible = on end
             end
-            if cur.isSel(tostring(cur.opts[i])) then c = c + 1 end
         end
         ddCount.Text = cur.multi and (c .. " / " .. #cur.opts .. " selected") or (#cur.opts .. " options")
     end
@@ -765,8 +936,8 @@ function Sphinx:CreateWindow(C)
         new("UIListLayout", {Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder}, ddList)
         new("UIPadding", {PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 2)}, ddList)
         ddEmpty = label(ddPanel, {Text = "No results", Position = UDim2.fromOffset(0, 82), Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 12, TextColor3 = T.dimmer, Visible = false, ZIndex = 42})
-        ddAllB.MouseButton1Click:Connect(function() local c = dd.cur if c then c.all() ddPaint() end end)
-        ddClearB.MouseButton1Click:Connect(function() local c = dd.cur if c then c.clear() ddPaint() end end)
+        ddAllB.MouseButton1Click:Connect(function() local c = dd.cur if c then c.all() if dd.cur == c then ddPaint() end end end)
+        ddClearB.MouseButton1Click:Connect(function() local c = dd.cur if c then c.clear() if dd.cur == c then ddPaint() end end end)
         local seq = 0
         ddSearch:GetPropertyChangedSignal("Text"):Connect(function()
             seq = seq + 1 local s = seq
@@ -776,21 +947,32 @@ function Sphinx:CreateWindow(C)
     local function ddFill(cur, gen)
         local n = #cur.opts local i = 1
         while i <= n do
-            if dd.gen ~= gen then return end
+            if dd.gen ~= gen or dead then return end
+            local q = string.lower(ddSearch.Text)
             local stop = math.min(n, i + 39)
             for k = i, stop do
                 local name = tostring(cur.opts[k]) local r = ddRow(k)
                 r.name, r.low, r.gen = name, string.lower(name), gen
                 r.lbl.Text = name r.btn.LayoutOrder = k
+                local on = cur.isSel(name) r.on = on
+                r.btn.BackgroundTransparency = on and 0 or 1
+                r.ck.Visible = on
+                r.btn.Visible = q == "" or string.find(r.low, q, 1, true) ~= nil
             end
             i = stop + 1
             if i > n then dd.filled = true end
-            ddPaint() ddFilter()
             if i <= n then task.wait() end
         end
-        if n == 0 then dd.filled = true ddFilter() ddPaint() end
+        if dd.gen == gen then
+            dd.filled = true
+            ddPaint() ddFilter()
+        end
     end
     local function ddOpen(cur)
+        if dead then return end
+        local snap = {}
+        for i, v in ipairs(cur.opts or {}) do snap[i] = v end
+        cur.opts = snap
         closePopup()
         ddBuild()
         dd.gen = dd.gen + 1 dd.cur = cur dd.filled = false
@@ -819,12 +1001,24 @@ function Sphinx:CreateWindow(C)
     -- hanya dijalankan saat window DITUTUP (tidak ada yang melihat, jadi hitch tidak terasa).
     -- Saat window terbuka hanya pemangkasan ringan tiap 2 menit, tanpa GC paksa.
     function autoTrim(force)
-        if dd.cur then return end
-        for i = #dd.rows, 61, -1 do dd.rows[i].btn:Destroy() dd.rows[i] = nil end
+        if dd.cur or dead then return end
+        if #dd.rows > 260 then
+            task.spawn(function()
+                while #dd.rows > 60 and not dd.cur and not dead do
+                    for _ = 1, 100 do
+                        if #dd.rows <= 60 then break end
+                        local r = table.remove(dd.rows)
+                        if r and r.btn then pcall(r.btn.Destroy, r.btn) end
+                    end
+                    task.wait()
+                end
+            end)
+        else
+            for i = #dd.rows, 61, -1 do dd.rows[i].btn:Destroy() dd.rows[i] = nil end
+        end
         if force or wCacheN > 400 then wCache, wCacheN = {}, 0 end
-        if force then pcall(collectgarbage) end
     end
-    gui.Destroying:Connect(function() dd.gen = dd.gen + 1 end)
+    gui.Destroying:Connect(function() dd.gen = dd.gen + 1 dd.cur = nil popupClose = nil end)
     -- Resize: drag hanya menggerakkan outline preview, ukuran asli diterapkan sekali saat dilepas.
     local grip = new("Frame", {Name = "resize", Size = UDim2.fromOffset(36, 36), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 10, 1, 10), BackgroundTransparency = 1, Active = true, ZIndex = 60}, shell)
     local gripLines = {}
@@ -832,8 +1026,14 @@ function Sphinx:CreateWindow(C)
         local ln = new("Frame", {Size = UDim2.fromOffset(len, 2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -16 + (i - 1) * 5, 1, -16 + (i - 1) * 5), BackgroundColor3 = T.accent, BackgroundTransparency = 0.45, BorderSizePixel = 0, Rotation = -45, ZIndex = 61}, grip)
         corner(ln, 100) gripLines[i] = ln
     end
-    local resizePreview = new("Frame", {Name = "ResizePreview", BackgroundColor3 = T.accent, BackgroundTransparency = 0.93, BorderSizePixel = 0, Visible = false, ZIndex = 85}, gui)
-    corner(resizePreview, 14) stroke(resizePreview, T.accent, 2, 0)
+    local resizeShadow = new("Frame", {Name = "ResizeShadow", BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false, ZIndex = 84}, gui)
+    corner(resizeShadow, 12) stroke(resizeShadow, Color3.fromRGB(0, 0, 0), 3, 0.45)
+    local resizePreview = new("Frame", {Name = "ResizePreview", BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false, ZIndex = 85}, gui)
+    corner(resizePreview, 12) stroke(resizePreview, T.accent, 1, 0)
+    for _, a in ipairs({Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1)}) do
+        local dot = new("Frame", {Size = UDim2.fromOffset(7, 7), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(a.X, a.Y), BackgroundColor3 = T.accent, BorderSizePixel = 0, ZIndex = 86}, resizePreview)
+        corner(dot, 2) stroke(dot, Color3.fromRGB(0, 0, 0), 1, 0.25)
+    end
     local function layoutWin()
         local vp = viewport() local sz = effSize() local x, y
         if winPos then x, y = winPos.X, winPos.Y else x, y = (vp.X - sz.X) / 2, (vp.Y - sz.Y) / 2 end
@@ -860,40 +1060,40 @@ function Sphinx:CreateWindow(C)
         function()
             winPos = curPos
             for _, ln in ipairs(gripLines) do ln.BackgroundTransparency = 0 end
-            return {size = effSize(), target = nil}
+            return {size = winSize, target = nil}
         end,
         function(dx, dy, st, moved)
             if not st or not moved then return end
             local vp = viewport()
-            local mxW = math.max(MINW, vp.X - 16 - curPos.X)
-            local mxH = math.max(MINH, vp.Y - 16 - curPos.Y)
-            st.target = Vector2.new(math.floor(math.clamp(st.size.X + dx, MINW, mxW) + 0.5), math.floor(math.clamp(st.size.Y + dy, MINH, mxH) + 0.5))
+            st.target = Vector2.new(math.floor(math.clamp(st.size.X + dx, MINW, 4000) + 0.5), math.floor(math.clamp(st.size.Y + dy, MINH, 4000) + 0.5))
+            local pw = math.min(st.target.X, math.max(200, vp.X - 8 - curPos.X))
+            local ph = math.min(st.target.Y, math.max(180, vp.Y - 8 - curPos.Y))
             resizePreview.Position = UDim2.fromOffset(curPos.X, curPos.Y)
-            resizePreview.Size = UDim2.fromOffset(st.target.X, st.target.Y)
-            resizePreview.Visible = true
+            resizePreview.Size = UDim2.fromOffset(pw, ph)
+            resizeShadow.Position, resizeShadow.Size = resizePreview.Position, resizePreview.Size
+            resizePreview.Visible, resizeShadow.Visible = true, true
         end,
         function(moved, st, cancelled)
-            resizePreview.Visible = false
+            resizePreview.Visible, resizeShadow.Visible = false, false
             for _, ln in ipairs(gripLines) do ln.BackgroundTransparency = 0.45 end
-            if moved and not cancelled and st and st.target then
+            if moved and not cancelled and st and st.target and (math.abs(st.target.X - winSize.X) > 1 or math.abs(st.target.Y - winSize.Y) > 1) then
                 winSize = st.target
                 layoutWin()
-                pcall(saveCfg, curName)
+                saveSize()
             end
         end)
     local LSIZE = 64
     local launcher = new("TextButton", {Name = "Launcher", Size = UDim2.fromOffset(LSIZE, LSIZE), Position = UDim2.fromOffset(14, 200), BackgroundColor3 = T.bg, Text = "", AutoButtonColor = false, Visible = true, ZIndex = 90}, gui)
     corner(launcher, 18) stroke(launcher, T.stroke2, 1, 0)
-    local LAUNCH_ICON = C.LauncherIcon or ICON
+    local LAUNCH_ICON = type(C.LauncherIcon) == "string" and C.LauncherIcon or ICON
     local lImg = new("ImageLabel", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = LAUNCH_ICON, ScaleType = Enum.ScaleType.Crop, ZIndex = 91}, launcher)
     launchImg = lImg corner(lImg, 18)
     if LAUNCH_ICON == "" then launchLetter = label(launcher, {Text = string.upper(string.sub(titleText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_XBOLD, TextSize = 20, TextColor3 = T.accent, ZIndex = 91}) end
     local launchPos = nil local togglesAll = {} local accAll = {} local tabOrder = {}
-    local isOpen = false local binding = false
     -- Animasi buka: UIScale 0.96 -> 1 (1 tween, hanya saat dibuka). C.Animations = false untuk mematikan.
     local wscale = new("UIScale", {Scale = 1}, shell) local openTw = nil
     local function openWin()
-        if isOpen then return end
+        if dead or isOpen then return end
         isOpen = true layoutWin() shell.Visible = true
         if C.Animations ~= false then
             if openTw then openTw:Cancel() end
@@ -904,24 +1104,35 @@ function Sphinx:CreateWindow(C)
         if hbStart then hbStart() end
     end
     local function closeWin()
-        if not isOpen then return end
-        isOpen = false closePopup() shell.Visible = false
+        if dead or not isOpen then return end
+        isOpen = false
+        if listenCancel then listenCancel() end
+        if activeDrag then
+            local okIn, inside = pcall(activeDrag.handle.IsDescendantOf, activeDrag.handle, shell)
+            if okIn and inside then endDrag(true) end
+        end
+        resizePreview.Visible, resizeShadow.Visible = false, false
+        if confirm then confirm:Destroy() confirm = nil end
+        closePopup() shell.Visible = false
         if openTw then openTw:Cancel() openTw = nil end
         wscale.Scale = 1
         if not wmOn and hbStop then hbStop() end
-        task.delay(1.5, function() if not isOpen and gui.Parent then autoTrim(true) end end)
+        task.delay(1.5, function() if not isOpen and not dead and gui.Parent then autoTrim(true) end end)
     end
     local function toggleWin() if isOpen then closeWin() else openWin() end end
-    local toggleKey = C.ToggleKey or Enum.KeyCode.RightShift
+    local toggleKey = Enum.KeyCode.RightShift
+    if type(C.ToggleKey) == "string" then toggleKey = toKey(C.ToggleKey) or toggleKey
+    elseif typeof(C.ToggleKey) == "EnumItem" then toggleKey = C.ToggleKey end
     do
         local mk = Data.Features["UI_MenuKey"]
-        if type(mk) == "string" then toggleKey = toKey(mk) or toggleKey end
+        if type(mk) == "string" and mk ~= "None" then toggleKey = toKey(mk) or toggleKey end
     end
     bind(UIS.InputBegan, function(i, gp)
         if gp or binding then return end
         if i.UserInputType == Enum.UserInputType.Keyboard and i.KeyCode == toggleKey then toggleWin() end
     end)
-    minB.MouseButton1Click:Connect(closeWin) local confirm = nil
+    bind(UIS.WindowFocusReleased, function() if listenCancel then listenCancel() end end)
+    minB.MouseButton1Click:Connect(closeWin)
     closeB.MouseButton1Click:Connect(function()
         if confirm then return end
         closePopup()
@@ -957,6 +1168,7 @@ function Sphinx:CreateWindow(C)
         function(moved, _, cancelled) if not moved and not cancelled then toggleWin() end end)
     bind(gui:GetPropertyChangedSignal("AbsoluteSize"), placeLauncher)
     local function refreshCounts()
+        if dead then return end
         local perTab, perAcc = {}, {}
         for _, e in ipairs(togglesAll) do
             if e.get() then
@@ -979,12 +1191,12 @@ function Sphinx:CreateWindow(C)
         if countsQueued then return end
         countsQueued = true
         task.defer(function()
-            countsQueued = false refreshCounts()
+            countsQueued = false if not dead then refreshCounts() end
         end)
     end
     -- Opt: loop FPS/Heartbeat hanya berjalan saat window terbuka, teks diperbarui tiap 1 detik.
     function hbStart()
-        if hbConn then return end
+        if hbConn or dead then return end
         hbAcc, hbN = 0, 0
         hbConn = RunService.Heartbeat:Connect(function(dt)
             hbAcc = hbAcc + dt hbN = hbN + 1
@@ -1010,6 +1222,7 @@ function Sphinx:CreateWindow(C)
         wm.Text = '<font color="#EDEDED">' .. (titleL.Text:gsub("[<>&]", "")) .. "</font>  |  " .. fps .. " fps  |  " .. ping .. " ms  |  " .. os.date("%H:%M")
     end
     local function setWatermark(on)
+        if dead then return end
         wmOn = on == true wm.Visible = wmOn
         if wmOn then
             updateWatermark() hbStart()
@@ -1028,14 +1241,25 @@ function Sphinx:CreateWindow(C)
         local root = tab.root or tab
         local function C() if type(container) == "function" then return container() end return container end
         local function lazy(build, immediate)
-            if root.built and not root.draining then return build() end
+            if dead then
+                return setmetatable({}, {__index = function() return function() end end})
+            end
+            if root.built and not root.draining then
+                local ok, res = pcall(build)
+                if not ok then warn("[Sphinx] " .. tostring(res)) return immediate or {} end
+                return res
+            end
             local real, calls = nil, {}
             root.pending[#root.pending + 1] = function()
-                real = build()
+                local ok, res = pcall(build)
+                if ok then real = res else warn("[Sphinx] " .. tostring(res)) end
                 if real then
                     for _, c in ipairs(calls) do
                         local fn = real[c[1]]
-                        if fn then fn(real, table.unpack(c, 2, c.n + 1)) end
+                        if fn then
+                            local okC, errC = pcall(fn, real, table.unpack(c, 2, c.n + 1))
+                            if not okC then warn("[Sphinx] " .. tostring(errC)) end
+                        end
                     end
                 end
                 calls = nil
@@ -1047,7 +1271,7 @@ function Sphinx:CreateWindow(C)
                         if fn then return fn(real, ...) end
                         return
                     end
-                    calls[#calls + 1] = {k, n = select("#", ...), ...}
+                    if not dead then calls[#calls + 1] = {k, n = select("#", ...), ...} end
                 end
             end})
         end
@@ -1056,7 +1280,19 @@ function Sphinx:CreateWindow(C)
             if auto then hf.AutomaticSize = Enum.AutomaticSize.Y end
             return hf
         end
-        local function reg(hf, key, deco, isAcc) tab.items[#tab.items + 1] = {holder = hf, key = string.lower(tostring(key or "")), acc = acc, deco = deco, isAcc = isAcc} end
+        local searchQueued = false
+        local function reg(hf, key, deco, isAcc)
+            tab.items[#tab.items + 1] = {holder = hf, key = string.lower(tostring(key or "")), acc = acc, deco = deco, isAcc = isAcc}
+            if applySearch and curTab == root and lastQuery[root] and lastQuery[root] ~= "" and not searchQueued then
+                searchQueued = true
+                task.defer(function()
+                    searchQueued = false
+                    if not dead and curTab == root and lastQuery[root] then
+                        local q = lastQuery[root] lastQuery[root] = nil applySearch(root, q)
+                    end
+                end)
+            end
+        end
         -- Kartu: warna flat opaque, sudut 6, tanpa gradient/stroke. Hover hanya mengganti warna dasar.
         local function card(h, clickable, key, pad)
             local props = {Name = "Body", Size = UDim2.new(1, 0, 0, h or 0), BackgroundColor3 = T.card, BorderSizePixel = 0, LayoutOrder = nxt()}
@@ -1094,7 +1330,7 @@ function Sphinx:CreateWindow(C)
             return lazy(function()
             local hf = holder(0, true) reg(hf, text, true)
             local f = new("Frame", {Name = "Body", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.card, BorderSizePixel = 0}, hf)
-            corner(f, 6)
+            corner(f, 10)
             new("UIPadding", {PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12)}, f)
             local t = label(f, {Text = tostring(text or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextSize = 12, TextColor3 = T.dim, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None})
             return {Set = function(_, s) t.Text = tostring(s) end}
@@ -1155,7 +1391,7 @@ function Sphinx:CreateWindow(C)
         end
         function K:Button(o)
             o = o or {}
-            return lazy(function() return buttonBuild(o) end, {Fire = function() fire(o.Callback) end})
+            return lazy(function() return buttonBuild(o) end, {Fire = function() if not dead then fire(o.Callback) end end})
         end
         local function rowBuild(o)
             local list = (o and o.Buttons) or {} local n = math.max(1, #list) local keys = {}
@@ -1174,60 +1410,75 @@ function Sphinx:CreateWindow(C)
         end
         function K:ButtonRow(o) lazy(function() rowBuild(o) end) end
         function K:Toggle(o)
-            o = o or {} local flag = (not o.NoSave) and (o.Flag or o.Title) or nil
-            local val = o.Default and true or false local sv = flag and Data.Features[flag]
+            o = o or {} local flag = claimFlag((not o.NoSave) and (o.Flag or o.Title) or nil)
+            local def = o.Default and true or false local val = def local sv = flag and Data.Features[flag]
             if type(sv) == "boolean" then val = sv end
-            local paintFn = nil
+            local paintFn = nil local gen = 0
             local function apply(v, silent)
+                gen = gen + 1
                 val = v and true or false
                 if paintFn then paintFn(val) end
-                if not silent then
-                    persist(flag, val) fire(o.Callback, val)
-                end
+                persist(flag, val)
+                if not silent then fire(o.Callback, val) end
                 queueCounts()
             end
             local entry = {title = tostring(o.Title or flag or "Toggle"), tab = tab, acc = acc, get = function() return val end, set = function(v) apply(v, false) end}
             togglesAll[#togglesAll + 1] = entry
             if flag then
-                Reg[flag] = {Def = o.Default == nil and o.Min or o.Default, Set = function(v, fireCb) apply(v == true, not fireCb) end, Get = function() return val end}
+                Reg[flag] = {Kind = "toggle", Def = def, Set = function(v, fireCb) apply(v == true, not fireCb) end, Get = function() return val end}
                 Data.Features[flag] = val
             end
             lazy(function()
                 local hasDesc = o.Desc ~= nil
-                local f = new("TextButton", {Name = "Toggle", Size = UDim2.new(1, 0, 0, hasDesc and 60 or 46), BackgroundColor3 = TOG.bg, BorderSizePixel = 0, Text = "", AutoButtonColor = false, Active = true, LayoutOrder = nxt()}, C())
+                local f = new("TextButton", {Name = "Toggle", Size = UDim2.new(1, 0, 0, hasDesc and 56 or 44), BackgroundColor3 = TOG.bg, BorderSizePixel = 0, Text = "", AutoButtonColor = false, Active = true, LayoutOrder = nxt()}, C())
                 corner(f, 10) reg(f, o.Title)
-                label(f, {Name = "ToggleTitle", Text = tostring(o.Title or flag or "Toggle"), Position = UDim2.fromOffset(14, hasDesc and 9 or 13), Size = UDim2.new(1, -72, 0, 20), Font = F_BOLD, TextSize = 13, TextColor3 = TOG.text})
+                label(f, {Name = "ToggleTitle", Text = tostring(o.Title or flag or "Toggle"), Position = UDim2.fromOffset(14, hasDesc and 8 or 12), Size = UDim2.new(1, -76, 0, 20), Font = F_BOLD, TextSize = 13, TextColor3 = TOG.text})
                 if hasDesc then
-                    label(f, {Name = "Content", Text = tostring(o.Desc), Position = UDim2.fromOffset(14, 31), Size = UDim2.new(1, -72, 0, 15), Font = F_MED, TextSize = 11, TextColor3 = TOG.dim})
+                    label(f, {Name = "Content", Text = tostring(o.Desc), Position = UDim2.fromOffset(14, 29), Size = UDim2.new(1, -76, 0, 15), Font = F_MED, TextSize = 11, TextColor3 = TOG.dim})
                 end
-                local track = new("Frame", {Name = "Switch", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(40, 22), BackgroundColor3 = TOG.trackOff, BorderSizePixel = 0, ZIndex = 3}, f)
-                corner(track, 100)
-                local knob = new("Frame", {Name = "Knob", Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = TOG.knob, BorderSizePixel = 0, ZIndex = 4}, track)
-                corner(knob, 100)
+                -- Checkbox gaya Chloeex (qrow): kotak 24x24 corner 7 + stroke; ON = ikon check 16x16, stroke hilang.
+                local box = new("Frame", {Name = "Check", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = TOG.bg, BorderSizePixel = 0, ZIndex = 3}, f)
+                corner(box, 7) stroke(box, TOG.stroke, 1, 0)
+                local chk = new("ImageLabel", {Name = "Tick", Size = UDim2.fromOffset(16, 16), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, ImageColor3 = TOG.text, Visible = false, ZIndex = 4}, box)
+                setIconBuiltin(chk, "check")
                 f.MouseEnter:Connect(function() f.BackgroundColor3 = T.card2 end)
                 f.MouseLeave:Connect(function() f.BackgroundColor3 = TOG.bg end)
                 paintFn = function(on)
-                    track.BackgroundColor3 = on and T.accent or TOG.trackOff
-                    knob.BackgroundColor3 = on and TOG.knobOn or TOG.knob
-                    knob.Position = UDim2.fromOffset(on and 20 or 2, 2)
+                    local st = box:FindFirstChildOfClass("UIStroke")
+                    if st then st.Transparency = on and 1 or 0 end
+                    chk.Visible = on
                 end
                 paintFn(val)
                 f.MouseButton1Click:Connect(function() apply(not val, false) end)
             end)
-            if o.Callback then task.defer(fire, o.Callback, val) end
+            if o.Callback then
+                local g = gen
+                task.defer(function() if gen == g and not dead then fire(o.Callback, val) end end)
+            end
             queueCounts()
-            return {Set = function(_, v, fireCb) apply(v == true, not fireCb) end, Get = function() return val end, }
+            return {Set = function(_, v, fireCb) apply(v == true, not fireCb) end, Get = function() return val end}
         end
         function K:Slider(o)
-            o = o or {} local flag = o.Flag
-            local mn, mx, step = o.Min or 0, o.Max or 100, o.Step or 1 local val = o.Default or mn
+            o = o or {} local flag = claimFlag((not o.NoSave) and (o.Flag or o.Title) or nil)
+            local mn = tonumber(o.Min) or 0 local mx = tonumber(o.Max) or 100 local step = tonumber(o.Step) or 1
+            if mx < mn then mx = mn end
+            if step <= 0 or step ~= step then step = 1 end
+            local def = math.clamp(tonumber(o.Default) or mn, mn, mx)
+            local val = def
             if flag and type(Data.Features[flag]) == "number" then val = Data.Features[flag] end
             val = math.clamp(val, mn, mx)
-            local renderFn = nil
+            local suffix = tostring(o.Suffix or "")
+            local renderFn = nil local gen = 0
             local function set(v, silent)
+                v = tonumber(v)
+                if not v or v ~= v then return end
+                v = math.clamp(v, mn, mx)
                 v = math.clamp(math.floor(v / step + 0.5) * step, mn, mx)
-                v = math.floor(v * 1000 + 0.5) / 1000 local changed = (v ~= val) val = v
+                v = math.floor(v * 1000 + 0.5) / 1000
+                local changed = (v ~= val) val = v
+                if changed then gen = gen + 1 end
                 if renderFn then renderFn(v) end
+                persist(flag, val)
                 if not silent and changed then fire(o.Callback, v) end
             end
             lazy(function()
@@ -1237,17 +1488,16 @@ function Sphinx:CreateWindow(C)
                 col.LayoutOrder = 1
                 headL.Size = UDim2.new(1, -60, 0, 18)
                 if descL then descL.Size = UDim2.new(1, -60, 0, 15) end
-                -- Nilai ditulis di baris judul: 1 label saja.
                 local vl = label(col, {Name = "Value", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 56, 0, 18), TextXAlignment = Enum.TextXAlignment.Right, Font = F_BOLD, TextSize = 12, TextColor3 = T.dim})
                 local bar = new("TextButton", {Name = "SliderBar", Text = "", AutoButtonColor = false, Size = UDim2.new(1, 0, 0, 24), BackgroundColor3 = T.card2, BorderSizePixel = 0, LayoutOrder = 2}, f)
-                corner(bar, 6)
+                corner(bar, 7)
                 local fill = new("Frame", {Name = "SliderFill", BackgroundColor3 = T.accent, BorderSizePixel = 0, ZIndex = 2}, bar)
-                corner(fill, 6)
+                corner(fill, 7)
                 renderFn = function(v)
                     local a = (mx == mn) and 0 or (v - mn) / (mx - mn)
                     fill.Size = UDim2.new(a, (1 - a) * 12, 1, 0)
-                    local s = (v == math.floor(v)) and tostring(math.floor(v)) or tostring(v)
-                    vl.Text = s .. (o.Suffix or "")
+                    local str = (v == math.floor(v)) and tostring(math.floor(v)) or tostring(v)
+                    vl.Text = str .. suffix
                 end
                 local function fromX(px)
                     local aw = bar.AbsoluteSize.X
@@ -1256,74 +1506,110 @@ function Sphinx:CreateWindow(C)
                 end
                 track(bar,
                     function(pos)
-                        tab.scroll.ScrollingEnabled = false fromX(pos.X) return true
+                        if tab.scroll then tab.scroll.ScrollingEnabled = false end
+                        fromX(pos.X) return true
                     end,
                     function(_, _, _, _, pos) fromX(pos.X) end,
                     function()
-                        tab.scroll.ScrollingEnabled = true persist(flag, val)
+                        if tab.scroll then tab.scroll.ScrollingEnabled = true end
+                        persist(flag, val)
                         if o.OnRelease then fire(o.OnRelease, val) end
                     end)
                 renderFn(val)
             end)
             if flag then
                 Data.Features[flag] = val
-                Reg[flag] = {Def = o.Default == nil and o.Min or o.Default, Set = function(v, fireCb) set(tonumber(v) or val, not fireCb) end, Get = function() return val end}
+                Reg[flag] = {Kind = "slider", Def = def, Set = function(v, fireCb) set(v, not fireCb) end, Get = function() return val end}
             end
-            if o.Callback then task.defer(fire, o.Callback, val) end
-            return {Set = function(_, v, fireCb) set(tonumber(v) or val, not fireCb) end, Get = function() return val end}
+            if o.Callback then
+                local g = gen
+                task.defer(function() if gen == g and not dead then fire(o.Callback, val) end end)
+            end
+            return {Set = function(_, v, fireCb) set(v, not fireCb) end, Get = function() return val end}
         end
         function K:Textbox(o)
-            o = o or {} local flag = (not o.NoSave) and (o.Flag or o.Title) or nil
-            local val = (o.Default ~= nil) and tostring(o.Default) or ""
+            o = o or {} local flag = claimFlag((not o.NoSave) and (o.Flag or o.Title) or nil)
+            local defRaw = (o.Default ~= nil) and tostring(o.Default) or ""
+            local val = defRaw
             if flag and type(Data.Features[flag]) == "string" then val = Data.Features[flag] end
-            local boxRef = nil
-            local function out(s) if o.Numeric then return tonumber(s) end return s end
-            local function norm(s)
-                if not o.Numeric then return s end
-                local n = tonumber(s) or tonumber(val) or o.Min or 0
-                if o.Min then n = math.max(n, o.Min) end
-                if o.Max then n = math.min(n, o.Max) end
+            local boxRef = nil local gen = 0 local setting = false
+            local function out(str) if o.Numeric then return tonumber(str) end return str end
+            local function norm(str)
+                str = tostring(str or "")
+                if not o.Numeric then return str end
+                local n = tonumber(str) or tonumber(val) or tonumber(o.Min) or 0
+                if tonumber(o.Min) then n = math.max(n, tonumber(o.Min)) end
+                if tonumber(o.Max) then n = math.min(n, tonumber(o.Max)) end
                 return tostring(n)
             end
-            local function cur() return out(boxRef and boxRef.Text or val) end
+            val = norm(val)
+            local def = norm(defRaw)
+            local function cur()
+                local t = boxRef and boxRef.Text or val
+                if o.Numeric then return tonumber(t) or tonumber(val) or tonumber(o.Min) or 0 end
+                return t
+            end
+            local function setVal(v, fireCb)
+                gen = gen + 1
+                val = norm(v)
+                if boxRef and boxRef.Text ~= val then
+                    setting = true boxRef.Text = val setting = false
+                end
+                persist(flag, val)
+                if fireCb then fire(o.Callback, out(val)) end
+            end
             lazy(function()
                 local f = card(nil, false, o.Title, {0, 7, 0, 0})
                 textCol(f, o.Title or flag or "Textbox", o.Desc, 0, UDim2.fromOffset(12, 7)).Size = UDim2.new(0.55, -16, 0, o.Desc ~= nil and 38 or 18)
                 local wrap = new("Frame", {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 5), Size = UDim2.new(0.42, 0, 0, 22), BackgroundColor3 = T.card2, BorderSizePixel = 0, ClipsDescendants = true}, f)
-                corner(wrap, 6)
-                local box = new("TextBox", {Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Text = val, PlaceholderText = o.Placeholder or "Type here...", PlaceholderColor3 = T.dimmer, TextColor3 = T.text, Font = F_MED, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = o.ClearOnFocus or false, ClipsDescendants = true}, wrap)
+                corner(wrap, 8)
+                local box = new("TextBox", {Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Text = val, PlaceholderText = tostring(o.Placeholder or "Type here..."), PlaceholderColor3 = T.dimmer, TextColor3 = T.text, Font = F_MED, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = o.ClearOnFocus == true, ClipsDescendants = true}, wrap)
                 boxRef = box
-                -- Fokus ditandai dengan warna latar (tanpa stroke).
                 box.Focused:Connect(function() wrap.BackgroundColor3 = T.focus end)
-                if o.Numeric then
+                if o.Numeric or (o.Live and o.Callback) then
+                    local filtering, lastLive = false, nil
                     box:GetPropertyChangedSignal("Text"):Connect(function()
-                        local t = (box.Text:gsub("[^%d%.%-]", ""))
-                        if t ~= box.Text then box.Text = t end
+                        if filtering or setting then return end
+                        local t = box.Text
+                        if o.Numeric then
+                            local c = t:gsub("[^%d%.%-]", "")
+                            if c ~= t then filtering = true box.Text = c filtering = false t = c end
+                        end
+                        if o.Live and o.Callback then
+                            local v = out(t)
+                            if v ~= nil and v ~= lastLive then lastLive = v fire(o.Callback, v) end
+                        end
                     end)
-                end
-                if o.Live and o.Callback then
-                    box:GetPropertyChangedSignal("Text"):Connect(function() fire(o.Callback, out(box.Text)) end)
                 end
                 local before = val
                 box.Focused:Connect(function() before = box.Text end)
                 box.FocusLost:Connect(function(enterPressed)
-                    wrap.BackgroundColor3 = T.card2 local nv = norm(box.Text) box.Text = nv val = nv
+                    wrap.BackgroundColor3 = T.card2
+                    local nv = norm(box.Text)
+                    if box.Text ~= nv then setting = true box.Text = nv setting = false end
+                    val = nv gen = gen + 1
                     persist(flag, nv)
                     if o.Callback and (enterPressed or nv ~= before) and not o.Live then fire(o.Callback, out(nv)) end
                 end)
             end)
             if flag then
                 Data.Features[flag] = val
-                Reg[flag] = {Def = o.Default == nil and o.Min or o.Default, Set = function(v, fireCb) val = tostring(v) if boxRef then boxRef.Text = val end if fireCb then fire(o.Callback, out(val)) end end, Get = cur}
+                Reg[flag] = {Kind = "textbox", Def = def, Set = function(v, fireCb) setVal(v, fireCb) end, Get = cur}
             end
-            if o.Callback and val ~= "" then task.defer(fire, o.Callback, out(val)) end
-            return {Set = function(_, v) val = tostring(v) if boxRef then boxRef.Text = val end end, Get = cur, }
+            if o.Callback and val ~= "" then
+                local g = gen
+                task.defer(function() if gen == g and not dead then fire(o.Callback, out(val)) end end)
+            end
+            return {Set = function(_, v, fireCb) setVal(v, fireCb) end, Get = cur}
         end
         K.TextBox = K.Textbox K.Input = K.Textbox
         function K:Dropdown(o)
-            o = o or {} local flag = (not o.NoSave) and (o.Flag or o.Title) or nil
-            local multi = o.Multi and true or false local opts = o.Options or {}
+            o = o or {} local flag = claimFlag((not o.NoSave) and (o.Flag or o.Title) or nil)
+            local multi = o.Multi and true or false
+            local opts = {}
+            if type(o.Options) == "table" then for i, v in ipairs(o.Options) do opts[i] = v end end
             local chosen, single = {}, nil
+            local gen = 0 local ddToken = {}
             local function setFrom(v)
                 chosen, single = {}, nil
                 if multi then
@@ -1341,8 +1627,15 @@ function Sphinx:CreateWindow(C)
             if saved ~= nil then setFrom(saved) else setFrom(o.Default) end
             local function getVal()
                 if multi then
-                    local r = {}
-                    for _, n in ipairs(opts) do if chosen[tostring(n)] then r[#r + 1] = tostring(n) end end
+                    local r, seen = {}, {}
+                    for _, n in ipairs(opts) do
+                        local name = tostring(n)
+                        if chosen[name] and not seen[name] then seen[name] = true r[#r + 1] = name end
+                    end
+                    local extra = {}
+                    for name in pairs(chosen) do if not seen[name] then extra[#extra + 1] = name end end
+                    table.sort(extra)
+                    for _, name in ipairs(extra) do r[#r + 1] = name end
                     return r
                 end
                 return single
@@ -1359,12 +1652,13 @@ function Sphinx:CreateWindow(C)
                 end
             end
             local function commit(silent)
+                gen = gen + 1
                 local v = getVal() persist(flag, v)
                 if not silent then fire(o.Callback, v) end
             end
             local function openList()
                 ddOpen({
-                    opts = opts, multi = multi, isSel = isSel,
+                    opts = opts, multi = multi, isSel = isSel, owner = ddToken,
                     pick = function(name)
                         if multi then
                             if chosen[name] then chosen[name] = nil else chosen[name] = true end
@@ -1378,7 +1672,7 @@ function Sphinx:CreateWindow(C)
                         for _, n in ipairs(opts) do chosen[tostring(n)] = true end
                         paintVal() commit(false)
                     end,
-                    clear = function() chosen = {} paintVal() commit(false) end,
+                    clear = function() chosen = {} single = nil paintVal() commit(false) end,
                 })
             end
             lazy(function()
@@ -1386,29 +1680,71 @@ function Sphinx:CreateWindow(C)
                 local col = textCol(f, o.Title or flag or "Dropdown", o.Desc, 0, UDim2.fromOffset(12, 7))
                 col.Size = UDim2.new(0.55, -16, 0, o.Desc ~= nil and 38 or 18)
                 local selF = new("Frame", {Name = "SelectedDisplay", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 4), Size = UDim2.new(0.42, 0, 0, 24), BackgroundColor3 = T.card2, BorderSizePixel = 0}, f)
-                corner(selF, 6)
+                corner(selF, 8)
                 valL = label(selF, {Text = "", Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -30, 1, 0), Font = F_BOLD, TextSize = 12})
                 chevron(selF, {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(10, 10), Rotation = -90})
                 f.MouseButton1Click:Connect(openList) paintVal()
             end)
             if flag then
                 Data.Features[flag] = getVal()
-                Reg[flag] = {Def = o.Default == nil and o.Min or o.Default, Set = function(v, fireCb) setFrom(v) paintVal() if fireCb then fire(o.Callback, getVal()) end end, Get = getVal}
+                Reg[flag] = {Kind = "dropdown", Def = o.Default, Set = function(v, fireCb)
+                    gen = gen + 1 setFrom(v) paintVal() persist(flag, getVal())
+                    if dd.cur and dd.cur.owner == ddToken then ddPaint() end
+                    if fireCb then fire(o.Callback, getVal()) end
+                end, Get = getVal}
             end
-            if o.Callback and (multi or single ~= nil) then task.defer(fire, o.Callback, getVal()) end
+            if o.Callback and (multi or single ~= nil) then
+                local g = gen
+                task.defer(function() if gen == g and not dead then fire(o.Callback, getVal()) end end)
+            end
             local api = {}
-            function api:Set(v, fireCb) setFrom(v) paintVal() commit(not fireCb) end
+            function api:Set(v, fireCb)
+                setFrom(v) paintVal() commit(not fireCb)
+                if dd.cur and dd.cur.owner == ddToken then ddPaint() end
+            end
             function api:Get() return getVal() end
-            function api:Refresh(newOpts) closePopup() opts = newOpts or {} paintVal() end
+            function api:Refresh(newOpts)
+                if dd.cur and dd.cur.owner == ddToken then closePopup() end
+                local before = getVal()
+                opts = {}
+                if type(newOpts) == "table" then for i, v in ipairs(newOpts) do opts[i] = v end end
+                if #opts > 0 then
+                    local valid = {}
+                    for _, n in ipairs(opts) do valid[tostring(n)] = true end
+                    if multi then
+                        for k in pairs(chosen) do if not valid[k] then chosen[k] = nil end end
+                    elseif single and not valid[single] then
+                        single = nil
+                    end
+                end
+                paintVal()
+                local after = getVal()
+                local changed = false
+                if multi then
+                    if #before ~= #after then changed = true else for i = 1, #before do if before[i] ~= after[i] then changed = true break end end end
+                else
+                    changed = before ~= after
+                end
+                if changed then commit(false) end
+            end
             return api
         end
         function K:Keybind(o)
-            o = o or {} local flag = o.Flag or o.Title local key = o.Default
-            if type(key) == "string" then key = toKey(key) end
+            o = o or {} local flag = claimFlag((not o.NoSave) and (o.Flag or o.Title) or nil)
+            local function normKey(v)
+                if v == nil or v == "None" then return nil end
+                if type(v) == "string" then return toKey(v) end
+                if typeof(v) == "EnumItem" then
+                    local ok, et = pcall(function() return v.EnumType end)
+                    if ok and et == Enum.KeyCode and v ~= Enum.KeyCode.None then return v end
+                end
+                return nil
+            end
+            local key = normKey(o.Default)
             local sv = flag and Data.Features[flag]
-            if type(sv) == "string" then key = (sv ~= "None") and toKey(sv) or nil end
+            if type(sv) == "string" then key = normKey(sv) end
             local pillF, kl = nil, nil
-            local listening = false
+            local listening = false local entry = {}
             local function show()
                 if not kl then return end
                 local txt = listening and "..." or (key and key.Name or "None") kl.Text = txt
@@ -1416,41 +1752,64 @@ function Sphinx:CreateWindow(C)
                 pillF.BackgroundColor3 = listening and T.text or T.card2
                 kl.TextColor3 = listening and T.bg or T.text
             end
+            local function endListen()
+                if listenOwner == entry then
+                    listenOwner, listenCancel = nil, nil
+                    local g = listenGen + 1 listenGen = g
+                    task.defer(function() if listenGen == g then binding = false end end)
+                end
+            end
+            local function cancelListen()
+                if listening then listening = false show() end
+                endListen()
+            end
+            local function startListen()
+                if listenOwner and listenOwner ~= entry and listenCancel then listenCancel() end
+                listening = true listenOwner = entry listenCancel = cancelListen
+                listenGen = listenGen + 1 binding = true show()
+                local g = listenGen
+                task.delay(8, function()
+                    if listening and listenOwner == entry and listenGen == g then cancelListen() end
+                end)
+            end
             lazy(function()
                 local f = card(nil, true, o.Title, {0, 7, 0, 0})
                 textCol(f, o.Title or flag or "Keybind", o.Desc, 120, UDim2.fromOffset(12, 7))
-                -- Pill tombol: saat menunggu input, warna dibalik (tanpa stroke).
                 pillF = new("Frame", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(64, 24), BackgroundColor3 = T.card2, BorderSizePixel = 0}, f)
-                corner(pillF, 6)
+                corner(pillF, 8)
                 kl = label(pillF, {Text = "", Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 12, TextTruncate = Enum.TextTruncate.None})
                 show()
                 f.MouseButton1Click:Connect(function()
-                    if listening then return end
-                    listening = true binding = true show()
+                    if listening then cancelListen() else startListen() end
                 end)
             end)
             bind(UIS.InputBegan, function(i, gp)
                 if listening then
-                    if i.UserInputType ~= Enum.UserInputType.Keyboard then return end
+                    if gp or i.UserInputType ~= Enum.UserInputType.Keyboard then cancelListen() return end
                     listening = false local changed = true
                     if i.KeyCode == Enum.KeyCode.Escape then changed = false
                     elseif i.KeyCode == Enum.KeyCode.Backspace then key = nil
-                    else key = i.KeyCode end
-                    show()
+                    else key = normKey(i.KeyCode) end
+                    show() endListen()
                     if changed then
                         persist(flag, key and key.Name or "None")
                         if o.OnChange then fire(o.OnChange, key) end
                     end
-                    task.delay(0.1, function() binding = false end)
                     return
                 end
-                if not gp and not binding and key and i.KeyCode == key and o.Callback then fire(o.Callback, key) end
+                if not gp and not binding and key and i.UserInputType == Enum.UserInputType.Keyboard and i.KeyCode == key and o.Callback then fire(o.Callback, key) end
             end)
             if flag then
                 Data.Features[flag] = key and key.Name or "None"
-                Reg[flag] = {Def = o.Default == nil and o.Min or o.Default, Set = function(v) if typeof(v) == "EnumItem" then v = v.Name end if type(v) == "string" then key = (v ~= "None") and toKey(v) or nil fire(o.OnChange, key) end show() end, Get = function() return key end}
+                Reg[flag] = {Kind = "keybind", Def = o.Default, Set = function(v)
+                    key = normKey(v) persist(flag, key and key.Name or "None") show()
+                    if o.OnChange then fire(o.OnChange, key) end
+                end, Get = function() return key end}
             end
-            return {Set = function(_, k) if type(k) == "string" then k = toKey(k) end key = k show() end, Get = function() return key end, }
+            return {Set = function(_, k, fireCb)
+                key = normKey(k) persist(flag, key and key.Name or "None") show()
+                if fireCb and o.OnChange then fire(o.OnChange, key) end
+            end, Get = function() return key end}
         end
         K.Bind = K.Keybind
         function K:Accordion(o)
@@ -1525,8 +1884,7 @@ function Sphinx:CreateWindow(C)
         end
         K.Group = K.Accordion return K
     end
-    local curTab = nil local lastQuery = {}
-    local function applySearch(tab, q)
+    function applySearch(tab, q)
         if not tab then return end
         q = string.lower(q or "")
         if lastQuery[tab] == q then return end
@@ -1567,7 +1925,7 @@ function Sphinx:CreateWindow(C)
     sbox:GetPropertyChangedSignal("Text"):Connect(function()
         local seq = searchSeq + 1 searchSeq = seq
         task.delay(0.08, function()
-            if searchSeq == seq then applySearch(curTab, sbox.Text) end
+            if searchSeq == seq and not dead then applySearch(curTab, sbox.Text) end
         end)
     end)
     local Window = {} local tabsByName = {} local listOrder = 0 local lastGroup = nil
@@ -1577,11 +1935,12 @@ function Sphinx:CreateWindow(C)
     -- Bangun tampilan tab saat pertama kali dibuka: bertahap 8 komponen/frame supaya tidak hitch.
     -- Panggilan Toggle/Slider/dst yang datang saat proses ini berjalan ikut antre (urutan tetap terjaga).
     local function materialize(t)
-        if t.built then return end
+        if t.built or dead then return end
         t.built = true t.draining = true
         task.spawn(function()
             local list = t.pending local i = 0
             while i < #list do
+                if dead then t.draining = false return end
                 i = i + 1
                 local fn = list[i] list[i] = false
                 if fn then
@@ -1590,15 +1949,18 @@ function Sphinx:CreateWindow(C)
                 end
                 if i % 8 == 0 then
                     task.wait()
-                    if not gui.Parent then return end
+                    if dead or not gui.Parent then t.draining = false return end
                 end
             end
             t.pending = {} t.draining = false
             queueCounts()
+            if curTab == t and sbox.Text ~= "" then
+                lastQuery[t] = nil applySearch(t, sbox.Text)
+            end
         end)
     end
     local function setActive(t)
-        if curTab == t then return end
+        if dead or not t or curTab == t then return end
         local old = curTab
         if old then applySearch(old, "") end
         curTab = t closePopup() sbox.Text = "" materialize(t)
@@ -1614,6 +1976,10 @@ function Sphinx:CreateWindow(C)
         t.page.Visible = true headTitle.Text = t.name
     end
     function Window:Tab(o)
+        if dead then
+            local dummy = setmetatable({}, {__index = function() return function() return setmetatable({}, {__index = function() return function() end end}) end end})
+            return dummy
+        end
         if type(o) == "string" then o = {Title = o} end
         o = o or {} local name = tostring(o.Title or o.Name or ("Tab " .. (#tabOrder + 1)))
         local group = o.Group local o_info = o.Info
@@ -1626,8 +1992,8 @@ function Sphinx:CreateWindow(C)
                 listOrder = listOrder + 1 order = listOrder lastGroup = group
             end
             -- Label grup: teks saja, tanpa garis gradient di sampingnya.
-            local gl = label(tabScroll, {Name = "TabGroup", Text = string.upper(tostring(group)), Size = UDim2.new(1, 0, 0, 22), Font = F_XBOLD, TextSize = 10, TextColor3 = T.groupTxt, TextTruncate = Enum.TextTruncate.None, TextYAlignment = Enum.TextYAlignment.Bottom, RichText = true, LayoutOrder = order})
-            new("UIPadding", {PaddingBottom = UDim.new(0, 2), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4)}, gl)
+            local gl = label(tabScroll, {Name = "TabGroup", Text = string.upper(tostring(group)), Size = UDim2.new(1, 0, 0, 22), Font = F_BOLD, TextSize = 10, TextColor3 = T.groupTxt, TextTruncate = Enum.TextTruncate.None, TextYAlignment = Enum.TextYAlignment.Bottom, RichText = true, LayoutOrder = order})
+            new("UIPadding", {PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 0)}, gl)
             if buildingSys then sysHeader = gl end
         end
         local order
@@ -1639,9 +2005,9 @@ function Sphinx:CreateWindow(C)
         local btnFrame = new("Frame", {Name = "Tab", Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = T.tabBg, BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = order}, tabScroll)
         corner(btnFrame, 8)
         local tstroke = stroke(btnFrame, T.tabStroke, 1, 1)
-        local ind = new("Frame", {Name = "Indicator", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(3, 18), BackgroundColor3 = T.accent, BorderSizePixel = 0, Visible = false, ZIndex = 3}, btnFrame)
-        corner(ind, 100)
-        local iconL = new("ImageLabel", {Name = "TabIcon", Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(12, 8), BackgroundTransparency = 1, ImageColor3 = T.tabIdle}, btnFrame)
+        local ind = new("Frame", {Name = "ChooseFrame", AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(0, 9), Size = UDim2.fromOffset(3, 16), BackgroundColor3 = T.accent, BorderSizePixel = 0, Visible = false, ZIndex = 3}, btnFrame)
+        corner(ind, 2)
+        local iconL = new("ImageLabel", {Name = "TabIcon", Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(12, 9), BackgroundTransparency = 1, ImageColor3 = T.tabIdle}, btnFrame)
         local letter = nil
         if isImageSpec(o.Icon) then
             setIcon(iconL, o.Icon)
@@ -1650,7 +2016,7 @@ function Sphinx:CreateWindow(C)
             if #txt > 2 and txt:match("^[%a][%w%-_:/]+$") then txt = string.upper(string.sub(name, 1, 1)) end
             letter = label(btnFrame, {Text = txt, Position = UDim2.fromOffset(8, 0), Size = UDim2.fromOffset(26, 34), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 12, TextColor3 = T.tabIdle, TextTruncate = Enum.TextTruncate.None})
         end
-        local nameL = label(btnFrame, {Name = "TabName", Text = name, Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -70, 1, 0), Font = F_BOLD, TextSize = 12, TextColor3 = T.tabIdle})
+        local nameL = label(btnFrame, {Name = "TabName", Text = name, Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -64, 1, 0), Font = F_GOTHAM, TextSize = 13, TextColor3 = T.tabIdle})
         local count = label(btnFrame, {Name = "TabCount", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 0), Size = UDim2.new(0, 22, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, Font = F_XBOLD, TextSize = 11, TextColor3 = T.accent, Visible = false})
         local badgeF = new("Frame", {Name = "TabBadge", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 9), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = T.bad, BorderSizePixel = 0, ZIndex = 3, Visible = false}, btnFrame)
         corner(badgeF, 8)
@@ -1659,13 +2025,13 @@ function Sphinx:CreateWindow(C)
         local page = new("Frame", {Name = "Page", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false}, layers)
         local function mkScroll()
             local sc = new("ScrollingFrame", {Name = "ScrolLayers", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = T.scroll, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new()}, page)
-            new("UIPadding", {PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12)}, sc)
+            new("UIPadding", {PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 14)}, sc)
             new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, sc)
             return sc
         end
         local scroll = mkScroll()
         local rec = {name = name, btnFrame = btnFrame, iconL = iconL, letter = letter, nameL = nameL, count = count, scroll = scroll, page = page, items = {}, ind = ind, tstroke = tstroke, built = false, draining = false, pending = {}}
-        tabOrder[#tabOrder + 1] = rec tabsByName[name] = rec
+        tabOrder[#tabOrder + 1] = rec if not tabsByName[name] then tabsByName[name] = rec end
         tbtn.MouseEnter:Connect(function()
             if curTab ~= rec then btnFrame.BackgroundTransparency = 0.55 end
         end)
@@ -1673,10 +2039,11 @@ function Sphinx:CreateWindow(C)
             if curTab ~= rec then btnFrame.BackgroundTransparency = 1 end
         end)
         tbtn.MouseButton1Click:Connect(function() rec.picked = true setActive(rec) end)
-        local K = makeComponents(rec, scroll, nil)
+        local subs, pills, activeSub = {}, nil, nil
+        local K = makeComponents(rec, function() return activeSub and activeSub.scroll or scroll end, nil)
         function K:Select() rec.picked = true setActive(rec) end
-        local subs, pills = {}, nil
         local function selectSub(x)
+            activeSub = x rec.scroll = x.scroll
             for _, v in ipairs(subs) do
                 local on = v == x v.scroll.Visible = on
                 v.pill.BackgroundTransparency = on and 0 or 1 v.pill.TextColor3 = on and T.text or T.dim
@@ -1694,7 +2061,7 @@ function Sphinx:CreateWindow(C)
                     -- Tombol info (): Tab({Info = "..."}) -> toast berisi keterangan tab.
                     pills.Size = UDim2.new(1, -58, 0, 26)
                     local ib = new("TextButton", {Name = "InfoButton", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -15, 0, 8), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = T.bg, Text = "i", Font = F_XBOLD, TextSize = 13, TextColor3 = T.accent, AutoButtonColor = false, ZIndex = 5}, page)
-                    corner(ib, 6) stroke(ib, T.tabStroke, 1, 0)
+                    corner(ib, 8) stroke(ib, T.tabStroke, 1, 0)
                     ib.MouseButton1Click:Connect(function() notify(name, o_info, "info", 6) end)
                 end
                 new("UIListLayout", {Padding = UDim.new(0, 4), FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder}, pills)
@@ -1712,7 +2079,12 @@ function Sphinx:CreateWindow(C)
             sc.Size, sc.Position, sc.Visible = UDim2.new(1, 0, 1, -42), UDim2.fromOffset(0, 42), false
             local v = {scroll = sc, pill = pill, icon = ic, stroke = pstroke} subs[#subs + 1] = v
             pill.MouseButton1Click:Connect(function() selectSub(v) end)
-            selectSub(subs[1])
+            if #subs == 1 then
+                for _, ch in ipairs(scroll:GetChildren()) do
+                    if ch.ClassName ~= "UIListLayout" and ch.ClassName ~= "UIPadding" then ch.Parent = sc end
+                end
+                selectSub(v)
+            end
             return makeComponents({name = rec.name, root = rec, scroll = sc, items = rec.items}, sc, nil)
         end
         if buildingSys and not sysTab then sysTab = rec end
@@ -1777,27 +2149,30 @@ function Sphinx:CreateWindow(C)
         return cardHolder
     end
     function Window:Card(o)
+        if dead then
+            return {Frame = nil, SetLine = function() end, SetLines = function() end, SetIcon = function() end, SetIconColor = function() end, Spin = function() end, SetVisible = function() end, Destroy = function() end}
+        end
         if type(o) ~= "table" then o = {Lines = {tostring(o)}} end
         local holder = ensureCardHolder()
-        if o.Position then cardPos = o.Position holder.Position = o.Position end
+        if typeof(o.Position) == "UDim2" then cardPos = o.Position holder.Position = o.Position end
         cardN = cardN + 1
         local draggable = o.Draggable ~= false
-        local card = new("Frame", {Name = "Card", AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.fromOffset(0, 0), BackgroundColor3 = T.side, BackgroundTransparency = o.Transparency or 0.08, BorderSizePixel = 0, LayoutOrder = cardN, ZIndex = 151, Active = draggable}, holder)
+        local card = new("Frame", {Name = "Card", AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.fromOffset(0, 0), BackgroundColor3 = T.side, BackgroundTransparency = math.clamp(tonumber(o.Transparency) or 0.08, 0, 1), BorderSizePixel = 0, LayoutOrder = cardN, ZIndex = 151, Active = draggable}, holder)
         corner(card, 10)
         new("UIPadding", {PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 16)}, card)
         new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, card)
-        local ICON_SZ = o.IconSize or 34
+        local ICON_SZ = math.clamp(tonumber(o.IconSize) or 34, 12, 96)
         local iconColor = toColor3(o.IconColor) or WHITE
         local spinning = o.Spin == true
         local iconObj, spinTween
         local function stopSpin()
             if spinTween then spinTween:Cancel() spinTween = nil end
-            if iconObj then iconObj.Rotation = 0 end
+            if iconObj and iconObj.Parent then iconObj.Rotation = 0 end
         end
         local function startSpin()
             stopSpin()
             if iconObj then
-                spinTween = TweenService:Create(iconObj, TweenInfo.new(o.SpinTime or 1, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {Rotation = 360})
+                spinTween = TweenService:Create(iconObj, TweenInfo.new(math.clamp(tonumber(o.SpinTime) or 1, 0.1, 10), Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {Rotation = 360})
                 spinTween:Play()
             end
         end
@@ -1816,6 +2191,7 @@ function Sphinx:CreateWindow(C)
         new("UIListLayout", {Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder}, col)
         local lines = {}
         local function setLine(i, line)
+            if not card.Parent then return end
             local lb = lines[i]
             if not lb then
                 lb = label(col, {Name = "Line" .. i, Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, RichText = true, TextTruncate = Enum.TextTruncate.None, Font = F_BOLD, TextSize = 12, LayoutOrder = i, ZIndex = 153})
@@ -1827,7 +2203,7 @@ function Sphinx:CreateWindow(C)
         local H = {Frame = card}
         function H:SetLine(i, line) setLine(i, line) end
         function H:SetLines(list)
-            list = list or {}
+            if type(list) ~= "table" then list = {} end
             for i, line in ipairs(list) do setLine(i, line) end
             for i = #lines, #list + 1, -1 do lines[i]:Destroy() lines[i] = nil end
         end
@@ -1862,17 +2238,19 @@ function Sphinx:CreateWindow(C)
                 end,
                 function() cardPos = holder.Position end)
         end
-        if o.Duration then task.delay(o.Duration, function() H:Destroy() end) end
+        if tonumber(o.Duration) then task.delay(math.clamp(tonumber(o.Duration), 0.1, 3600), function() H:Destroy() end) end
         return H
     end
     function Window:CardPosition(pos)
+        if dead or typeof(pos) ~= "UDim2" then return end
         cardPos = pos
         if cardHolder and cardHolder.Parent then cardHolder.Position = pos end
     end
     -- pauseFrame (status card Gameplay Paused) tidak ikut terhapus oleh ClearCards.
     local pauseCard, pauseFrame = nil, nil
     function Window:ClearCards()
-        if cardHolder then
+        if dead then return end
+        if cardHolder and cardHolder.Parent then
             for _, c in ipairs(cardHolder:GetChildren()) do
                 if c:IsA("Frame") and c ~= pauseFrame then c:Destroy() end
             end
@@ -1882,38 +2260,66 @@ function Sphinx:CreateWindow(C)
     function Window:Toggle() toggleWin() end
     function Window:Open() openWin() end
     function Window:Close() closeWin() end
-    function Window:SetTitle(t) titleL.Text = tostring(t) fitTitle() end
-    function Window:SelectTab(name) local t = tabsByName[name] if t then t.picked = true setActive(t) end end
+    function Window:SetTitle(t) if dead then return end titleL.Text = tostring(t) fitTitle() end
+    function Window:SelectTab(name) if dead then return end local t = tabsByName[name] if t then t.picked = true setActive(t) end end
     function Window:Get(flag) local r = Reg[flag] if r then return r.Get() end return Data.Features[flag] end
-    function Window:Destroy() gui:Destroy() end
+    function Window:Destroy() if gui.Parent then gui:Destroy() end end
     function Window:SaveConfig(n)
-        local name = saveCfg(n) return name
+        if dead then return nil end
+        return saveCfg(n)
     end
     function Window:ListConfigs()
-        local out = {}
+        local out, seen = {}, {}
         pcall(function()
             if listfiles then
-                for _, p in ipairs(listfiles(CFGS)) do
-                    local n = tostring(p):match("([^/\\]+)%.json$")
-                    if n then out[#out + 1] = n end
+                for _, pth in ipairs(listfiles(CFGS)) do
+                    local n = cleanName(tostring(pth):match("([^/\\]+)%.json$"))
+                    if n and not seen[n] then
+                        seen[n] = true out[#out + 1] = n
+                        if #out >= 200 then break end
+                    end
                 end
             end
         end)
         table.sort(out) return out
     end
     function Window:LoadConfig(n)
-        local d = readCfg(n)
+        if dead then return false end
+        n = cleanName(n)
+        local d = n and readCfg(n)
         if not d then return false end
-        loading = true Data = d curName = tostring(n)
-        for flag, r in pairs(Reg) do
-            local v = Data.Features[flag]
-            if v ~= nil then pcall(r.Set, v, true) end
-        end
-        loading = false applySize() layoutWin() refreshCounts() return true
+        loading = true Data = d curName = n
+        local ok, err = pcall(function()
+            for flag, r in pairs(Reg) do
+                local v = Data.Features[flag]
+                if v ~= nil then
+                    pcall(r.Set, v, true)
+                else
+                    Data.Features[flag] = regValue(r)
+                end
+            end
+        end)
+        loading = false
+        if not ok then warn("[Sphinx] " .. tostring(err)) end
+        applySize() layoutWin() refreshCounts() return true
     end
     function Window:DeleteConfig(n)
-        local ok = pcall(function() if delfile and isfile(cpath(n)) then delfile(cpath(n)) end end)
-        return ok
+        n = cleanName(n)
+        if not n or not (delfile and isfile) then return false end
+        local exists = false
+        pcall(function() exists = isfile(cpath(n)) end)
+        if not exists then return false end
+        local ok = pcall(function() delfile(cpath(n)) end)
+        if not ok then return false end
+        local gone = true
+        pcall(function() gone = not isfile(cpath(n)) end)
+        if not gone then return false end
+        if autoName == n then
+            autoName = nil
+            pcall(function() if isfile(AUTO_FILE) then delfile(AUTO_FILE) end end)
+        end
+        if curName == n then curName = tostring(game.PlaceId) end
+        return true
     end
     local settingsApi
     local function buildSettings()
@@ -1931,8 +2337,9 @@ function Sphinx:CreateWindow(C)
         local function readDiag()
             local nb = 0
             for _, tb in ipairs(tabOrder) do if tb.built then nb = nb + 1 end end
+            local mem = 0 pcall(function() mem = collectgarbage("count") / 1024 end)
             dgInfo:Set(string.format("GUI instances: %d\nLua memory: %.1f MB\nConnections window: %d\nTab terbuat: %d/%d\nDropdown pool: %d baris\nToast aktif: %d\nDrag aktif: %s",
-                #gui:GetDescendants(), collectgarbage("count") / 1024, #conns, nb, #tabOrder, #dd.rows, #toastLive, tostring(activeDrag ~= nil)))
+                #gui:GetDescendants(), mem, #conns, nb, #tabOrder, #dd.rows, #toastLive, tostring(activeDrag ~= nil)))
         end
         dg:ButtonRow({Buttons = {{Title = "Refresh", Callback = readDiag}, {Title = "Trim cache", Callback = function()
             closePopup() autoTrim(true)
@@ -1941,32 +2348,44 @@ function Sphinx:CreateWindow(C)
         local conf = cfgT:Accordion({Title = "Configuration", Open = true})
         local pick = conf:Dropdown({Title = "Select Config", Desc = "Config untuk di-load atau dihapus.", Options = Window:ListConfigs(), Default = autoName, NoSave = true})
         local nameBox = conf:Textbox({Title = "Config Name", Desc = "Nama untuk save.", Default = curName, Placeholder = "nama config", NoSave = true})
-        conf:Toggle({Title = "Auto Load", Desc = "Load config terpilih saat execute.", NoSave = true, Default = autoName ~= nil, Callback = function(v)
+        local autoTog
+        autoTog = conf:Toggle({Title = "Auto Load", Desc = "Load config terpilih saat execute.", NoSave = true, Default = autoName ~= nil, Callback = function(v)
+            local ok = false
             pcall(function()
                 if v then
-                    local n = pick:Get() or nameBox:Get()
-                    if readCfg(n) then writefile(AUTO_FILE, n) else notify("Config", "Save dulu config-nya", "warn") end
-                elseif autoName or isfile(AUTO_FILE) then
-                    delfile(AUTO_FILE) autoName = nil
+                    local n = cleanName(pick:Get() or nameBox:Get())
+                    if n and readCfg(n) and writefile then
+                        writefile(AUTO_FILE, n) autoName = n ok = true
+                    else
+                        notify("Config", "Save dulu config-nya", "warn")
+                    end
+                else
+                    if delfile and isfile and isfile(AUTO_FILE) then delfile(AUTO_FILE) end
+                    autoName = nil ok = true
                 end
             end)
+            if v and not ok and autoTog then task.defer(function() autoTog:Set(false, false) end) end
         end})
         local function refresh() pick:Refresh(Window:ListConfigs()) end
         conf:ButtonRow({Buttons = {{Title = "Save Config", Callback = function()
-                local n = saveCfg(nameBox:Get()) refresh() pick:Set(n)
-                notify("Config", "Saved: " .. n, "ok")
+                local n = saveCfg(nameBox:Get())
+                if n then refresh() pick:Set(n) notify("Config", "Saved: " .. n, "ok")
+                else notify("Config", "Nama config tidak valid", "warn") end
             end}, {Title = "Load Config", Callback = function()
                 local n = pick:Get()
                 if n and Window:LoadConfig(n) then notify("Config", "Loaded: " .. n, "ok") else notify("Config", "Pilih config dulu", "warn") end
             end}, }})
         conf:ButtonRow({Buttons = {{Title = "Delete Config", Callback = function()
                 local n = pick:Get()
-                if n then Window:DeleteConfig(n) pick:Set(nil) refresh() notify("Config", "Deleted: " .. n, "bad") end
+                if n and Window:DeleteConfig(n) then pick:Set(nil) refresh() notify("Config", "Deleted: " .. n, "bad")
+                else notify("Config", "Pilih config dulu", "warn") end
             end}, {Title = "Refresh Configs", Callback = refresh}, }})
         conf:Button({Title = "Reset Settings", Desc = "Kembalikan semua setting ke default.", Callback = function()
             for flag, r in pairs(Reg) do
-                if flag then pcall(r.Set, r.Def, true) end
+                pcall(r.Set, r.Def, true)
+                Data.Features[flag] = regValue(r)
             end
+            refreshCounts()
             notify("Config", "Setting direset", "ok")
         end})
         conf:Section("Share Config")
@@ -1975,12 +2394,22 @@ function Sphinx:CreateWindow(C)
                 local ok = pcall(function() setclipboard(Http:JSONEncode(Data)) end)
                 notify("Config", ok and "Kode disalin" or "Executor tidak punya setclipboard", ok and "ok" or "bad")
             end}, {Title = "Import Config", Callback = function()
-                local ok, d = pcall(function() return Http:JSONDecode(codeBox:Get()) end)
+                local code = tostring(codeBox:Get() or "")
+                local ok, d = false, nil
+                if #code < 1048576 then ok, d = pcall(function() return Http:JSONDecode(code) end) end
                 if ok and type(d) == "table" and type(d.Features) == "table" then
-                    for flag, v in pairs(d.Features) do
+                    local feats = cleanFeatures(d.Features)
+                    loading = true
+                    for flag, v in pairs(feats) do
                         Data.Features[flag] = v
                         if Reg[flag] then pcall(Reg[flag].Set, v, true) end
                     end
+                    loading = false
+                    if type(d.Size) == "table" and tonumber(d.Size.W) and tonumber(d.Size.H) then
+                        Data.Size = {W = math.clamp(math.floor(tonumber(d.Size.W)), MINW, 4000), H = math.clamp(math.floor(tonumber(d.Size.H)), MINH, 4000)}
+                        applySize() layoutWin()
+                    end
+                    refreshCounts()
                     notify("Config", "Imported", "ok")
                 else
                     notify("Config", "Kode tidak valid", "bad")
@@ -1999,8 +2428,9 @@ function Sphinx:CreateWindow(C)
     -- dimuat) Sphinx menampilkan status card; card hilang sendiri saat game berjalan lagi.
     -- Opsi: C.PauseCard = false (tanpa card), C.OnGameplayPaused = function(paused) ... end
     local function syncPause(paused, changed)
+        if dead then return end
         paused = paused == true
-        if paused and not pauseFrame then
+        if paused and C.PauseCard ~= false and not pauseFrame then
             pauseCard = Window:Card({Icon = packName("pause") and "pause" or "timer", Draggable = false, Transparency = 0,
                 Lines = {"Gameplay Paused", {{Text = "Tunggu area selesai dimuat", Color = T.dim}}}})
             pauseFrame = pauseCard.Frame
@@ -2009,14 +2439,15 @@ function Sphinx:CreateWindow(C)
         end
         if changed and type(C.OnGameplayPaused) == "function" then fire(C.OnGameplayPaused, paused) end
     end
-    function Window:IsGameplayPaused() return lp.GameplayPaused == true end
+    function Window:IsGameplayPaused() return lp ~= nil and lp.GameplayPaused == true end
     pcall(function() game:GetService("GuiService"):SetGameplayPausedNotificationEnabled(false) end)
-    if C.PauseCard ~= false then
+    if lp then
         bind(lp:GetPropertyChangedSignal("GameplayPaused"), function() syncPause(lp.GameplayPaused, true) end)
         syncPause(lp.GameplayPaused, false)
     end
     task.defer(function()
-        if not curTab then setActive(sysTab) end
+        if dead then return end
+        if not curTab and sysTab then setActive(sysTab) end
         if not C.StartHidden then openWin() end
         refreshCounts()
     end)
