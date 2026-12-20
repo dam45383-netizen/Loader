@@ -46,13 +46,13 @@ end
 local ICON_URL = gh("https://github.com/dam45383-netizen/Loader/blob/main/file_00000000bf0c8211963745088f39f37d.png")
 local BG_URL = gh("https://github.com/dam45383-netizen/Loader/blob/main/image_e013a18b.png")
 -- ====== DESAIN SPHINX ======
--- Identitas sendiri: sidebar penuh, aksen ungu tipis, kartu opaque, switch pill.
-local T = {bg = Color3.fromRGB(11, 11, 15), side = Color3.fromRGB(14, 14, 19), card = Color3.fromRGB(21, 21, 28), card2 = Color3.fromRGB(29, 29, 38), tabOn = Color3.fromRGB(34, 30, 48), stroke = Color3.fromRGB(36, 36, 46), stroke2 = Color3.fromRGB(54, 50, 70), line = Color3.fromRGB(34, 34, 44), text = Color3.fromRGB(242, 242, 246),
-    dim = Color3.fromRGB(166, 166, 178), dimmer = Color3.fromRGB(105, 105, 120), scroll = Color3.fromRGB(72, 68, 90), accent = Color3.fromRGB(167, 139, 250), field = Color3.fromRGB(16, 16, 22), ok = Color3.fromRGB(48, 209, 88), bad = Color3.fromRGB(255, 69, 58), warn = Color3.fromRGB(255, 204, 0),
-    tabBg = Color3.fromRGB(34, 30, 48), tabStroke = Color3.fromRGB(84, 72, 118), tabIdle = Color3.fromRGB(166, 166, 178), tabAct = Color3.fromRGB(255, 255, 255), groupTxt = Color3.fromRGB(122, 116, 142), sepLine = Color3.fromRGB(58, 54, 76), focus = Color3.fromRGB(40, 37, 54), }
+-- Identitas sendiri: sidebar penuh, hitam putih sesuai icon, kartu opaque, switch pill.
+local T = {bg = Color3.fromRGB(10, 10, 10), side = Color3.fromRGB(13, 13, 13), card = Color3.fromRGB(20, 20, 20), card2 = Color3.fromRGB(28, 28, 28), tabOn = Color3.fromRGB(34, 34, 34), stroke = Color3.fromRGB(36, 36, 36), stroke2 = Color3.fromRGB(54, 54, 54), line = Color3.fromRGB(34, 34, 34), text = Color3.fromRGB(242, 242, 242),
+    dim = Color3.fromRGB(166, 166, 166), dimmer = Color3.fromRGB(105, 105, 105), scroll = Color3.fromRGB(72, 72, 72), accent = Color3.fromRGB(245, 245, 245), field = Color3.fromRGB(16, 16, 16), ok = Color3.fromRGB(48, 209, 88), bad = Color3.fromRGB(255, 69, 58), warn = Color3.fromRGB(255, 204, 0),
+    tabBg = Color3.fromRGB(34, 34, 34), tabStroke = Color3.fromRGB(72, 72, 72), tabIdle = Color3.fromRGB(166, 166, 166), tabAct = Color3.fromRGB(255, 255, 255), groupTxt = Color3.fromRGB(122, 122, 122), sepLine = Color3.fromRGB(58, 58, 58), focus = Color3.fromRGB(42, 42, 42), }
 local WHITE = Color3.new(1, 1, 1)
-local TOG = {bg = Color3.fromRGB(21, 21, 28), stroke = Color3.fromRGB(38, 38, 50), trackOff = Color3.fromRGB(42, 42, 54), knob = Color3.fromRGB(242, 242, 246),
-    text = Color3.fromRGB(242, 242, 246), dim = Color3.fromRGB(150, 150, 164)}
+local TOG = {bg = Color3.fromRGB(20, 20, 20), stroke = Color3.fromRGB(38, 38, 38), trackOff = Color3.fromRGB(44, 44, 44), knob = Color3.fromRGB(242, 242, 242), knobOn = Color3.fromRGB(12, 12, 12),
+    text = Color3.fromRGB(242, 242, 242), dim = Color3.fromRGB(150, 150, 150)}
 local function pickFont(name, fb)
     local ok, f = pcall(function() return Enum.Font[name] end)
     if ok and f then return f end
@@ -616,7 +616,7 @@ function Sphinx:CreateWindow(C)
     logoImg = logo corner(logo, 10) stroke(logo, T.stroke2, 1, 0) local titleText = C.Title or "Sphinx"
     if ICON == "" then logoLetter = label(logo, {Text = string.upper(string.sub(titleText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_XBOLD, TextSize = 16, TextColor3 = T.accent}) end
     local titleL = label(brand, {Name = "Title", Text = titleText, Position = UDim2.fromOffset(56, 13), Size = UDim2.fromOffset(96, 20), Font = F_XBOLD, TextSize = 15})
-    label(brand, {Name = "Tagline", Text = C.SubTitle or "BornToLead", Position = UDim2.fromOffset(56, 33), Size = UDim2.fromOffset(96, 14), Font = F_BOLD, TextSize = 11, TextColor3 = T.accent})
+    label(brand, {Name = "Tagline", Text = C.SubTitle or "BornToLead", Position = UDim2.fromOffset(56, 33), Size = UDim2.fromOffset(96, 14), Font = F_BOLD, TextSize = 11, TextColor3 = T.dim})
     local verL = label(brand, {Name = "Version", Text = "v" .. Sphinx.Version, Position = UDim2.fromOffset(14, 50), Size = UDim2.fromOffset(44, 12), TextSize = 10, TextColor3 = T.dimmer, TextTruncate = Enum.TextTruncate.None})
     local function fitTitle() end
     local sbox = searchBox(side, 8, {Name = "SearchBox", Position = UDim2.fromOffset(12, 66), Size = UDim2.new(1, -24, 0, 30), TextSize = 12, BackgroundColor3 = T.field})
@@ -1140,8 +1140,8 @@ function Sphinx:CreateWindow(C)
                 -- Tombol utama: putih solid dengan teks gelap (tanpa transparansi).
                 local hf = holder(30) reg(hf, o.Title)
                 local b = flatButton(hf, o.Title or "Button", T.accent)
-                b.TextColor3 = WHITE b.Size = UDim2.fromScale(1, 1)
-                b.MouseButton1Down:Connect(function() b.BackgroundColor3 = T.focus end)
+                b.TextColor3 = T.bg b.Size = UDim2.fromScale(1, 1)
+                b.MouseButton1Down:Connect(function() b.BackgroundColor3 = T.dim end)
                 b.MouseButton1Up:Connect(function() b.BackgroundColor3 = T.accent end)
                 b.MouseLeave:Connect(function() b.BackgroundColor3 = T.accent end)
                 b.MouseButton1Click:Connect(function() fire(o.Callback) end)
@@ -1208,6 +1208,7 @@ function Sphinx:CreateWindow(C)
                 f.MouseLeave:Connect(function() f.BackgroundColor3 = TOG.bg end)
                 paintFn = function(on)
                     track.BackgroundColor3 = on and T.accent or TOG.trackOff
+                    knob.BackgroundColor3 = on and TOG.knobOn or TOG.knob
                     knob.Position = UDim2.fromOffset(on and 20 or 2, 2)
                 end
                 paintFn(val)
