@@ -476,18 +476,32 @@ local function setupLang(gui, tools, C)
     }) do add(p[1], p[2]) end
     -- tambahan dari script kamu: CreateWindow({Translations = {{"English", "Indonesia"}}})
     for _, p in ipairs(C.Translations or {}) do add(p[1], p[2]) end
+    local cacheFile = CFG .. "/translate_cache.json"
+    local saved = {en = {}, id = {}}
+    pcall(function()
+        local d = Http:JSONDecode(readfile(cacheFile))
+        for to, map in pairs(saved) do
+            for k, v in pairs(d[to] or {}) do map[k] = v dict[to][k] = dict[to][k] or v end
+        end
+    end)
     local skip = {Username = true, Tier = true, Watermark = true, Title = true, TopBarText = true, Version = true, BottomText = true, LangButton = true}
     local items = setmetatable({}, {__mode = "k"})
     local queue, waiting, busy = {}, {}, false
     local paint
     local function google(text, to)
         local ok, out = pcall(function()
-            local body = game:HttpGet("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" .. to .. "&dt=t&q=" .. Http:UrlEncode(text))
+            local url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" .. to .. "&dt=t&q=" .. Http:UrlEncode(text)
+            local got, body = pcall(function() return game:HttpGet(url) end)
+            if not got then
+                local req = request or http_request or (syn and syn.request)
+                body = req({Url = url, Method = "GET"}).Body
+            end
             local parts = {}
             for _, seg in ipairs(Http:JSONDecode(body)[1]) do parts[#parts + 1] = seg[1] end
             return table.concat(parts)
         end)
         if ok and out ~= "" then return out end
+        warn("[SPHINX] translate gagal: " .. tostring(out))
     end
     local function work()
         if busy then return end
@@ -496,7 +510,12 @@ local function setupLang(gui, tools, C)
             while #queue > 0 and gui.Parent do
                 local job = table.remove(queue, 1)
                 local text, to = job[1], job[2]
-                dict[to][text] = google(text, to) or text
+                local result = google(text, to)
+                if result then
+                    dict[to][text] = result
+                    saved[to][text] = result
+                    pcall(function() writefile(cacheFile, Http:JSONEncode(saved)) end)
+                end
                 for obj, it in pairs(items) do
                     if it.src == text then paint(obj, it) end
                 end
@@ -510,10 +529,9 @@ local function setupLang(gui, tools, C)
         local out = dict[lang][src]
         if not out then
             out = src
-            -- otomatis hanya untuk kalimat (3 kata ke atas), nama fitur pendek dibiarkan
-            local _, words = src:gsub("%S+", "")
-            if words >= 3 and #src <= 500 and not src:find("<", 1, true) and not waiting[lang .. src] then
-                waiting[lang .. src] = true
+            -- semua teks yang ada hurufnya diterjemahkan, termasuk nama fitur 1-2 kata
+            if src:find("%a%a") and #src <= 1000 and not src:find("<", 1, true) and not waiting[lang .. "\1" .. src] then
+                waiting[lang .. "\1" .. src] = true
                 queue[#queue + 1] = {src, lang}
                 work()
             end
