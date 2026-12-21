@@ -1,4 +1,4 @@
-local Sphinx = {} Sphinx.Version = "1.0" local Players = game:GetService("Players")
+local Sphinx = {} Sphinx.Version = "1.1" local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService") local RunService = game:GetService("RunService")
 local Http = game:GetService("HttpService") local TextService = game:GetService("TextService")
 local Market = game:GetService("MarketplaceService") local TweenService = game:GetService("TweenService") local CFG = "config/Sphinx"
@@ -484,24 +484,34 @@ local function setupLang(gui, tools, C)
             for k, v in pairs(d[to] or {}) do map[k] = v dict[to][k] = dict[to][k] or v end
         end
     end)
-    local skip = {Username = true, Tier = true, Watermark = true, Title = true, TopBarText = true, Version = true, BottomText = true, LangButton = true}
+    local skip = {Username = true, Tier = true, Watermark = true, HubTitle = true, TopBarText = true, Version = true, BottomText = true, LangButton = true}
     local items = setmetatable({}, {__mode = "k"})
     local queue, waiting, busy = {}, {}, false
     local paint
+    local function fetch(url)
+        local ok, body = pcall(function() return game:HttpGet(url) end)
+        if ok and type(body) == "string" and body:sub(1, 1) == "[" then return body end
+        local req = request or http_request or (syn and syn.request)
+        local res = req({Url = url, Method = "GET"})
+        assert(res and res.Body and res.Body:sub(1, 1) == "[", "HTTP " .. tostring(res and res.StatusCode))
+        return res.Body
+    end
     local function google(text, to)
+        local tail = "&sl=auto&tl=" .. to .. "&q=" .. Http:UrlEncode(text)
         local ok, out = pcall(function()
-            local url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" .. to .. "&dt=t&q=" .. Http:UrlEncode(text)
-            local got, body = pcall(function() return game:HttpGet(url) end)
-            if not got then
-                local req = request or http_request or (syn and syn.request)
-                body = req({Url = url, Method = "GET"}).Body
-            end
             local parts = {}
-            for _, seg in ipairs(Http:JSONDecode(body)[1]) do parts[#parts + 1] = seg[1] end
+            for _, seg in ipairs(Http:JSONDecode(fetch("https://translate.googleapis.com/translate_a/single?client=gtx&dt=t" .. tail))[1]) do parts[#parts + 1] = seg[1] end
             return table.concat(parts)
         end)
-        if ok and out ~= "" then return out end
-        warn("[SPHINX] translate gagal: " .. tostring(out))
+        if not ok or out == "" then
+            local first = out
+            ok, out = pcall(function()
+                local d = Http:JSONDecode(fetch("https://clients5.google.com/translate_a/t?client=dict-chrome-ex" .. tail))
+                return type(d[1]) == "table" and d[1][1] or d[1]
+            end)
+            if not ok then warn("[SPHINX] translate gagal: " .. tostring(first) .. " | " .. tostring(out)) end
+        end
+        if ok and type(out) == "string" and out ~= "" then return out end
     end
     local function work()
         if busy then return end
@@ -510,7 +520,9 @@ local function setupLang(gui, tools, C)
             while #queue > 0 and gui.Parent do
                 local job = table.remove(queue, 1)
                 local text, to = job[1], job[2]
-                local result = google(text, to)
+                local result = google((text:gsub("<[^<>]->", "")), to)
+                local lb = tools:FindFirstChild("LangButton")
+                if lb then lb.BackgroundColor3 = result and Color3.fromRGB(178, 80, 255) or T.bad end
                 if result then
                     dict[to][text] = result
                     saved[to][text] = result
@@ -530,7 +542,7 @@ local function setupLang(gui, tools, C)
         if not out then
             out = src
             -- semua teks yang ada hurufnya diterjemahkan, termasuk nama fitur 1-2 kata
-            if src:find("%a%a") and #src <= 1000 and not src:find("<", 1, true) and not waiting[lang .. "\1" .. src] then
+            if src:find("%a%a") and #src <= 1000 and not waiting[lang .. "\1" .. src] then
                 waiting[lang .. "\1" .. src] = true
                 queue[#queue + 1] = {src, lang}
                 work()
@@ -699,7 +711,7 @@ function Sphinx:CreateWindow(C)
     local logo = new("ImageLabel", {Name = "Logo", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(12, 13), BackgroundTransparency = 1, BorderSizePixel = 0, Image = ICON, ScaleType = Enum.ScaleType.Crop}, top)
     corner(logo, 7) local titleText = C.Title or "Sphinx"
     if ICON == "" then label(logo, {Text = string.upper(string.sub(titleText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 14}) end
-    local titleL = label(top, {Name = "Title", Text = titleText, Position = UDim2.fromOffset(46, 9), Size = UDim2.fromOffset(86, 18), Font = F_BOLD, TextSize = 15})
+    local titleL = label(top, {Name = "HubTitle", Text = titleText, Position = UDim2.fromOffset(46, 9), Size = UDim2.fromOffset(86, 18), Font = F_BOLD, TextSize = 15})
     label(top, {Name = "PageTitle", Text = "", Position = UDim2.fromOffset(155, 0), Size = UDim2.new(0, 140, 1, 0), Font = F_BOLD, TextSize = 16})
     -- Versi: teks kecil abu-abu (bukan pill bergradient).
     local verL = label(top, {Name = "Version", Text = "v" .. Sphinx.Version, Position = UDim2.fromOffset(132, 10), Size = UDim2.fromOffset(44, 16), TextSize = 11, TextColor3 = T.dimmer, TextTruncate = Enum.TextTruncate.None})
@@ -947,25 +959,45 @@ function Sphinx:CreateWindow(C)
         shell.Position = UDim2.fromOffset(x, y)
     end
     layoutWin() bind(gui:GetPropertyChangedSignal("AbsoluteSize"), layoutWin)
-    local function makeDrag(handle)
-        track(handle,
-            function() winPos = curPos return curPos end,
+    do
+        local ghost = new("Frame", {Name = "Preview", Visible = false, BackgroundColor3 = T.bg, BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 200}, gui)
+        corner(ghost, 12) stroke(ghost, Color3.fromRGB(178, 80, 255), 2, 0)
+        new("Frame", {Position = UDim2.fromOffset(138, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = T.dimmer, BorderSizePixel = 0, ZIndex = 201}, ghost)
+        new("Frame", {Position = UDim2.fromOffset(139, 46), Size = UDim2.new(1, -139, 0, 1), BackgroundColor3 = T.dimmer, BorderSizePixel = 0, ZIndex = 201}, ghost)
+        local nextPos, nextSize = nil, nil
+        local function show(pos, size)
+            ghost.Position = UDim2.fromOffset(pos.X, pos.Y)
+            ghost.Size = UDim2.fromOffset(size.X, size.Y)
+            ghost.Visible = true
+        end
+        local function finish(_, _, cancelled)
+            ghost.Visible = false
+            if not cancelled then
+                if nextPos then winPos = nextPos end
+                if nextSize then winPos = curPos winSize = nextSize end
+                if nextPos or nextSize then layoutWin() end
+            end
+            nextPos, nextSize = nil, nil
+        end
+        track(top,
+            function() nextPos, nextSize = nil, nil return curPos end,
             function(dx, dy, st, moved)
-                if moved and st then
-                    winPos = Vector2.new(st.X + dx, st.Y + dy) layoutWin()
-                end
-            end)
+                if not (moved and st) then return end
+                local vp, sz = viewport(), effSize()
+                nextPos = Vector2.new(math.clamp(st.X + dx, 8, math.max(8, vp.X - sz.X - 8)), math.clamp(st.Y + dy, TOP, math.max(TOP, vp.Y - sz.Y - 8)))
+                show(nextPos, sz)
+            end, finish)
+        track(grip,
+            function() nextPos, nextSize = nil, nil return effSize() end,
+            function(dx, dy, st)
+                if not st then return end
+                local vp = viewport()
+                local mxW = math.max(MINW, vp.X - 8 - curPos.X)
+                local mxH = math.max(MINH, vp.Y - 8 - curPos.Y)
+                nextSize = Vector2.new(math.clamp(st.X + dx, MINW, mxW), math.clamp(st.Y + dy, MINH, mxH))
+                show(curPos, nextSize)
+            end, finish)
     end
-    makeDrag(top)
-    track(grip,
-        function() winPos = curPos return effSize() end,
-        function(dx, dy, st)
-            if not st then return end
-            local vp = viewport() local mxW = math.max(MINW, vp.X - 8 - curPos.X)
-            local mxH = math.max(MINH, vp.Y - 8 - curPos.Y)
-            winSize = Vector2.new(math.clamp(st.X + dx, MINW, mxW), math.clamp(st.Y + dy, MINH, mxH))
-            layoutWin()
-        end)
     local LSIZE = 64
     local launcher = new("TextButton", {Name = "Launcher", Size = UDim2.fromOffset(LSIZE, LSIZE), Position = UDim2.fromOffset(14, 200), BackgroundColor3 = T.bg, Text = "", AutoButtonColor = false, Visible = true, ZIndex = 90}, gui)
     corner(launcher, 14)
@@ -2124,6 +2156,16 @@ do
                     if not o:IsA("Terrain") then o.Material = Enum.Material.SmoothPlastic end
                 elseif o:IsA("ParticleEmitter") or o:IsA("Trail") or o:IsA("Smoke") or o:IsA("Fire") or o:IsA("Sparkles") or o:IsA("PostEffect") then
                     o.Enabled = false
+                elseif o:IsA("Beam") then
+                    o.Enabled = false
+                elseif o:IsA("Decal") then -- Texture juga turunan Decal
+                    o.Transparency = 1
+                elseif o:IsA("SurfaceAppearance") then
+                    o:Destroy()
+                elseif o:IsA("Explosion") then
+                    o.Visible = false
+                elseif o:IsA("Clouds") then
+                    o.Enabled = false
                 elseif o:IsA("Atmosphere") then
                     o.Density = 0
                 end
@@ -2135,7 +2177,10 @@ do
             local t = workspace.Terrain
             t.WaterWaveSize, t.WaterWaveSpeed, t.WaterReflectance = 0, 0, 0
         end)
-        pcall(function() if setfpscap then setfpscap(240) end end)
+        pcall(function() sethiddenproperty(Lighting, "Technology", Enum.Technology.Compatibility) end)
+        pcall(function() sethiddenproperty(workspace.Terrain, "Decoration", false) end)
+        pcall(function() Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0, 0 end)
+        pcall(function() if setfpscap then setfpscap(999) end end)
         workspace.DescendantAdded:Connect(strip)
         Lighting.DescendantAdded:Connect(strip)
         -- diproses bertahap supaya game tidak freeze
