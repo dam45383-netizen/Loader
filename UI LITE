@@ -960,8 +960,8 @@ function Sphinx:CreateWindow(C)
     end
     layoutWin() bind(gui:GetPropertyChangedSignal("AbsoluteSize"), layoutWin)
     do
-        local ghost = new("Frame", {Name = "Preview", Visible = false, BackgroundColor3 = T.bg, BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 200}, gui)
-        corner(ghost, 12) stroke(ghost, Color3.fromRGB(178, 80, 255), 2, 0)
+        local ghost = new("Frame", {Name = "Preview", Visible = false, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 200}, gui)
+        corner(ghost, 12) stroke(ghost, T.stroke2, 2, 0)
         new("Frame", {Position = UDim2.fromOffset(138, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = T.dimmer, BorderSizePixel = 0, ZIndex = 201}, ghost)
         new("Frame", {Position = UDim2.fromOffset(139, 46), Size = UDim2.new(1, -139, 0, 1), BackgroundColor3 = T.dimmer, BorderSizePixel = 0, ZIndex = 201}, ghost)
         local nextPos, nextSize = nil, nil
