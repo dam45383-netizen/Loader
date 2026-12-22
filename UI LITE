@@ -647,7 +647,7 @@ local Island = (function()
 
 		local gui = Make("ScreenGui", {Name = "SphinxIsland", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 10000}, cfg.Parent)
 		self.Gui = gui
-		self.Probe = Make("TextLabel", {BackgroundTransparency = 1, TextTransparency = 1, Size = UDim2.new(0, 1000, 0, 40), Position = UDim2.new(0, -3000, 0, 0)}, gui)
+		self.Probe = Make("TextLabel", {RichText = true, BackgroundTransparency = 1, TextTransparency = 1, Size = UDim2.new(0, 1000, 0, 40), Position = UDim2.new(0, -3000, 0, 0)}, gui)
 
 		local frame = Make("Frame", {
 			Name = "Island", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10),
@@ -671,6 +671,7 @@ local Island = (function()
 		self.Head = Label(expanded, Fonts.Bold, 16, White, Enum.TextXAlignment.Left, Vector2.zero, UDim2.fromOffset(82 * Scale, 23 * Scale), UDim2.new(1, -108 * Scale, 0, 22 * Scale))
 		self.Sub = Label(expanded, Fonts.Regular, 13, Grey, Enum.TextXAlignment.Left, Vector2.zero, UDim2.fromOffset(82 * Scale, 46 * Scale), UDim2.new(1, -108 * Scale, 0, 34 * Scale))
 		self.Head.RichText = true
+		self.Trail.RichText = true
 		self.Sub.RichText = true
 		self.Sub.TextWrapped = true
 		self.Sub.TextYAlignment = Enum.TextYAlignment.Top
@@ -772,7 +773,7 @@ local Island = (function()
 		if mode == "Expanded" then return Vector2.new(ExpandedWidth, info.Height or 88) * Scale, 42 * Scale end
 		if mode == "Compact" then
 			local width = math.max(IdleSize.X * Scale, 56 * Scale + self:TextWidth(info.Value or "", 13 * Scale, Fonts.Bold))
-			return Vector2.new(width, IdleSize.Y * Scale), IdleSize.Y * Scale / 2
+			return Vector2.new(math.min(width, 280 * Scale), IdleSize.Y * Scale), IdleSize.Y * Scale / 2
 		end
 		return IdleSize * Scale, IdleSize.Y * Scale / 2
 	end
@@ -851,7 +852,15 @@ local Island = (function()
 		self.Token = self.Token + 1
 		local token = self.Token
 		self.Frame.Visible = self.On ~= false
-		local mode = self.Pinned and "Expanded" or info.Mode or "Idle"
+		local mode = info.Mode or "Idle"
+		if mode == "Expanded" then self.LastInfo = info end
+		-- klik island: expand <-> kecil (compact), isi tetap card yang sama
+		if self.Collapsed and mode == "Expanded" then
+			mode = "Compact"
+			local c = table.clone(info)
+			c.Mode, c.Value = "Compact", info.Title
+			info = c
+		end
 		-- Quiet: teks card berubah saja (mis. progress), tanpa animasi pergantian
 		if not instant and not info.Quiet and self.Mode == mode and self.Info.Title ~= info.Title then
 			self:Leave(self.Groups[mode])
@@ -877,8 +886,18 @@ local Island = (function()
 		end
 	end
 
+	function Island:ToggleCollapse()
+		if not self.LastInfo or self.Mode == "Alert" or self.Mode == "Idle" then return end
+		self.Collapsed = not self.Collapsed
+		local i = table.clone(self.LastInfo)
+		i.Quiet = false
+		self:Set(i)
+	end
+
 	function Island:Dismiss()
 		self.Shown = nil
+		self.Collapsed = false
+		self.LastInfo = nil
 		self:Set({Kind = "Idle", Mode = "Idle", Title = ""})
 		if self.KeepIdle then return end
 		local token = self.Token
@@ -2225,7 +2244,10 @@ function Sphinx:CreateWindow(C)
             function(dx, dy, st, moved)
                 if moved and st then isl.Frame.Position = UDim2.new(st.X.Scale, st.X.Offset + dx, st.Y.Scale, st.Y.Offset + dy) end
             end,
-            function() cardPos = isl.Frame.Position end)
+            function(moved, _, cancelled)
+                cardPos = isl.Frame.Position
+                if not moved and not cancelled then isl:ToggleCollapse() end
+            end)
         return isl
     end
     local function refresh()
