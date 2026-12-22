@@ -585,6 +585,7 @@ end
 local Island = (function()
 	local TweenService = game:GetService("TweenService")
 	local Scale = 0.85
+	local ES = Scale * 0.8 -- skala khusus saat card terbuka (lebih kecil)
 	local IdleSize = Vector2.new(126, 34)
 	local AlertSize = Vector2.new(132, 132)
 	local ExpandedWidth = 371
@@ -640,6 +641,7 @@ local Island = (function()
 		self.Mode = "Idle"
 		self.Info = {}
 		self.Pinned = false
+		self.Collapsed = true
 		self.KeepIdle = cfg.KeepIdle == true
 		self.Target = IdleSize * Scale
 		self.Token = 0
@@ -663,19 +665,19 @@ local Island = (function()
 		self.Trail = Label(compact, Fonts.Bold, 13, Colors.Idle, Enum.TextXAlignment.Left, Vector2.new(0, 0.5), UDim2.new(0, 40 * Scale, 0.5, 0), UDim2.new(1, -54 * Scale, 0, 20 * Scale))
 
 		local expanded = Group(frame, "Expanded")
-		self.Tile = Make("Frame", {Position = UDim2.fromOffset(26 * Scale, 22 * Scale), Size = UDim2.fromOffset(44 * Scale, 44 * Scale), BackgroundTransparency = 0.84}, expanded)
-		Make("UICorner", {CornerRadius = UDim.new(0, 16 * Scale)}, self.Tile)
-		self.Icon = Make("ImageLabel", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(22 * Scale, 22 * Scale), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit}, self.Tile)
-		self.Glyph = Label(self.Tile, Fonts.Bold, 20, White, Enum.TextXAlignment.Center, Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.fromScale(1, 1))
+		self.Tile = Make("Frame", {Position = UDim2.fromOffset(26 * ES, 22 * ES), Size = UDim2.fromOffset(44 * ES, 44 * ES), BackgroundTransparency = 0.84}, expanded)
+		Make("UICorner", {CornerRadius = UDim.new(0, 16 * ES)}, self.Tile)
+		self.Icon = Make("ImageLabel", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(22 * ES, 22 * ES), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit}, self.Tile)
+		self.Glyph = Label(self.Tile, Fonts.Bold, 20 * 0.8, White, Enum.TextXAlignment.Center, Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.fromScale(1, 1))
 		self.Glyph.TextTruncate = Enum.TextTruncate.None
-		self.Head = Label(expanded, Fonts.Bold, 16, White, Enum.TextXAlignment.Left, Vector2.zero, UDim2.fromOffset(82 * Scale, 23 * Scale), UDim2.new(1, -108 * Scale, 0, 22 * Scale))
-		self.Sub = Label(expanded, Fonts.Regular, 13, Grey, Enum.TextXAlignment.Left, Vector2.zero, UDim2.fromOffset(82 * Scale, 46 * Scale), UDim2.new(1, -108 * Scale, 0, 34 * Scale))
+		self.Head = Label(expanded, Fonts.Bold, 16 * 0.8, White, Enum.TextXAlignment.Left, Vector2.zero, UDim2.fromOffset(82 * ES, 23 * ES), UDim2.new(1, -108 * ES, 0, 22 * ES))
+		self.Sub = Label(expanded, Fonts.Regular, 13 * 0.8, Grey, Enum.TextXAlignment.Left, Vector2.zero, UDim2.fromOffset(82 * ES, 46 * ES), UDim2.new(1, -108 * ES, 0, 34 * ES))
 		self.Head.RichText = true
 		self.Trail.RichText = true
 		self.Sub.RichText = true
 		self.Sub.TextWrapped = true
 		self.Sub.TextYAlignment = Enum.TextYAlignment.Top
-		self.Value = Label(expanded, Fonts.Bold, 14, Colors.Idle, Enum.TextXAlignment.Right, Vector2.new(1, 0), UDim2.new(1, -26 * Scale, 0, 25 * Scale), UDim2.fromOffset(110 * Scale, 20 * Scale))
+		self.Value = Label(expanded, Fonts.Bold, 14 * 0.8, Colors.Idle, Enum.TextXAlignment.Right, Vector2.new(1, 0), UDim2.new(1, -26 * ES, 0, 25 * ES), UDim2.fromOffset(110 * ES, 20 * ES))
 
 		local alert = Group(frame, "Alert")
 		self.Badge = Make("ImageLabel", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 22 * Scale), Size = UDim2.fromOffset(50 * Scale, 50 * Scale), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit}, alert)
@@ -770,7 +772,7 @@ local Island = (function()
 			local width = math.max(AlertSize.X * Scale, math.max(noteWidth, detailWidth) + 44 * Scale)
 			return Vector2.new(width, (info.Detail and 136 or 120) * Scale), 44 * Scale
 		end
-		if mode == "Expanded" then return Vector2.new(ExpandedWidth, info.Height or 88) * Scale, 42 * Scale end
+		if mode == "Expanded" then return Vector2.new(ExpandedWidth, info.Height or 88) * ES, 42 * ES end
 		if mode == "Compact" then
 			local width = math.max(IdleSize.X * Scale, 56 * Scale + self:TextWidth(info.Value or "", 13 * Scale, Fonts.Bold))
 			return Vector2.new(math.min(width, 280 * Scale), IdleSize.Y * Scale), IdleSize.Y * Scale / 2
@@ -839,7 +841,7 @@ local Island = (function()
 		self.Trail.Text = info.Value or ""
 		self.Head.Text = info.Title or ""
 		self.Sub.Text = info.Sub or ""
-		self.Sub.Size = UDim2.new(1, -108 * Scale, 0, (info.SubHeight or 34) * Scale)
+		self.Sub.Size = UDim2.new(1, -108 * ES, 0, (info.SubHeight or 34) * ES)
 		self.Value.Text = info.Value or ""
 		self.Value.TextColor3 = Color3.fromRGB(199, 199, 204)
 		self.Note.Text = info.Note or info.Title or ""
@@ -896,7 +898,7 @@ local Island = (function()
 
 	function Island:Dismiss()
 		self.Shown = nil
-		self.Collapsed = false
+		self.Collapsed = true
 		self.LastInfo = nil
 		self:Set({Kind = "Idle", Mode = "Idle", Title = ""})
 		if self.KeepIdle then return end
@@ -2235,7 +2237,7 @@ function Sphinx:CreateWindow(C)
     local isl, cards, pend = nil, {}, false
     local function ensureIsland()
         if isl and isl.Gui.Parent then return isl end
-        isl = Island.new({Parent = gui.Parent, Title = "Sphinx", KeepIdle = C.IslandIdle == true})
+        isl = Island.new({Parent = gui.Parent, Title = "Sphinx", KeepIdle = C.IslandIdle ~= false})
         isl.Frame.Position = cardPos or UDim2.new(0.5, 0, 0, 10)
         if not isl.KeepIdle then isl.Frame.Visible = false end
         gui.Destroying:Connect(function() if isl and isl.Gui then isl:Destroy() end end)
@@ -2250,6 +2252,7 @@ function Sphinx:CreateWindow(C)
             end)
         return isl
     end
+    if C.IslandIdle ~= false then ensureIsland() end
     local function refresh()
         local top
         for i = #cards, 1, -1 do
