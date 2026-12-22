@@ -94,7 +94,6 @@ end)() then
 						["Server Hop"] = "Hop Server",
 						["Click Again"] = "Klik Lagi",
 						["What Went Wrong"] = "Ada Error Apa",
-						["Auto Save"] = "Auto Simpan",
 						["Full Moon"] = "Bulan Purnama",
 						["Bring Mobs"] = "Tarik Mob",
 						["While Farming"] = "Saat Farming",
@@ -111,11 +110,6 @@ end)() then
 						["Allow Server Hop"] = "Izinkan Hop Server",
 						["Reset If Spawn Closer"] = "Reset Jika Spawn Lebih Dekat",
 						["Extra Fruit Damage"] = "Damage Buah Extra",
-						["Config Name"] = "Nama Config",
-						["Save Config"] = "Simpan Config",
-						["Load Config"] = "Muat Config",
-						["Copy Config"] = "Salin Config",
-						["Reset Config"] = "Reset Config",
 						["Auto Execute On Hop"] = "Auto Execute Saat Hop",
 						["Servers Per Hop"] = "Server Per Hop",
 						["Clear Joined Servers"] = "Bersihkan Server Sudah Join",
@@ -348,9 +342,6 @@ end)() then
 							return Hub.Gui
 						end
 						local function claim(record)
-							if record.kind == "element" then
-								return
-							end
 							local gui = findGui()
 							if not gui or not Hub._guiReal then
 								return
@@ -984,51 +975,6 @@ end)() then
 						end
 						Hub.Restart = function()
 							Hub.Notify("Sphinx", "Config reset")
-						end
-						Hub.Save = function(name)
-							name = tostring(name or "Main")
-							local ok = pcall(function()
-								local data = {}
-								for flag, control in pairs(Hub.Flags) do
-									if not control.NoSave and control.Value ~= nil then
-										data[flag] = control.Value
-									end
-								end
-								if type(isfolder) == "function" and not isfolder("NightZ") then
-									makefolder("NightZ")
-								end
-								local http = game:GetService("HttpService")
-								writefile("NightZ/" .. name .. ".json", http:JSONEncode(data))
-							end)
-							return ok
-						end
-						Hub.Load = function(name)
-							name = tostring(name or "Main")
-							local ok, data = pcall(function()
-								local http = game:GetService("HttpService")
-								return http:JSONDecode(readfile("NightZ/" .. name .. ".json"))
-							end)
-							if not ok or type(data) ~= "table" then
-								return false
-							end
-							local keys = {}
-							for flag in pairs(data) do
-								if Hub.Flags[flag] and not Hub.Flags[flag].NoSave then
-									table.insert(keys, flag)
-								end
-							end
-							table.sort(keys, function(a, b)
-								local rankA = Hub.Flags[a]._kind == "Toggle" and 2 or 1
-								local rankB = Hub.Flags[b]._kind == "Toggle" and 2 or 1
-								if rankA ~= rankB then
-									return rankA < rankB
-								end
-								return a < b
-							end)
-							for _, flag in ipairs(keys) do
-								pcall(Hub.Flags[flag].Set, data[flag])
-							end
-							return true
 						end
 						Hub.Destroy = function()
 							if Hub._destroyed then
@@ -30566,7 +30512,6 @@ end)() then
 									Icon = "settings",
 									Sections = {
 										{ "General", "Language and device", "settings" },
-										{ "Config", "Save, load, share", "settings" },
 									},
 								},
 							},
@@ -50207,80 +50152,7 @@ end)() then
 				end)
 
 				tbl18 = {
-					Name = "Main",
-					Path = function()
-						return "NightZ/" .. Players2.LocalPlayer.Name .. "_Auto.json"
-					end,
-					Read = function()
-						local ok, result = pcall(function()
-							return HttpService:JSONDecode(readfile(tbl18.Path()))
-						end)
-
-						local tbl23
-
-						if ok then
-							tbl23 = result
-
-							if type(tbl23) == "table" then
-								tbl23 = tbl23 or {}
-							else
-								tbl23 = {}
-								return tbl23
-							end
-						else
-							tbl23 = {}
-							return tbl23
-						end
-
-						return tbl23
-					end,
-					Write = function(arg, arg2)
-						local v = tbl18.Read()
-						v[arg] = arg2
-
-						pcall(function()
-							if not isfolder("NightZ") then
-								makefolder("NightZ")
-							end
-
-							local jsonEncode = HttpService.JSONEncode
-							writefile(tbl18.Path(), jsonEncode(HttpService, v))
-						end)
-					end,
-					Actions = {
-						Save = function(arg)
-							return v11.Save(arg) and "Saved " .. arg
-						end,
-						Load = function(arg)
-							return v11.Load(arg) and "Loaded " .. arg
-						end,
-						Copy = function(arg)
-							if v11.Save(arg) then
-								if setclipboard then
-									setclipboard(readfile("NightZ/" .. arg .. ".json"))
-									return "Copied " .. arg
-								end
-								return
-							end
-						end,
-					},
-					Run = function(arg)
-						local ok, result = pcall(tbl18.Actions[arg], tbl18.Name)
-						local notify = nightZHub.Notify
-						local v
-
-						if ok then
-							v = notify
-							result = result or arg .. " failed"
-						else
-							v = notify
-							result = arg .. " failed"
-							v("Config", result)
-							return
-						end
-
-						v("Config", result)
-					end,
+					Exec = true,
 					Queue = function(arg)
 						if arg == Enum.TeleportState.Failed then
 							return
@@ -50290,7 +50162,7 @@ end)() then
 							return
 						end
 
-						if tbl18.Read().Exec == false then
+						if tbl18.Exec == false then
 							return
 						end
 						local queueOnTeleport = queue_on_teleport
@@ -50655,225 +50527,25 @@ end)() then
 			end
 
 			do
-				local v = v11:AddTab({ Name = "Misc" }):AddSection({ Name = "Config", Desc = "Save, load, share", Icon = "settings" })
-				local v15 = tbl18.Read()
-				local name = Players2.LocalPlayer.Name
-				local v16
-
-				if v15.Load == "Main" then
-					v16 = v
-
-					pcall(function()
-						if not isfile("NightZ/" .. name .. ".json") then
-							writefile("NightZ/" .. name .. ".json", readfile("NightZ/Main.json"))
-						end
-					end)
-
-					v15.Load = name
-					tbl18.Write("Load", name)
-				else
-					v16 = v
-				end
-
-				tbl18.Name = v15.Load or name
-
-				nightZHub.Add(v16, "TextBox", {
-					Name = "Config Name",
-					Vietnamese = "Tên Cấu Hình",
-					Placeholder = name,
-					Default = tbl18.Name,
-					Callback = nightZHub.Set(tbl18, "Name", function(arg)
-						local v17
-
-						if arg == "" then
-							v17 = name
-						else
-							v17 = arg
-							if not v17 then
-								v17 = name
-								return v17
-							end
-						end
-
-						return v17
-					end),
-				})
-
-				for _, v17 in ipairs({ { "Save", "Lưu" }, { "Load", "Tải" }, { "Copy", "Sao Chép" } }) do
-					nightZHub.Button(v16, v17[1] .. " Config", v17[2] .. " Cấu Hình", nil, function()
-						tbl18.Run(v17[1])
-					end)
-				end
-
-				nightZHub.Button(v16, "Reset Config", "Đặt Lại Cấu Hình", "Every option back to default", function()
-					nightZHub.StopAll()
-					local v17, v18, v19 = pairs(v11.Flags)
-
-					for k, v22 in v17, v18, v19 do
-						local default = v22.Default
-						local flag3, v23, v24, v25, v26
-
-						if default == nil then
-							flag3 = default
-
-							if type(v22.Value) == "boolean" then
-								flag3 = false
-							end
-						else
-							flag3 = default
-						end
-
-						if flag3 == nil then
-						elseif k == "Language" then
-						else
-							pcall(v22.Set, flag3)
-						end
-					end
-
-					pcall(delfile, "NightZ/" .. tbl18.Name .. ".json")
-
-					for _, v22 in { "Farm", "Fruit", "Boss" } do
-						pcall(delfile, "Night/Configs/BloxFruits/" .. Players2.LocalPlayer.Name .. "_" .. v22 .. ".json")
-					end
-
-					v11.Save(tbl18.Name)
-					tbl18.Last = tbl18.Signature()
-
-					if v11.Restart then
-						v11.Restart()
-					end
-				end)
-
-				nightZHub.Add(v16, "Toggle", {
-					Name = "Auto Save Config",
-					Vietnamese = "Tự Lưu Cấu Hình",
-					Desc = "Every change is kept and loads on start",
-					Default = false,
-					Callback = function(arg)
-						local write = tbl18.Write
-						local name2
-
-						if arg then
-							name2 = tbl18.Name or false
-						else
-							name2 = false
-							write("Load", name2)
-							return
-						end
-
-						write("Load", name2)
-					end,
-				}):Set(v15.Load ~= false)
-
-				tbl18.Signature = function()
-					local tbl19 = {}
-					local v17, v18, v19 = pairs(v11.Flags)
-
-					for k, v22 in v17, v18, v19 do
-						local value = v22.Value
-						local insert = table.insert
-						local flag3 = type(value) == "table"
-						local v23, v24, str3, v25, v26, v27, v28
-
-						if flag3 then
-							v23 = value
-							v24 = insert
-							str3 = table.concat(value, ",")
-						else
-							v23 = value
-							v24 = insert
-							str3 = flag3
-						end
-
-						local v29, v30, v31, v32, v33, v34
-
-						if str3 then
-							v29 = v24
-							v30 = str3
-						else
-							local str4 = tostring(v23)
-							v29 = v24
-							v30 = str4
-						end
-
-						v29(tbl19, k .. "=" .. v30)
-					end
-
-					table.sort(tbl19)
-					return table.concat(tbl19, ";")
-				end
-
-				nightZHub.Every(3, function()
-					local load = tbl18.Read().Load
-					if load == false then
-						return
-					end
-
-					if tbl18.Loaded then
-						if load ~= tbl18.Name then
-							tbl18.Write("Load", tbl18.Name)
-						end
-
-						local v17 = tbl18.Signature()
-						if v17 == tbl18.Last then
-							return
-						end
-						tbl18.Last = v17
-						v11.Save(tbl18.Name)
-						return
-					end
-				end)
-
-				nightZHub.Add(v16, "Toggle", {
+				local v = v11:AddTab({ Name = "Misc" }):AddSection({ Name = "General", Desc = "Combat and language", Icon = "settings" })
+				nightZHub.Add(v, "Toggle", {
 					Name = "Auto Execute On Hop",
-					Vietnamese = "Tự Chạy Lại Khi Đổi Server",
+					Vietnamese = "Auto Execute Saat Hop",
 					Desc = "Reloads the hub after a teleport",
 					Default = true,
 					Callback = function(arg)
-						tbl18.Write("Exec", arg)
+						tbl18.Exec = arg
 						if arg then
 							return tbl18.Queue(nil)
 						end
 						tbl18.Queued = false
-
 						if clearqueueonteleport then
 							pcall(clearqueueonteleport)
 						end
 					end,
-				}):Set(v15.Exec ~= false)
-
+				})
 				table.insert(v11.Connections, Players2.LocalPlayer.OnTeleport:Connect(tbl18.Queue))
-
-				task.delay(2, function()
-					tbl18.Defaults = {}
-					local v17, v18, v19 = pairs(v11.Flags)
-
-					for k, v22 in v17, v18, v19 do
-						local defaults = tbl18.Defaults
-						local v23, value, v24, v25, v26, v27
-
-						if type(v22.Value) == "table" then
-							v23 = defaults
-
-							value = table.clone(v22.Value)
-						else
-							v23 = defaults
-
-							value = v22.Value
-						end
-
-						v23[k] = value
-					end
-
-					if v15.Load ~= false then
-						tbl18.Name = v15.Load or tbl18.Name
-						pcall(v11.Load, tbl18.Name)
-					end
-
-					tbl18.Last = tbl18.Signature()
-					tbl18.Loaded = true
-					tbl.ConfigLoaded = true
-				end)
+				tbl.ConfigLoaded = true
 			end
 
 			local tbl19
@@ -71653,7 +71325,7 @@ end)() then
 
 			end
 
-			ui.Settings = v11:AddTab({ Name = "Misc", Desc = "Weapon, language, config", Icon = "settings" })
+			ui.Settings = v11:AddTab({ Name = "Misc", Desc = "Weapon, language", Icon = "settings" })
 			ui.Section = ui.Settings:AddSection({ Name = "General", Desc = "Combat and language", Icon = "settings" })
 
 			do
