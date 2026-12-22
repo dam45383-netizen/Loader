@@ -1,4 +1,4 @@
-local Sphinx = {} Sphinx.Version = "1.1" local Players = game:GetService("Players")
+local Sphinx = {} Sphinx.Version = "1.2" local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService") local RunService = game:GetService("RunService")
 local Http = game:GetService("HttpService") local TextService = game:GetService("TextService")
 local Market = game:GetService("MarketplaceService") local TweenService = game:GetService("TweenService") local CFG = "config/Sphinx"
@@ -580,6 +580,329 @@ local function setupLang(gui, tools, C)
     gui.DescendantAdded:Connect(function(o) task.defer(watch, o) end)
     for _, o in ipairs(gui:GetDescendants()) do watch(o) end
 end
+-- ====== STATUS CARD: Dynamic Island ======
+-- Window:Card dirender sebagai Dynamic Island (hitam, pill -> expand). API Card tetap sama.
+local Island = (function()
+	local TweenService = game:GetService("TweenService")
+	local Scale = 0.85
+	local IdleSize = Vector2.new(126, 34)
+	local AlertSize = Vector2.new(132, 132)
+	local ExpandedWidth = 371
+	local Black = Color3.new(0, 0, 0)
+	local White = Color3.new(1, 1, 1)
+	local Grey = Color3.fromRGB(152, 152, 160)
+	local Colors = {
+		Idle = Color3.fromRGB(142, 142, 147), Farm = Color3.fromRGB(255, 159, 10), Collect = Color3.fromRGB(255, 214, 10),
+		Boat = Color3.fromRGB(10, 132, 255), Travel = Color3.fromRGB(100, 210, 255), Wait = Color3.fromRGB(142, 142, 147),
+		Boss = Color3.fromRGB(255, 69, 58), Sea = Color3.fromRGB(94, 92, 230), Leviathan = Color3.fromRGB(94, 92, 230),
+		Fruit = Color3.fromRGB(48, 209, 88), Quest = Color3.fromRGB(191, 90, 242), Moon = Color3.fromRGB(255, 214, 10),
+		Island = Color3.fromRGB(100, 210, 255), Elite = Color3.fromRGB(255, 69, 58), Good = Color3.fromRGB(48, 209, 88),
+		Bad = Color3.fromRGB(255, 69, 58), Event = Color3.fromRGB(191, 90, 242), Carry = Color3.fromRGB(255, 159, 10),
+	}
+	local Icons = {
+		Idle = "rbxassetid://92903770725027", Farm = "rbxassetid://121269994906309", Collect = "rbxassetid://140178515453013",
+		Boat = "rbxassetid://76974471166703", Travel = "rbxassetid://108143261620014", Wait = "rbxassetid://80749827357063",
+		Boss = "rbxassetid://115037727318634", Sea = "rbxassetid://108707305044839", Leviathan = "rbxassetid://127878810366499",
+		Fruit = "rbxassetid://87590404071765", Quest = "rbxassetid://119255415566108", Moon = "rbxassetid://76416092555106",
+		Island = "rbxassetid://132893484525984", Elite = "rbxassetid://88127389903891", Good = "rbxassetid://73250141573787",
+		Bad = "rbxassetid://127769637058651", Event = "rbxassetid://70702444388130", Carry = "rbxassetid://120862059637321",
+	}
+	local Fonts = {
+		Bold = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold),
+		Medium = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium),
+		Regular = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Regular),
+	}
+	local function Make(className, props, parent)
+		local inst = Instance.new(className)
+		for key, value in props do inst[key] = value end
+		inst.Parent = parent
+		return inst
+	end
+	local function Label(parent, font, size, color, align, anchor, position, boxSize)
+		return Make("TextLabel", {
+			BackgroundTransparency = 1, FontFace = font, TextSize = size * Scale, TextColor3 = color, TextXAlignment = align,
+			TextTruncate = Enum.TextTruncate.AtEnd, Text = "", AnchorPoint = anchor, Position = position, Size = boxSize,
+		}, parent)
+	end
+	local function Group(parent, name)
+		local frame = Make("Frame", {Name = name, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0)}, parent)
+		Make("UIScale", {Scale = 1}, frame)
+		return frame
+	end
+
+	local Island = {}
+	Island.__index = Island
+
+	function Island.new(cfg)
+		local self = setmetatable({}, Island)
+		self.Title = cfg.Title or "Sphinx"
+		self.On = true
+		self.Mode = "Idle"
+		self.Info = {}
+		self.Pinned = false
+		self.KeepIdle = cfg.KeepIdle == true
+		self.Target = IdleSize * Scale
+		self.Token = 0
+		self.Bases = {}
+
+		local gui = Make("ScreenGui", {Name = "SphinxIsland", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 10000}, cfg.Parent)
+		self.Gui = gui
+		self.Probe = Make("TextLabel", {BackgroundTransparency = 1, TextTransparency = 1, Size = UDim2.new(0, 1000, 0, 40), Position = UDim2.new(0, -3000, 0, 0)}, gui)
+
+		local frame = Make("Frame", {
+			Name = "Island", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10),
+			Size = UDim2.fromOffset(IdleSize.X * Scale, IdleSize.Y * Scale), BackgroundColor3 = Black, ClipsDescendants = true, Active = true,
+		}, gui)
+		self.Frame = frame
+		self.Corner = Make("UICorner", {CornerRadius = UDim.new(0, IdleSize.Y * Scale / 2)}, frame)
+		self.Pop = Make("UIScale", {Scale = 1}, frame)
+		self.Edge = Make("UIStroke", {Color = White, Thickness = 1.5, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, frame)
+
+		local compact = Group(frame, "Compact")
+		self.Lead = Make("ImageLabel", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 13 * Scale, 0.5, 0), Size = UDim2.fromOffset(18 * Scale, 18 * Scale), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit}, compact)
+		self.Trail = Label(compact, Fonts.Bold, 13, Colors.Idle, Enum.TextXAlignment.Left, Vector2.new(0, 0.5), UDim2.new(0, 40 * Scale, 0.5, 0), UDim2.new(1, -54 * Scale, 0, 20 * Scale))
+
+		local expanded = Group(frame, "Expanded")
+		self.Tile = Make("Frame", {Position = UDim2.fromOffset(26 * Scale, 22 * Scale), Size = UDim2.fromOffset(44 * Scale, 44 * Scale), BackgroundTransparency = 0.84}, expanded)
+		Make("UICorner", {CornerRadius = UDim.new(0, 16 * Scale)}, self.Tile)
+		self.Icon = Make("ImageLabel", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(22 * Scale, 22 * Scale), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit}, self.Tile)
+		self.Glyph = Label(self.Tile, Fonts.Bold, 20, White, Enum.TextXAlignment.Center, Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.fromScale(1, 1))
+		self.Glyph.TextTruncate = Enum.TextTruncate.None
+		self.Head = Label(expanded, Fonts.Bold, 16, White, Enum.TextXAlignment.Left, Vector2.zero, UDim2.fromOffset(82 * Scale, 23 * Scale), UDim2.new(1, -108 * Scale, 0, 22 * Scale))
+		self.Sub = Label(expanded, Fonts.Regular, 13, Grey, Enum.TextXAlignment.Left, Vector2.zero, UDim2.fromOffset(82 * Scale, 46 * Scale), UDim2.new(1, -108 * Scale, 0, 34 * Scale))
+		self.Head.RichText = true
+		self.Sub.RichText = true
+		self.Sub.TextWrapped = true
+		self.Sub.TextYAlignment = Enum.TextYAlignment.Top
+		self.Value = Label(expanded, Fonts.Bold, 14, Colors.Idle, Enum.TextXAlignment.Right, Vector2.new(1, 0), UDim2.new(1, -26 * Scale, 0, 25 * Scale), UDim2.fromOffset(110 * Scale, 20 * Scale))
+
+		local alert = Group(frame, "Alert")
+		self.Badge = Make("ImageLabel", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 22 * Scale), Size = UDim2.fromOffset(50 * Scale, 50 * Scale), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit}, alert)
+		self.BadgeScale = Make("UIScale", {Scale = 1}, self.Badge)
+		self.Note = Label(alert, Fonts.Bold, 15, Colors.Idle, Enum.TextXAlignment.Center, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 82 * Scale), UDim2.new(1, -28 * Scale, 0, 18 * Scale))
+		self.Detail = Label(alert, Fonts.Regular, 11, Grey, Enum.TextXAlignment.Center, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 102 * Scale), UDim2.new(1, -28 * Scale, 0, 14 * Scale))
+
+		self.Groups = {Compact = compact, Expanded = expanded, Alert = alert}
+		self.Stagger = {
+			Compact = {self.Lead, self.Trail},
+			Expanded = {self.Tile, self.Head, self.Value, self.Sub},
+			Alert = {self.Note, self.Detail},
+		}
+		self.Base = {}
+		for _, list in self.Stagger do
+			for _, inst in list do self.Base[inst] = inst.Position end
+		end
+		for _, group in self.Groups do
+			self:Snapshot(group)
+			self:Fade(group, 1, 0)
+		end
+		self.RestInfo = {Kind = "Idle", Mode = "Idle", Title = ""}
+		self:Set(self.RestInfo, true)
+		return self
+	end
+
+	function Island:Tween(inst, duration, props, delay, style)
+		TweenService:Create(inst, TweenInfo.new(duration, style or Enum.EasingStyle.Quint, Enum.EasingDirection.Out, 0, false, delay or 0), props):Play()
+	end
+
+	function Island:Snapshot(group)
+		local bases = {}
+		for _, inst in group:GetDescendants() do
+			if inst:IsA("TextLabel") then bases[inst] = {TextTransparency = inst.TextTransparency}
+			elseif inst:IsA("ImageLabel") then bases[inst] = {ImageTransparency = inst.ImageTransparency}
+			elseif inst:IsA("Frame") and inst.BackgroundTransparency < 1 then bases[inst] = {BackgroundTransparency = inst.BackgroundTransparency} end
+		end
+		self.Bases[group] = bases
+	end
+
+	function Island:Fade(group, amount, duration, delay)
+		for inst, base in self.Bases[group] or {} do
+			local props = {}
+			for key, value in base do props[key] = value + (1 - value) * amount end
+			if duration > 0 then self:Tween(inst, duration, props, delay)
+			else for key, value in props do inst[key] = value end end
+		end
+	end
+
+	function Island:Enter(mode)
+		local group = self.Groups[mode]
+		if not group then return end
+		local uiScale = group:FindFirstChildOfClass("UIScale")
+		self:Fade(group, 1, 0)
+		uiScale.Scale = 1.06
+		self:Fade(group, 0, 0.32, 0.06)
+		self:Tween(uiScale, 0.6, {Scale = 1}, 0.06)
+		for index, inst in self.Stagger[mode] do
+			inst.Position = self.Base[inst] + UDim2.fromOffset(0, 7 * Scale)
+			self:Tween(inst, 0.55, {Position = self.Base[inst]}, 0.06 + index * 0.035)
+		end
+		if mode == "Alert" then
+			self.BadgeScale.Scale = 0.35
+			self:Tween(self.BadgeScale, 0.6, {Scale = 1}, 0.08, Enum.EasingStyle.Back)
+		end
+	end
+
+	function Island:Leave(group)
+		self:Fade(group, 1, 0.14)
+		self:Tween(group:FindFirstChildOfClass("UIScale"), 0.22, {Scale = 0.94})
+	end
+
+	function Island:Flash(color)
+		self.Edge.Color = color
+		self.Edge.Transparency = 0.3
+		self:Tween(self.Edge, 1.1, {Transparency = 1}, 0.1, Enum.EasingStyle.Sine)
+	end
+
+	function Island:TextWidth(text, size, font)
+		if text == "" then return 0 end
+		self.Probe.FontFace = font
+		self.Probe.TextSize = size
+		self.Probe.Text = text
+		return self.Probe.TextBounds.X
+	end
+
+	function Island:Measure(mode)
+		local info = self.Info
+		if mode == "Alert" then
+			local noteWidth = self:TextWidth(info.Note or info.Title or "", 15 * Scale, Fonts.Bold)
+			local detailWidth = self:TextWidth(info.Detail or "", 11 * Scale, Fonts.Regular)
+			local width = math.max(AlertSize.X * Scale, math.max(noteWidth, detailWidth) + 44 * Scale)
+			return Vector2.new(width, (info.Detail and 136 or 120) * Scale), 44 * Scale
+		end
+		if mode == "Expanded" then return Vector2.new(ExpandedWidth, info.Height or 88) * Scale, 42 * Scale end
+		if mode == "Compact" then
+			local width = math.max(IdleSize.X * Scale, 56 * Scale + self:TextWidth(info.Value or "", 13 * Scale, Fonts.Bold))
+			return Vector2.new(width, IdleSize.Y * Scale), IdleSize.Y * Scale / 2
+		end
+		return IdleSize * Scale, IdleSize.Y * Scale / 2
+	end
+
+	function Island:Show(mode, instant)
+		local size, radius = self:Measure(mode)
+		local growing = size.X * size.Y > self.Target.X * self.Target.Y
+		local changed = mode ~= self.Mode
+		self.Mode = mode
+		self.Target = size
+		if instant then
+			self.Frame.Size = UDim2.fromOffset(size.X, size.Y)
+			self.Corner.CornerRadius = UDim.new(0, radius)
+			for name, group in self.Groups do self:Fade(group, name == mode and 0 or 1, 0) end
+			return
+		end
+		self:Tween(self.Frame, growing and 0.62 or 0.48, {Size = UDim2.fromOffset(size.X, size.Y)}, 0, growing and Enum.EasingStyle.Back or Enum.EasingStyle.Quint)
+		self:Tween(self.Corner, 0.5, {CornerRadius = UDim.new(0, radius)})
+		if changed then
+			self.Pop.Scale = growing and 0.97 or 1.025
+			self:Tween(self.Pop, 0.55, {Scale = 1}, 0.04, Enum.EasingStyle.Back)
+		end
+		for name, group in self.Groups do
+			if name == mode then
+				if changed then self:Enter(name) end
+			else
+				self:Leave(group)
+			end
+		end
+	end
+
+	function Island:Fill(info)
+		local kind = info.Kind or "Idle"
+		local color = info.Color or Colors[kind] or Colors.Idle
+		self.Info = info
+		local images = {self.Lead, self.Icon, self.Badge}
+		local spec = info.IconSpec
+		local glyph = ""
+		for _, img in images do
+			img.ImageRectOffset = Vector2.zero
+			img.ImageRectSize = Vector2.zero
+			img.Image = ""
+		end
+		if spec == nil then
+			for _, img in images do img.Image = Icons[kind] or Icons.Idle end
+		elseif spec ~= false and spec ~= "" then
+			if info.IsImage(spec) then
+				for _, img in images do info.SetIcon(img, spec) end
+			else
+				glyph = tostring(spec)
+			end
+		end
+		for _, img in images do img.ImageColor3 = color end
+		self.Glyph.Text = glyph
+		self.Glyph.TextColor3 = color
+		if self.SpinTween then self.SpinTween:Cancel() self.SpinTween = nil end
+		self.Icon.Rotation = 0
+		if info.Spin then
+			self.SpinTween = TweenService:Create(self.Icon, TweenInfo.new(info.SpinTime or 1, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {Rotation = 360})
+			self.SpinTween:Play()
+		end
+		self.Trail.TextColor3 = Color3.fromRGB(242, 242, 247)
+		self.Trail.Text = info.Value or ""
+		self.Head.Text = info.Title or ""
+		self.Sub.Text = info.Sub or ""
+		self.Sub.Size = UDim2.new(1, -108 * Scale, 0, (info.SubHeight or 34) * Scale)
+		self.Value.Text = info.Value or ""
+		self.Value.TextColor3 = Color3.fromRGB(199, 199, 204)
+		self.Note.Text = info.Note or info.Title or ""
+		self.Note.TextColor3 = color
+		self.Detail.Text = info.Detail or ""
+		self.Tile.BackgroundColor3 = color
+	end
+
+	function Island:Set(info, instant)
+		self.Token = self.Token + 1
+		local token = self.Token
+		self.Frame.Visible = self.On ~= false
+		local mode = self.Pinned and "Expanded" or info.Mode or "Idle"
+		-- Quiet: teks card berubah saja (mis. progress), tanpa animasi pergantian
+		if not instant and not info.Quiet and self.Mode == mode and self.Info.Title ~= info.Title then
+			self:Leave(self.Groups[mode])
+			self.Info = info
+			task.delay(0.14, function()
+				if self.Token == token then
+					self:Fill(info)
+					self:Show(mode)
+					self:Enter(mode)
+				end
+			end)
+		else
+			if not instant and not info.Quiet and self.Info.Title ~= info.Title then
+				self:Flash(Colors[info.Kind or "Idle"] or info.Color or White)
+			end
+			self:Fill(info)
+			self:Show(mode, instant)
+		end
+		if info.Hold and not self.Pinned then
+			task.delay(info.Hold, function()
+				if self.Token == token then self:Dismiss() end
+			end)
+		end
+	end
+
+	function Island:Dismiss()
+		self.Shown = nil
+		self:Set({Kind = "Idle", Mode = "Idle", Title = ""})
+		if self.KeepIdle then return end
+		local token = self.Token
+		task.delay(0.7, function()
+			if self.Token == token and self.Gui.Parent then self.Frame.Visible = false end
+		end)
+	end
+
+	function Island:Alert(kind, note, detail, hold)
+		self:Set({Kind = kind or "Event", Mode = "Alert", Title = note, Note = note, Detail = detail, Hold = hold or 7})
+	end
+
+	function Island:Toggle(on)
+		self.On = on
+		self.Frame.Visible = on
+	end
+
+	function Island:Destroy()
+		if self.SpinTween then self.SpinTween:Cancel() end
+		if self.Gui then self.Gui:Destroy() end
+	end
+
+	return Island
+end)()
 function Sphinx:CreateWindow(C)
     C = C or {} local lp = Players.LocalPlayer local host = guiHost()
     local prev = host:FindFirstChild("Sphinx")
@@ -1890,113 +2213,112 @@ function Sphinx:CreateWindow(C)
         end
         return table.concat(out), line.Color, line.Size
     end
-    local function ensureCardHolder()
-        if cardHolder and cardHolder.Parent then return cardHolder end
-        cardHolder = new("Frame", {Name = "Cards", AnchorPoint = Vector2.new(0.5, 0), Position = cardPos or UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 150}, gui)
-        new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center}, cardHolder)
-        return cardHolder
+    local isl, cards, pend = nil, {}, false
+    local function ensureIsland()
+        if isl and isl.Gui.Parent then return isl end
+        isl = Island.new({Parent = gui.Parent, Title = "Sphinx", KeepIdle = C.IslandIdle == true})
+        isl.Frame.Position = cardPos or UDim2.new(0.5, 0, 0, 10)
+        if not isl.KeepIdle then isl.Frame.Visible = false end
+        gui.Destroying:Connect(function() if isl and isl.Gui then isl:Destroy() end end)
+        track(isl.Frame,
+            function() if isl.DragOK then return isl.Frame.Position end end,
+            function(dx, dy, st, moved)
+                if moved and st then isl.Frame.Position = UDim2.new(st.X.Scale, st.X.Offset + dx, st.Y.Scale, st.Y.Offset + dy) end
+            end,
+            function() cardPos = isl.Frame.Position end)
+        return isl
+    end
+    local function refresh()
+        local top
+        for i = #cards, 1, -1 do
+            if cards[i].vis then top = cards[i] break end
+        end
+        if not top then
+            if isl then isl:Dismiss() end
+            return
+        end
+        local I = ensureIsland()
+        I.DragOK = top.draggable
+        local info = top.info()
+        info.Quiet = I.Shown == top
+        I.Shown = top
+        I:Set(info)
+    end
+    local function schedule()
+        if pend then return end
+        pend = true
+        task.defer(function() pend = false refresh() end)
     end
     function Window:Card(o)
         if type(o) ~= "table" then o = {Lines = {tostring(o)}} end
-        local holder = ensureCardHolder()
-        if o.Position then cardPos = o.Position holder.Position = o.Position end
-        cardN = cardN + 1
-        local draggable = o.Draggable ~= false
-        local card = new("Frame", {Name = "Card", AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.fromOffset(0, 0), BackgroundColor3 = Color3.fromRGB(8, 8, 8), BackgroundTransparency = o.Transparency or 0.08, BorderSizePixel = 0, LayoutOrder = cardN, ZIndex = 151, Active = draggable}, holder)
-        corner(card, 10)
-        new("UIPadding", {PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 16)}, card)
-        new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, card)
-        local ICON_SZ = o.IconSize or 34
-        local iconColor = toColor3(o.IconColor) or WHITE
-        local spinning = o.Spin == true
-        local iconObj, spinTween
-        local function stopSpin()
-            if spinTween then spinTween:Cancel() spinTween = nil end
-            if iconObj then iconObj.Rotation = 0 end
-        end
-        local function startSpin()
-            stopSpin()
-            if iconObj then
-                spinTween = TweenService:Create(iconObj, TweenInfo.new(o.SpinTime or 1, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {Rotation = 360})
-                spinTween:Play()
+        if o.Position then cardPos = o.Position if isl then isl.Frame.Position = o.Position end end
+        local K = {vis = true, dead = false, draggable = o.Draggable ~= false, spin = o.Spin == true, spinTime = o.SpinTime,
+            color = toColor3(o.IconColor) or WHITE, icon = o.Icon, raw = {}}
+        if K.icon == nil and K.spin then K.icon = "loader" end
+        for i, line in ipairs(o.Lines or (o.Text and {o.Text}) or {}) do K.raw[i] = line end
+        function K.info()
+            local n = table.maxn(K.raw)
+            local parts = {}
+            for i = 1, n do
+                local txt, c, size = renderLine(K.raw[i] == nil and "" or K.raw[i])
+                if size then txt = '<font size="' .. tostring(size) .. '">' .. txt .. "</font>" end
+                local col = toColor3(c)
+                if col then txt = '<font color="' .. toHex(col) .. '">' .. txt .. "</font>" end
+                parts[i] = txt
             end
+            local subs = {}
+            for i = 2, n do subs[#subs + 1] = parts[i] end
+            local count = math.max(#subs, 1)
+            local spec = K.icon
+            if spec == nil then spec = false end
+            return {Kind = "Card", Color = K.color, IconSpec = spec, IsImage = isImageSpec, SetIcon = setIcon, Spin = K.spin, SpinTime = K.spinTime,
+                Mode = "Expanded", Title = parts[1] or "", Sub = table.concat(subs, "\n"), SubHeight = 17 * count, Height = math.max(88, 54 + 17 * count)}
         end
-        local function buildIcon(ic)
-            if iconObj then stopSpin() iconObj:Destroy() iconObj = nil end
-            if ic == nil or ic == false or ic == "" then return end
-            if isImageSpec(ic) then
-                iconObj = new("ImageLabel", {Name = "Icon", Size = UDim2.fromOffset(ICON_SZ, ICON_SZ), BackgroundTransparency = 1, ImageColor3 = iconColor, ScaleType = Enum.ScaleType.Fit, LayoutOrder = 1, ZIndex = 152}, card)
-                setIcon(iconObj, ic)
-            else -- emoji / teks
-                iconObj = label(card, {Name = "Icon", Text = tostring(ic), Size = UDim2.fromOffset(ICON_SZ, ICON_SZ), TextSize = math.floor(ICON_SZ * 0.7), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = iconColor, TextTruncate = Enum.TextTruncate.None, LayoutOrder = 1, ZIndex = 152})
-            end
-            if spinning then startSpin() end
-        end
-        local col = new("Frame", {Name = "Text", Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, BackgroundTransparency = 1, LayoutOrder = 2, ZIndex = 152}, card)
-        new("UIListLayout", {Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder}, col)
-        local lines = {}
-        local function setLine(i, line)
-            local lb = lines[i]
-            if not lb then
-                lb = label(col, {Name = "Line" .. i, Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, RichText = true, TextTruncate = Enum.TextTruncate.None, Font = F_BOLD, TextSize = 12, LayoutOrder = i, ZIndex = 153})
-                lines[i] = lb
-            end
-            local txt, c, size = renderLine(line)
-            lb.Text = txt lb.TextColor3 = toColor3(c) or T.text lb.TextSize = size or 12
-        end
-        local H = {Frame = card}
-        function H:SetLine(i, line) setLine(i, line) end
+        local H = {Frame = ensureIsland().Frame}
+        K.H = H
+        function H:SetLine(i, line) K.raw[i] = line schedule() end
         function H:SetLines(list)
-            list = list or {}
-            for i, line in ipairs(list) do setLine(i, line) end
-            for i = #lines, #list + 1, -1 do lines[i]:Destroy() lines[i] = nil end
+            K.raw = {}
+            for i, line in ipairs(list or {}) do K.raw[i] = line end
+            schedule()
         end
         function H:SetIcon(ic, color)
-            if color then iconColor = toColor3(color) or iconColor end
-            buildIcon(ic)
+            if color then K.color = toColor3(color) or K.color end
+            K.icon = ic schedule()
         end
-        function H:SetIconColor(c)
-            iconColor = toColor3(c) or iconColor
-            if iconObj then
-                if iconObj:IsA("ImageLabel") then iconObj.ImageColor3 = iconColor else iconObj.TextColor3 = iconColor end
-            end
-        end
+        function H:SetIconColor(c) K.color = toColor3(c) or K.color schedule() end
         function H:Spin(on)
-            spinning = on ~= false
-            if spinning then
-                if not iconObj then buildIcon("loader") else startSpin() end
-            else
-                stopSpin()
+            K.spin = on ~= false
+            if K.spin and K.icon == nil then K.icon = "loader" end
+            schedule()
+        end
+        function H:SetVisible(v) K.vis = v ~= false schedule() end
+        function H:Destroy()
+            if K.dead then return end
+            K.dead = true
+            for i, c in ipairs(cards) do
+                if c == K then table.remove(cards, i) break end
             end
+            schedule()
         end
-        function H:SetVisible(v) card.Visible = v ~= false end
-        function H:Destroy() stopSpin() if card.Parent then card:Destroy() end end
-        card.Destroying:Connect(function() if spinTween then spinTween:Cancel() spinTween = nil end end)
-        if o.Icon ~= nil then buildIcon(o.Icon) elseif spinning then buildIcon("loader") end
-        H:SetLines(o.Lines or (o.Text and {o.Text}) or {})
-        if draggable then
-            track(card,
-                function() return holder.Position end,
-                function(dx, dy, st, moved)
-                    if moved and st then holder.Position = UDim2.new(st.X.Scale, st.X.Offset + dx, st.Y.Scale, st.Y.Offset + dy) end
-                end,
-                function() cardPos = holder.Position end)
-        end
+        cards[#cards + 1] = K
+        schedule()
         if o.Duration then task.delay(o.Duration, function() H:Destroy() end) end
         return H
     end
     function Window:CardPosition(pos)
         cardPos = pos
-        if cardHolder and cardHolder.Parent then cardHolder.Position = pos end
+        if isl and isl.Frame.Parent then isl.Frame.Position = pos end
     end
+    -- Dynamic Island langsung: Window:Island():Alert("Good", "Judul", "Detail")
+    function Window:Island() return ensureIsland() end
     -- pauseFrame (status card Gameplay Paused) tidak ikut terhapus oleh ClearCards.
     local pauseCard, pauseFrame = nil, nil
     function Window:ClearCards()
-        if cardHolder then
-            for _, c in ipairs(cardHolder:GetChildren()) do
-                if c:IsA("Frame") and c ~= pauseFrame then c:Destroy() end
-            end
+        for i = #cards, 1, -1 do
+            if cards[i].H ~= pauseCard then cards[i].dead = true table.remove(cards, i) end
         end
+        schedule()
     end
     function Window:Notify(title, msg, kind, dur) notify(title, msg, kind, dur) end
     function Window:Toggle() toggleWin() end
