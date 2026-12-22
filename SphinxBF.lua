@@ -82,975 +82,986 @@ end)() then
 
 					local v16
 
+					print("[Sphinx] Loading UI LITE...")
 					local SphinxOk, SphinxLib = pcall(function()
-					        return loadstring(game:HttpGet("https://raw.githubusercontent.com/dam45383-netizen/Loader/refs/heads/main/UI%20LITE"))()
+						return loadstring(game:HttpGet("https://raw.githubusercontent.com/dam45383-netizen/Loader/refs/heads/main/UI%20LITE"))()
 					end)
 					if not SphinxOk or not SphinxLib then
-					        error("[Sphinx] UI LITE load failed: " .. tostring(SphinxLib))
+						error("[Sphinx] UI LITE load failed: " .. tostring(SphinxLib))
 					end
+					print("[Sphinx] UI LITE loaded:", type(SphinxLib))
 					local SphinxPhrases = {
-					        ["Server Hop"] = "Hop Server",
-					        ["Click Again"] = "Klik Lagi",
-					        ["What Went Wrong"] = "Ada Error Apa",
-					        ["Auto Save"] = "Auto Simpan",
-					        ["Full Moon"] = "Bulan Purnama",
-					        ["Bring Mobs"] = "Tarik Mob",
-					        ["While Farming"] = "Saat Farming",
-					        ["All Weapons"] = "Semua Senjata",
-					        ["Sword Shop"] = "Toko Pedang",
-					        ["Gun Shop"] = "Toko Senjata",
-					        ["Accessory Shop"] = "Toko Aksesoris",
-					        ["NPC Quests"] = "Misi NPC",
-					        ["Hop Islands"] = "Hop Pulau",
-					        ["Sea Beast"] = "Sea Beast",
-					        ["Boss Drops"] = "Drop Boss",
-					        ["Special Guns"] = "Senjata Spesial",
-					        ["Hidden Abilities"] = "Kemampuan Tersembunyi",
-					        ["Allow Server Hop"] = "Izinkan Hop Server",
-					        ["Reset If Spawn Closer"] = "Reset Jika Spawn Lebih Dekat",
-					        ["Extra Fruit Damage"] = "Damage Buah Extra",
-					        ["Config Name"] = "Nama Config",
-					        ["Save Config"] = "Simpan Config",
-					        ["Load Config"] = "Muat Config",
-					        ["Copy Config"] = "Salin Config",
-					        ["Reset Config"] = "Reset Config",
-					        ["Auto Execute On Hop"] = "Auto Execute Saat Hop",
-					        ["Servers Per Hop"] = "Server Per Hop",
-					        ["Clear Joined Servers"] = "Bersihkan Server Sudah Join",
-					        ["Join Picked Server"] = "Join Server Dipilih",
-					        ["List Servers"] = "List Server",
-					        ["Hop Status"] = "Status Hop",
-					        ["Random Hop"] = "Hop Acak",
-					        ["Show All Account Items"] = "Tampilkan Semua Item Akun",
-					        ["Redeem All Codes"] = "Redeem Semua Code",
-					        ["Server Info"] = "Info Server",
+						["Server Hop"] = "Hop Server",
+						["Click Again"] = "Klik Lagi",
+						["What Went Wrong"] = "Ada Error Apa",
+						["Auto Save"] = "Auto Simpan",
+						["Full Moon"] = "Bulan Purnama",
+						["Bring Mobs"] = "Tarik Mob",
+						["While Farming"] = "Saat Farming",
+						["All Weapons"] = "Semua Senjata",
+						["Sword Shop"] = "Toko Pedang",
+						["Gun Shop"] = "Toko Senjata",
+						["Accessory Shop"] = "Toko Aksesoris",
+						["NPC Quests"] = "Misi NPC",
+						["Hop Islands"] = "Hop Pulau",
+						["Sea Beast"] = "Sea Beast",
+						["Boss Drops"] = "Drop Boss",
+						["Special Guns"] = "Senjata Spesial",
+						["Hidden Abilities"] = "Kemampuan Tersembunyi",
+						["Allow Server Hop"] = "Izinkan Hop Server",
+						["Reset If Spawn Closer"] = "Reset Jika Spawn Lebih Dekat",
+						["Extra Fruit Damage"] = "Damage Buah Extra",
+						["Config Name"] = "Nama Config",
+						["Save Config"] = "Simpan Config",
+						["Load Config"] = "Muat Config",
+						["Copy Config"] = "Salin Config",
+						["Reset Config"] = "Reset Config",
+						["Auto Execute On Hop"] = "Auto Execute Saat Hop",
+						["Servers Per Hop"] = "Server Per Hop",
+						["Clear Joined Servers"] = "Bersihkan Server Sudah Join",
+						["Join Picked Server"] = "Join Server Dipilih",
+						["List Servers"] = "List Server",
+						["Hop Status"] = "Status Hop",
+						["Random Hop"] = "Hop Acak",
+						["Show All Account Items"] = "Tampilkan Semua Item Akun",
+						["Redeem All Codes"] = "Redeem Semua Code",
+						["Server Info"] = "Info Server",
 					}
 					local SphinxWords = {
-					        Auto = "Auto", Farm = "Farm", Farming = "Farming", Level = "Level", Material = "Material",
-					        Mastery = "Mastery", Quest = "Misi", Quests = "Misi", Boss = "Boss", Fruit = "Buah",
-					        Sword = "Pedang", Swords = "Pedang", Gun = "Senjata", Guns = "Senjata", Melee = "Melee",
-					        Race = "Race", Sea = "Sea", Island = "Pulau", Islands = "Pulau", Hop = "Hop", Server = "Server",
-					        Servers = "Server", Player = "Pemain", Players = "Pemain", Weapon = "Senjata", Weapons = "Senjata",
-					        Select = "Pilih", Choose = "Pilih", Buy = "Beli", Sell = "Jual", Store = "Simpan",
-					        Random = "Acak", Refresh = "Refresh", Save = "Simpan", Load = "Muat", Copy = "Salin",
-					        Reset = "Reset", Config = "Config", Language = "Bahasa", Device = "Perangkat",
-					        Allow = "Izinkan", Bring = "Tarik", Mobs = "Mob", Mob = "Mob", Radius = "Radius",
-					        Count = "Jumlah", Any = "Semua", Skip = "Lewati", If = "Jika", Near = "Dekat",
-					        Anti = "Anti", Steal = "Curi", Speed = "Kecepatan", Walk = "Jalan", Jump = "Lompat",
-					        Fly = "Terbang", Chest = "Peti", Chests = "Peti", Bones = "Tulang", Elite = "Elite",
-					        Hunter = "Pemburu", Train = "Latih", Training = "Latihan", Unlock = "Buka",
-					        Story = "Cerita", Repeatable = "Berulang", Points = "Poin", Preset = "Preset",
-					        Stats = "Stats", Shop = "Toko", Stock = "Stok", Raid = "Raid", Dungeon = "Dungeon",
-					        Hidden = "Tersembunyi", Abilities = "Kemampuan", Ability = "Kemampuan",
-					        Summon = "Panggil", Hunt = "Buru", Trial = "Trial", Gear = "Gear", Obtain = "Ambil",
-					        Evolve = "Evolusi", Event = "Event", Events = "Event", Setup = "Setup", Boat = "Kapal",
-					        Zone = "Zona", Target = "Target", Targets = "Target", Recommend = "Rekomendasi",
-					        Skills = "Skill", Skill = "Skill", Hold = "Tahan", Fishing = "Mancing", Fish = "Ikan",
-					        Bait = "Umpan", Movement = "Gerakan", Team = "Tim", Utility = "Utilitas", Menus = "Menu",
-					        Travel = "Travel", Advanced = "Lanjutan", List = "List", Join = "Join", Joined = "Sudah Join",
-					        Picked = "Dipilih", Clear = "Bersihkan", Per = "Per", Premium = "Premium", Key = "Key",
-					        Status = "Status", Open = "Buka", General = "Umum", Game = "Game", Combat = "Combat",
-					        While = "Saat", Extra = "Extra", Damage = "Damage", Closer = "Lebih Dekat", Spawn = "Spawn",
-					        Wrong = "Error", Problem = "Masalah", Support = "Support", Settings = "Pengaturan",
-					        Main = "Utama", Accessories = "Aksesoris", Accessory = "Aksesoris", Craft = "Craft",
-					        Crafts = "Craft", Scrolls = "Scroll", Enchant = "Enchant", Aura = "Aura", Styles = "Style",
-					        Colours = "Warna", Colors = "Warna", Finder = "Pencari", Prehistoric = "Prasejarah",
-					        Christmas = "Natal", Halloween = "Halloween", Name = "Nama", Every = "Setiap",
-					        Change = "Perubahan", Kept = "Disimpan", Loads = "Dimuat", Start = "Mulai",
-					        Option = "Opsi", Back = "Kembali", Default = "Default", Reloads = "Muat Ulang",
-					        Hub = "Hub", After = "Setelah", Teleport = "Teleport", Weak = "Lemah", Strong = "Kuat",
-					        Only = "Hanya", When = "Saat", Needed = "Dibutuhkan", Instead = "Daripada",
-					        Long = "Jauh", Trip = "Perjalanan", Hides = "Sembunyikan", Effects = "Efek",
-					        More = "Lebih", Turn = "Matikan", Off = "Mati", On = "Nyala", Shadows = "Bayangan",
-					        Show = "Tampilkan", All = "Semua", Account = "Akun", Items = "Item", Item = "Item",
-					        Press = "Tekan", Again = "Lagi", Hide = "Sembunyikan", Click = "Klik", Copy2 = "Salin",
-					        Info = "Info", Codes = "Code", Known = "Diketahui", Known2 = "Diketahui",
-					        Collect = "Ambil", Drops = "Drop", Drop = "Drop", Berries = "Berry", Berry = "Berry",
-					        Legendary = "Legendary", Dealer = "Dealer", Blacksmith = "Blacksmith", Forms = "Form",
-					        Quests2 = "Misi", Shops = "Toko", Rewards = "Hadiah", Reward = "Hadiah",
-					        Seasonal = "Musiman", Secrets = "Rahasia", Lines = "Chain", Redo = "Ulang",
-					        Spend = "Pakai", Refund = "Refund", Wear = "Pakai", Best = "Terbaik", One = "Satu",
-					        Whole = "Seluruh", Road = "Jalan", Teacher = "Teacher", Observation = "Observation",
-					        Find = "Cari", Awaken = "Awaken", Simulation = "Simulation", Research = "Research",
-					        Pick = "Pilih", Kill = "Kill", Gets = "Ambil", Kills = "Kill", Castle = "Castle",
-					        Factory = "Factory", Awakened = "Awakened", Until = "Sampai", Up = "Muncul",
-					        Moon = "Bulan", Mirage = "Mirage", Teleports = "Teleport", Spend2 = "Pakai",
-					        Gears = "Gear", Full = "Penuh", Attack = "Serang", Style = "Style", Rough = "Rough",
-					        Repair = "Repair", Island2 = "Pulau", Blue = "Blue", Setup2 = "Setup",
-					        Volcanic = "Volcanic", Magnet = "Magnet", Trainer = "Trainer", Belts = "Belt",
-					        Dragon = "Dragon", Wizard = "Wizard", Chain = "Chain", Hunter2 = "Hunter",
-					        Fossil = "Fossil", Expert = "Expert", Aim = "Aim", Water = "Air", Noclip = "Noclip",
-					        Through = "Tembus", Map = "Map", Pirates = "Pirates", Marines = "Marines",
-					        Screen = "Screen", Anywhere = "Di Mana Saja", Seas = "Sea", Npcs = "NPC",
-					        Joined2 = "Sudah Join", What = "Apa", Doing = "Dilakukan", Optional = "Opsional",
-					        Joins = "Join", Fresh = "Fresh", Sooner = "Lebih Cepat", This = "Ini", Many = "Banyak",
-					        Once = "Sekali", Wins = "Menang", Lets = "Biar", Rejoin = "Rejoin", Old = "Lama",
-					        Share = "Share", Weapon2 = "Senjata", Language2 = "Bahasa", Support2 = "Support",
-					        Combat2 = "Combat", And = "Dan", The = "The", Your = "Kamu", You = "Kamu",
-					        With = "Dengan", From = "Dari", For = "Buat", To = "Ke", In = "Di", Is = "Adalah",
+						Auto = "Auto", Farm = "Farm", Farming = "Farming", Level = "Level", Material = "Material",
+						Mastery = "Mastery", Quest = "Misi", Quests = "Misi", Boss = "Boss", Fruit = "Buah",
+						Sword = "Pedang", Swords = "Pedang", Gun = "Senjata", Guns = "Senjata", Melee = "Melee",
+						Race = "Race", Sea = "Sea", Island = "Pulau", Islands = "Pulau", Hop = "Hop", Server = "Server",
+						Servers = "Server", Player = "Pemain", Players = "Pemain", Weapon = "Senjata", Weapons = "Senjata",
+						Select = "Pilih", Choose = "Pilih", Buy = "Beli", Sell = "Jual", Store = "Simpan",
+						Random = "Acak", Refresh = "Refresh", Save = "Simpan", Load = "Muat", Copy = "Salin",
+						Reset = "Reset", Config = "Config", Language = "Bahasa", Device = "Perangkat",
+						Allow = "Izinkan", Bring = "Tarik", Mobs = "Mob", Mob = "Mob", Radius = "Radius",
+						Count = "Jumlah", Any = "Semua", Skip = "Lewati", If = "Jika", Near = "Dekat",
+						Anti = "Anti", Steal = "Curi", Speed = "Kecepatan", Walk = "Jalan", Jump = "Lompat",
+						Fly = "Terbang", Chest = "Peti", Chests = "Peti", Bones = "Tulang", Elite = "Elite",
+						Hunter = "Pemburu", Train = "Latih", Training = "Latihan", Unlock = "Buka",
+						Story = "Cerita", Repeatable = "Berulang", Points = "Poin", Preset = "Preset",
+						Stats = "Stats", Shop = "Toko", Stock = "Stok", Raid = "Raid", Dungeon = "Dungeon",
+						Hidden = "Tersembunyi", Abilities = "Kemampuan", Ability = "Kemampuan",
+						Summon = "Panggil", Hunt = "Buru", Trial = "Trial", Gear = "Gear", Obtain = "Ambil",
+						Evolve = "Evolusi", Event = "Event", Events = "Event", Setup = "Setup", Boat = "Kapal",
+						Zone = "Zona", Target = "Target", Targets = "Target", Recommend = "Rekomendasi",
+						Skills = "Skill", Skill = "Skill", Hold = "Tahan", Fishing = "Mancing", Fish = "Ikan",
+						Bait = "Umpan", Movement = "Gerakan", Team = "Tim", Utility = "Utilitas", Menus = "Menu",
+						Travel = "Travel", Advanced = "Lanjutan", List = "List", Join = "Join", Joined = "Sudah Join",
+						Picked = "Dipilih", Clear = "Bersihkan", Per = "Per", Premium = "Premium", Key = "Key",
+						Status = "Status", Open = "Buka", General = "Umum", Game = "Game", Combat = "Combat",
+						While = "Saat", Extra = "Extra", Damage = "Damage", Closer = "Lebih Dekat", Spawn = "Spawn",
+						Wrong = "Error", Problem = "Masalah", Support = "Support", Settings = "Pengaturan",
+						Main = "Utama", Accessories = "Aksesoris", Accessory = "Aksesoris", Craft = "Craft",
+						Crafts = "Craft", Scrolls = "Scroll", Enchant = "Enchant", Aura = "Aura", Styles = "Style",
+						Colours = "Warna", Colors = "Warna", Finder = "Pencari", Prehistoric = "Prasejarah",
+						Christmas = "Natal", Halloween = "Halloween", Name = "Nama", Every = "Setiap",
+						Change = "Perubahan", Kept = "Disimpan", Loads = "Dimuat", Start = "Mulai",
+						Option = "Opsi", Back = "Kembali", Default = "Default", Reloads = "Muat Ulang",
+						Hub = "Hub", After = "Setelah", Teleport = "Teleport", Weak = "Lemah", Strong = "Kuat",
+						Only = "Hanya", When = "Saat", Needed = "Dibutuhkan", Instead = "Daripada",
+						Long = "Jauh", Trip = "Perjalanan", Hides = "Sembunyikan", Effects = "Efek",
+						More = "Lebih", Turn = "Matikan", Off = "Mati", On = "Nyala", Shadows = "Bayangan",
+						Show = "Tampilkan", All = "Semua", Account = "Akun", Items = "Item", Item = "Item",
+						Press = "Tekan", Again = "Lagi", Hide = "Sembunyikan", Click = "Klik", Copy2 = "Salin",
+						Info = "Info", Codes = "Code", Known = "Diketahui", Known2 = "Diketahui",
+						Collect = "Ambil", Drops = "Drop", Drop = "Drop", Berries = "Berry", Berry = "Berry",
+						Legendary = "Legendary", Dealer = "Dealer", Blacksmith = "Blacksmith", Forms = "Form",
+						Quests2 = "Misi", Shops = "Toko", Rewards = "Hadiah", Reward = "Hadiah",
+						Seasonal = "Musiman", Secrets = "Rahasia", Lines = "Chain", Redo = "Ulang",
+						Spend = "Pakai", Refund = "Refund", Wear = "Pakai", Best = "Terbaik", One = "Satu",
+						Whole = "Seluruh", Road = "Jalan", Teacher = "Teacher", Observation = "Observation",
+						Find = "Cari", Awaken = "Awaken", Simulation = "Simulation", Research = "Research",
+						Pick = "Pilih", Kill = "Kill", Gets = "Ambil", Kills = "Kill", Castle = "Castle",
+						Factory = "Factory", Awakened = "Awakened", Until = "Sampai", Up = "Muncul",
+						Moon = "Bulan", Mirage = "Mirage", Teleports = "Teleport", Spend2 = "Pakai",
+						Gears = "Gear", Full = "Penuh", Attack = "Serang", Style = "Style", Rough = "Rough",
+						Repair = "Repair", Island2 = "Pulau", Blue = "Blue", Setup2 = "Setup",
+						Volcanic = "Volcanic", Magnet = "Magnet", Trainer = "Trainer", Belts = "Belt",
+						Dragon = "Dragon", Wizard = "Wizard", Chain = "Chain", Hunter2 = "Hunter",
+						Fossil = "Fossil", Expert = "Expert", Aim = "Aim", Water = "Air", Noclip = "Noclip",
+						Through = "Tembus", Map = "Map", Pirates = "Pirates", Marines = "Marines",
+						Screen = "Screen", Anywhere = "Di Mana Saja", Seas = "Sea", Npcs = "NPC",
+						Joined2 = "Sudah Join", What = "Apa", Doing = "Dilakukan", Optional = "Opsional",
+						Joins = "Join", Fresh = "Fresh", Sooner = "Lebih Cepat", This = "Ini", Many = "Banyak",
+						Once = "Sekali", Wins = "Menang", Lets = "Biar", Rejoin = "Rejoin", Old = "Lama",
+						Share = "Share", Weapon2 = "Senjata", Language2 = "Bahasa", Support2 = "Support",
+						Combat2 = "Combat", And = "Dan", The = "The", Your = "Kamu", You = "Kamu",
+						With = "Dengan", From = "Dari", For = "Buat", To = "Ke", In = "Di", Is = "Adalah",
 					}
 					local function SphinxTranslate(text)
-					        if type(text) ~= "string" then
-					                return text
-					        end
-					        if SphinxPhrases[text] then
-					                return SphinxPhrases[text]
-					        end
-					        local out = text
-					        for phrase, translated in pairs(SphinxPhrases) do
-					                out = string.gsub(out, phrase, translated)
-					        end
-					        out = string.gsub(out, "[%a]+", function(word)
-					                local translated = SphinxWords[word]
-					                if not translated then
-					                        local capitalized = string.upper(string.sub(word, 1, 1)) .. string.lower(string.sub(word, 2))
-					                        translated = SphinxWords[capitalized]
-					                        if translated then
-					                                if word == string.upper(word) then
-					                                        return string.upper(translated)
-					                                end
-					                                if string.sub(word, 1, 1) == string.lower(string.sub(word, 1, 1)) then
-					                                        return string.lower(string.sub(translated, 1, 1)) .. string.sub(translated, 2)
-					                                end
-					                                return translated
-					                        end
-					                        return word
-					                end
-					                return translated
-					        end)
-					        return out
+						if type(text) ~= "string" then
+							return text
+						end
+						if SphinxPhrases[text] then
+							return SphinxPhrases[text]
+						end
+						local out = text
+						for phrase, translated in pairs(SphinxPhrases) do
+							out = string.gsub(out, phrase, translated)
+						end
+						out = string.gsub(out, "[%a]+", function(word)
+							local translated = SphinxWords[word]
+							if not translated then
+								local capitalized = string.upper(string.sub(word, 1, 1)) .. string.lower(string.sub(word, 2))
+								translated = SphinxWords[capitalized]
+								if translated then
+									if word == string.upper(word) then
+										return string.upper(translated)
+									end
+									if string.sub(word, 1, 1) == string.lower(string.sub(word, 1, 1)) then
+										return string.lower(string.sub(translated, 1, 1)) .. string.sub(translated, 2)
+									end
+									return translated
+								end
+								return word
+							end
+							return translated
+						end)
+						return out
 					end
 					local function SphinxNormLang(value)
-					        if type(value) ~= "string" then
-					                return nil
-					        end
-					        local lower = string.lower(value)
-					        if lower == "id" or string.find(lower, "indo", 1, true) or string.find(lower, "bahasa", 1, true) then
-					                return "Indonesia"
-					        end
-					        if lower == "en" or string.find(lower, "english", 1, true) then
-					                return "English"
-					        end
-					        return nil
+						if type(value) ~= "string" then
+							return nil
+						end
+						local lower = string.lower(value)
+						if lower == "id" or string.find(lower, "indo", 1, true) or string.find(lower, "bahasa", 1, true) then
+							return "Indonesia"
+						end
+						if lower == "en" or string.find(lower, "english", 1, true) then
+							return "English"
+						end
+						return nil
 					end
 					local function SphinxTry(obj, names, ...)
-					        if type(obj) ~= "table" and type(obj) ~= "userdata" then
-					                return false, nil
-					        end
-					        for _, name in ipairs(names) do
-					                local fn = obj[name]
-					                if type(fn) == "function" then
-					                        local ok, result = pcall(fn, obj, ...)
-					                        if ok then
-					                                return true, result
-					                        end
-					                        local ok2, result2 = pcall(fn, ...)
-					                        if ok2 then
-					                                return true, result2
-					                        end
-					                end
-					        end
-					        return false, nil
+						if type(obj) ~= "table" and type(obj) ~= "userdata" then
+							return false, nil
+						end
+						for _, name in ipairs(names) do
+							local fn = obj[name]
+							if type(fn) == "function" then
+								local ok, result = pcall(fn, obj, ...)
+								if ok then
+									return true, result
+								end
+								local ok2, result2 = pcall(fn, ...)
+								if ok2 then
+									return true, result2
+								end
+							end
+						end
+						return false, nil
 					end
 					local function SphinxRoots()
-					        local roots = {}
-					        local seen = {}
-					        local function add(root)
-					                if root and not seen[root] then
-					                        seen[root] = true
-					                        table.insert(roots, root)
-					                end
-					        end
-					        if type(gethui) == "function" then
-					                local ok, root = pcall(gethui)
-					                if ok then
-					                        add(root)
-					                end
-					        end
-					        pcall(function()
-					                add(game:GetService("CoreGui"))
-					        end)
-					        pcall(function()
-					                add(game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"))
-					        end)
-					        return roots
+						local roots = {}
+						local seen = {}
+						local function add(root)
+							if root and not seen[root] then
+								seen[root] = true
+								table.insert(roots, root)
+							end
+						end
+						if type(gethui) == "function" then
+							local ok, root = pcall(gethui)
+							if ok then
+								add(root)
+							end
+						end
+						pcall(function()
+							add(game:GetService("CoreGui"))
+						end)
+						pcall(function()
+							add(game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"))
+						end)
+						return roots
 					end
 					local function SphinxSnapshot()
-					        local snapshot = {}
-					        for _, root in ipairs(SphinxRoots()) do
-					                pcall(function()
-					                        for _, inst in ipairs(root:GetDescendants()) do
-					                                if inst.ClassName == "ScreenGui" then
-					                                        snapshot[inst] = true
-					                                end
-					                        end
-					                end)
-					        end
-					        return snapshot
+						local snapshot = {}
+						for _, root in ipairs(SphinxRoots()) do
+							pcall(function()
+								for _, inst in ipairs(root:GetChildren()) do
+									if inst.ClassName == "ScreenGui" then
+										snapshot[inst] = true
+									end
+								end
+							end)
+						end
+						return snapshot
 					end
 					local SphinxSnapshotSet = SphinxSnapshot()
 					v16 = {}
 					v16.CreateWindow = function(cfg)
-					        cfg = cfg or {}
-					        local Hub = {}
-					        Hub.Flags = {}
-					        Hub.Index = {}
-					        Hub.Connections = {}
-					        Hub.Dictionary = {}
-					        Hub.Language = SphinxNormLang(cfg.Language) or "English"
-					        Hub.Lite = true
-					        Hub.Device = "Weak"
-					        Hub._tabs = {}
-					        Hub._records = {}
-					        Hub._claimed = {}
-					        Hub._guiReal = false
-					        Hub.Translate = function(text)
-					                if Hub.Dictionary and Hub.Dictionary[text] then
-					                        return Hub.Dictionary[text]
-					                end
-					                return SphinxTranslate(text)
-					        end
-					        local function findGui()
-					                if Hub._guiReal and Hub.Gui and Hub.Gui.Parent then
-					                        return Hub.Gui
-					                end
-					                local windowGui = Hub._window and Hub._window.Gui
-					                if typeof(windowGui) == "Instance" and windowGui.Parent then
-					                        Hub.Gui = windowGui
-					                        Hub._guiReal = true
-					                        return windowGui
-					                end
-					                local best = nil
-					                local bestScore = -1
-					                for _, root in ipairs(SphinxRoots()) do
-					                        pcall(function()
-					                                for _, inst in ipairs(root:GetDescendants()) do
-					                                        if inst.ClassName == "ScreenGui" and not SphinxSnapshotSet[inst] and inst ~= Hub._dummyGui then
-					                                                local score = #inst:GetDescendants()
-					                                                if string.find(string.lower(inst.Name), "sphinx", 1, true) then
-					                                                        score = score + 100000
-					                                                end
-					                                                if score > bestScore then
-					                                                        bestScore = score
-					                                                        best = inst
-					                                                end
-					                                        end
-					                                end
-					                        end)
-					                end
-					                if best then
-					                        Hub.Gui = best
-					                        Hub._guiReal = true
-					                        return best
-					                end
-					                return Hub.Gui
-					        end
-					        local function claim(record)
-					                local gui = findGui()
-					                if not gui or not Hub._guiReal then
-					                        return
-					                end
-					                local lastTitle = nil
-					                local lastDesc = nil
-					                local lastBox = nil
-					                local ok, descendants = pcall(function()
-					                        return gui:GetDescendants()
-					                end)
-					                if not ok then
-					                        return
-					                end
-					                for _, inst in ipairs(descendants) do
-					                        if not Hub._claimed[inst] then
-					                                local className = inst.ClassName
-					                                if className == "TextLabel" or className == "TextButton" then
-					                                        local text = inst.Text
-					                                        if text == record.title or text == string.upper(record.title) then
-					                                                lastTitle = inst
-					                                        elseif record.desc and record.desc ~= "" and text == record.desc then
-					                                                lastDesc = inst
-					                                        end
-					                                elseif className == "TextBox" and record.placeholder and record.placeholder ~= "" then
-					                                        if inst.PlaceholderText == record.placeholder then
-					                                                lastBox = inst
-					                                        end
-					                                end
-					                        end
-					                end
-					                if lastTitle then
-					                        record.labelInst = lastTitle
-					                        record.titleUpper = lastTitle.Text == string.upper(record.title) and lastTitle.Text ~= record.title
-					                        Hub._claimed[lastTitle] = true
-					                end
-					                if lastDesc then
-					                        record.descInst = lastDesc
-					                        Hub._claimed[lastDesc] = true
-					                end
-					                if lastBox then
-					                        record.boxInst = lastBox
-					                        Hub._claimed[lastBox] = true
-					                end
-					        end
-					        local function renameRecord(record, newTitle, newDesc)
-					                if newTitle ~= nil then
-					                        newTitle = tostring(newTitle)
-					                        if record.handle then
-					                                SphinxTry(record.handle, { "SetTitle", "Rename", "SetName", "SetText" }, newTitle)
-					                                if record.kind == "label" then
-					                                        SphinxTry(record.handle, { "Set" }, newTitle, record.desc or "")
-					                                end
-					                        end
-					                        record.title = newTitle
-					                        if record.labelInst and record.labelInst.Parent then
-					                                pcall(function()
-					                                        record.labelInst.Text = record.titleUpper and string.upper(newTitle) or newTitle
-					                                end)
-					                        end
-					                end
-					                if newDesc ~= nil then
-					                        newDesc = tostring(newDesc)
-					                        record.desc = newDesc
-					                        if record.descInst and record.descInst.Parent then
-					                                pcall(function()
-					                                        record.descInst.Text = newDesc
-					                                end)
-					                        end
-					                end
-					        end
-					        local function newRecord(kind, title, desc, handle, placeholder)
-					                local record = {
-					                        kind = kind,
-					                        englishTitle = title,
-					                        title = title,
-					                        englishDesc = desc or "",
-					                        desc = desc or "",
-					                        handle = handle,
-					                        placeholder = placeholder,
-					                }
-					                table.insert(Hub._records, record)
-					                claim(record)
-					                return record
-					        end
-					        local function normalize(control, value)
-					                local kind = control._kind
-					                if kind == "Toggle" then
-					                        return value == true
-					                end
-					                if kind == "TextBox" then
-					                        if value == nil then
-					                                return ""
-					                        end
-					                        return tostring(value)
-					                end
-					                if kind == "Slider" then
-					                        local number = tonumber(value)
-					                        if number == nil then
-					                                number = tonumber(control.Value) or tonumber(control.Default) or control._min or 0
-					                        end
-					                        if control._min and number < control._min then
-					                                number = control._min
-					                        end
-					                        if control._max and number > control._max then
-					                                number = control._max
-					                        end
-					                        return number
-					                end
-					                if kind == "Dropdown" then
-					                        if control.Multi then
-					                                local list = {}
-					                                if type(value) == "table" then
-					                                        for _, option in ipairs(control.Options or {}) do
-					                                                if value[option] or table.find(value, option) then
-					                                                        table.insert(list, option)
-					                                                end
-					                                        end
-					                                        if #list == 0 then
-					                                                for _, option in ipairs(value) do
-					                                                        if type(option) == "string" and not table.find(list, option) then
-					                                                                table.insert(list, option)
-					                                                        end
-					                                                end
-					                                        end
-					                                elseif type(value) == "string" and value ~= "" then
-					                                        table.insert(list, value)
-					                                end
-					                                return list
-					                        end
-					                        if type(value) == "table" then
-					                                if value[1] ~= nil then
-					                                        return tostring(value[1])
-					                                end
-					                                for key in pairs(value) do
-					                                        return tostring(key)
-					                                end
-					                                return ""
-					                        end
-					                        if value == nil then
-					                                return ""
-					                        end
-					                        return tostring(value)
-					                end
-					                return value
-					        end
-					        local function valueKey(value)
-					                if type(value) == "table" then
-					                        return table.concat(value, "\0")
-					                end
-					                return value
-					        end
-					        local function fire(control, value)
-					                local key = valueKey(value)
-					                if key == control._lastKey then
-					                        return
-					                end
-					                control._lastKey = key
-					                if control._callback then
-					                        local ok, err = pcall(control._callback, value)
-					                        if not ok then
-					                                print("[Sphinx] " .. tostring(control.Name) .. " callback error: " .. tostring(err))
-					                        end
-					                end
-					        end
-					        local function applyHandle(control, value)
-					                if not control.Handle then
-					                        return
-					                end
-					                control._applying = true
-					                SphinxTry(control.Handle, { "Set", "SetValue", "SetText", "Select" }, value)
-					                control._applying = false
-					        end
-					        local elementMethods = {
-					                Toggle = { "Toggle", "AddToggle" },
-					                Button = { "Button", "AddButton" },
-					                Slider = { "Slider", "AddSlider" },
-					                Dropdown = { "Dropdown", "AddDropdown" },
-					                TextBox = { "Textbox", "TextBox", "Input", "AddInput", "AddTextbox" },
-					                Color = { "Colorpicker", "ColorPicker", "AddColor" },
-					                Keybind = { "Keybind", "AddKeybind" },
-					                Label = { "Paragraph", "Label", "AddLabel", "AddParagraph" },
-					        }
-					        local function makeControl(section, kind, cfg)
-					                cfg = cfg or {}
-					                local name = tostring(cfg.Name or cfg.Title or kind)
-					                local desc = cfg.Desc or cfg.Description or ""
-					                local options = cfg.Values or cfg.Options or cfg.List or {}
-					                local control = {}
-					                control._kind = kind
-					                control.Name = name
-					                control.Flag = cfg.Flag
-					                control.Options = options
-					                control.Multi = cfg.Multi == true
-					                control.Default = cfg.Default
-					                control.NoSave = false
-					                control._min = cfg.Min
-					                control._max = cfg.Max
-					                control._callback = cfg.Callback
-					                if kind == "Toggle" then
-					                        control.Value = cfg.Default == true
-					                        control.Default = control.Value
-					                elseif kind == "Dropdown" then
-					                        control.Value = normalize(control, cfg.Default)
-					                        if not control.Multi and control.Value == "" and options[1] then
-					                                control.Value = options[1]
-					                        end
-					                        control.Default = control.Value
-					                elseif kind == "Slider" then
-					                        control.Value = normalize(control, cfg.Default)
-					                        control.Default = control.Value
-					                elseif kind == "TextBox" then
-					                        control.Value = normalize(control, cfg.Default)
-					                        control.Default = control.Value
-					                else
-					                        control.Value = cfg.Default
-					                end
-					                local record = {
-					                        kind = "element",
-					                        englishTitle = name,
-					                        title = name,
-					                        englishDesc = desc,
-					                        desc = desc,
-					                        placeholder = cfg.Placeholder,
-					                }
-					                control._record = record
-					                table.insert(Hub._records, record)
-					                control.Label = setmetatable({}, {
-					                        __index = function(_, key)
-					                                if key == "Text" then
-					                                        return record.title
-					                                end
-					                                return nil
-					                        end,
-					                        __newindex = function(_, key, value)
-					                                if key == "Text" then
-					                                        renameRecord(record, value, nil)
-					                                end
-					                        end,
-					                })
-					                control.Box = setmetatable({}, {
-					                        __index = function(_, key)
-					                                if key == "PlaceholderText" then
-					                                        return record.placeholder or ""
-					                                end
-					                                return nil
-					                        end,
-					                        __newindex = function(_, key, value)
-					                                if key == "PlaceholderText" then
-					                                        record.placeholder = tostring(value)
-					                                        if record.boxInst and record.boxInst.Parent then
-					                                                pcall(function()
-					                                                        record.boxInst.PlaceholderText = record.placeholder
-					                                                end)
-					                                        end
-					                                        if control.Handle then
-					                                                SphinxTry(control.Handle, { "SetPlaceholder" }, record.placeholder)
-					                                        end
-					                                end
-					                        end,
-					                })
-					                control.Row = nil
-					                control.Get = function()
-					                        return control.Value
-					                end
-					                control.Set = function(value)
-					                        if kind == "Button" then
-					                                renameRecord(record, value, nil)
-					                                return
-					                        end
-					                        local normalized = normalize(control, value)
-					                        control.Value = normalized
-					                        applyHandle(control, normalized)
-					                        fire(control, normalized)
-					                end
-					                local function setValues(newOptions)
-					                        if type(newOptions) ~= "table" then
-					                                return
-					                        end
-					                        control.Options = newOptions
-					                        if control.Handle then
-					                                local ok = SphinxTry(control.Handle, { "Refresh", "SetValues", "SetOptions", "UpdateOptions", "SetList", "Update" }, newOptions)
-					                                if not ok then
-					                                        pcall(function()
-					                                                control.Handle.Options = newOptions
-					                                        end)
-					                                        pcall(function()
-					                                                control.Handle.Values = newOptions
-					                                        end)
-					                                end
-					                        end
-					                end
-					                control.Refresh = setValues
-					                control.SetValues = setValues
-					                control.SetOptions = setValues
-					                control.UpdateOptions = setValues
-					                control.Rename = function(newName)
-					                        renameRecord(record, newName, nil)
-					                end
-					                control.SetPlaceholder = function(text)
-					                        control.Box.PlaceholderText = text
-					                end
-					                local sphinxCfg = {
-					                        Title = name,
-					                        Name = name,
-					                        Desc = desc,
-					                        Description = desc,
-					                        Icon = cfg.Icon,
-					                        Flag = cfg.Flag,
-					                        Default = control.Value,
-					                        Value = control.Value,
-					                        Text = kind == "TextBox" and control.Value or nil,
-					                        State = kind == "Toggle" and control.Value or nil,
-					                        Options = options,
-					                        Values = options,
-					                        List = options,
-					                        Multi = control.Multi,
-					                        Multiple = control.Multi,
-					                        Min = cfg.Min,
-					                        Minimum = cfg.Min,
-					                        Max = cfg.Max,
-					                        Maximum = cfg.Max,
-					                        Step = cfg.Step,
-					                        Increment = cfg.Step,
-					                        Decimals = cfg.Decimals,
-					                        Placeholder = cfg.Placeholder,
-					                }
-					                if kind == "Button" then
-					                        sphinxCfg.Callback = function()
-					                                if cfg.Callback then
-					                                        local ok, err = pcall(cfg.Callback)
-					                                        if not ok then
-					                                                print("[Sphinx] " .. name .. " callback error: " .. tostring(err))
-					                                        end
-					                                end
-					                        end
-					                else
-					                        sphinxCfg.Callback = function(value)
-					                                local normalized = normalize(control, value)
-					                                control.Value = normalized
-					                                if control._applying then
-					                                        return
-					                                end
-					                                fire(control, normalized)
-					                        end
-					                end
-					                local ok, handle = SphinxTry(section._handle, elementMethods[kind] or { kind }, sphinxCfg)
-					                if ok and (type(handle) == "table" or type(handle) == "userdata") then
-					                        control.Handle = handle
-					                        record.handle = handle
-					                else
-					                        control.Handle = nil
-					                        print("[Sphinx] element failed: " .. section._tabName .. " / " .. section.Name .. " / " .. name)
-					                end
-					                claim(record)
-					                if cfg.Flag then
-					                        Hub.Flags[cfg.Flag] = control
-					                end
-					                table.insert(Hub.Index, {
-					                        Name = name,
-					                        Holder = { Parent = { Name = section._tabName }, Title = section.Name },
-					                })
-					                if kind == "Toggle" and control.Value == true then
-					                        fire(control, true)
-					                end
-					                return control
-					        end
-					        local function makeLabel(section, text)
-					                text = tostring(text or "")
-					                local ok, handle = SphinxTry(section._handle, elementMethods.Label, {
-					                        Title = text,
-					                        Name = text,
-					                        Desc = "",
-					                        Description = "",
-					                })
-					                if not ok then
-					                        ok, handle = SphinxTry(section._handle, elementMethods.Button, {
-					                                Title = text,
-					                                Name = text,
-					                                Desc = "",
-					                                Description = "",
-					                                Callback = function() end,
-					                        })
-					                end
-					                local record = newRecord("label", text, "", (type(handle) == "table" or type(handle) == "userdata") and handle or nil, nil)
-					                local label = setmetatable({}, {
-					                        __index = function(_, key)
-					                                if key == "Text" then
-					                                        return record.title
-					                                end
-					                                if key == "Set" then
-					                                        return function(_, value)
-					                                                renameRecord(record, value, nil)
-					                                        end
-					                                end
-					                                return nil
-					                        end,
-					                        __newindex = function(_, key, value)
-					                                if key == "Text" then
-					                                        renameRecord(record, value, nil)
-					                                end
-					                        end,
-					                })
-					                return label
-					        end
-					        local function makeSection(tabRecord, subName, cfg)
-					                cfg = cfg or {}
-					                local name = tostring(cfg.Name or cfg.Title or "Section")
-					                local key = subName .. "\0" .. name
-					                if tabRecord._sections[key] then
-					                        return tabRecord._sections[key]
-					                end
-					                local title = name
-					                if subName ~= "" and subName ~= name then
-					                        title = subName .. " / " .. name
-					                end
-					                tabRecord._sectionCount = tabRecord._sectionCount + 1
-					                local ok, handle = SphinxTry(tabRecord._handle, { "Accordion", "AddSection", "Section", "AddAccordion", "CreateSection" }, {
-					                        Title = title,
-					                        Name = title,
-					                        Desc = cfg.Desc or cfg.Description or "",
-					                        Description = cfg.Desc or cfg.Description or "",
-					                        Icon = cfg.Icon,
-					                        Open = tabRecord._sectionCount == 1,
-					                })
-					                if not ok or (type(handle) ~= "table" and type(handle) ~= "userdata") then
-					                        print("[Sphinx] section failed: " .. tabRecord.Name .. " / " .. title)
-					                        handle = {}
-					                end
-					                local record = newRecord("section", title, cfg.Desc or cfg.Description or "", handle, nil)
-					                local section = {}
-					                section.Name = name
-					                section.Title = title
-					                section.Window = Hub
-					                section.Container = nil
-					                section._handle = handle
-					                section._tabName = tabRecord.Name
-					                section._record = record
-					                section.AddToggle = function(_, elementCfg)
-					                        return makeControl(section, "Toggle", elementCfg)
-					                end
-					                section.AddButton = function(_, elementCfg)
-					                        return makeControl(section, "Button", elementCfg)
-					                end
-					                section.AddSlider = function(_, elementCfg)
-					                        return makeControl(section, "Slider", elementCfg)
-					                end
-					                section.AddDropdown = function(_, elementCfg)
-					                        return makeControl(section, "Dropdown", elementCfg)
-					                end
-					                section.AddTextBox = function(_, elementCfg)
-					                        return makeControl(section, "TextBox", elementCfg)
-					                end
-					                section.AddTextbox = section.AddTextBox
-					                section.AddInput = section.AddTextBox
-					                section.AddColor = function(_, elementCfg)
-					                        return makeControl(section, "Color", elementCfg)
-					                end
-					                section.AddKeybind = function(_, elementCfg)
-					                        return makeControl(section, "Keybind", elementCfg)
-					                end
-					                section.AddLabel = function(_, text)
-					                        if type(text) == "table" then
-					                                text = text.Name or text.Title or text.Text or ""
-					                        end
-					                        return makeLabel(section, text)
-					                end
-					                section.AddParagraph = section.AddLabel
-					                tabRecord._sections[key] = section
-					                return section
-					        end
-					        local function makeTab(tabCfg)
-					                tabCfg = tabCfg or {}
-					                local name = tostring(tabCfg.Name or tabCfg.Title or "Tab")
-					                if Hub._tabs[name] then
-					                        return Hub._tabs[name]
-					                end
-					                local ok, handle = SphinxTry(Hub._window, { "Tab", "AddTab", "CreateTab" }, {
-					                        Title = name,
-					                        Name = name,
-					                        Desc = tabCfg.Desc or tabCfg.Description or "",
-					                        Description = tabCfg.Desc or tabCfg.Description or "",
-					                        Icon = tabCfg.Icon,
-					                        Group = "Sphinx",
-					                })
-					                if not ok or (type(handle) ~= "table" and type(handle) ~= "userdata") then
-					                        print("[Sphinx] tab failed: " .. name)
-					                        handle = {}
-					                end
-					                local record = newRecord("tab", name, tabCfg.Desc or tabCfg.Description or "", handle, nil)
-					                local tab = {}
-					                tab.Name = name
-					                tab.Title = name
-					                tab.Window = Hub
-					                tab._handle = handle
-					                tab._record = record
-					                tab._sections = {}
-					                tab._sectionCount = 0
-					                tab.AddSection = function(_, sectionCfg)
-					                        return makeSection(tab, "", sectionCfg)
-					                end
-					                tab.AddSubTab = function(_, subName)
-					                        subName = tostring(subName or "")
-					                        local sub = {}
-					                        sub.Name = subName
-					                        sub.Title = subName
-					                        sub.Window = Hub
-					                        sub.AddSection = function(_, sectionCfg)
-					                                return makeSection(tab, subName, sectionCfg)
-					                        end
-					                        sub.AddSubTab = function(_, nextName)
-					                                return tab:AddSubTab(subName .. " / " .. tostring(nextName or ""))
-					                        end
-					                        return sub
-					                end
-					                Hub._tabs[name] = tab
-					                return tab
-					        end
-					        local windowCfg = {
-					                Title = "Sphinx",
-					                Name = "Sphinx",
-					                SubTitle = "BornToLead",
-					                Tagline = "BornToLead",
-					                Version = "Blox Fruits",
-					                Language = Hub.Language,
-					                Lang = Hub.Language == "Indonesia" and "ID" or "EN",
-					                OnLanguage = function(value)
-					                        local language = SphinxNormLang(value) or value
-					                        if cfg.OnLanguage then
-					                                cfg.OnLanguage(language)
-					                        end
-					                end,
-					        }
-					        local window = nil
-					        if type(SphinxLib) == "function" then
-					                local ok, result = pcall(SphinxLib, windowCfg)
-					                if ok then
-					                        window = result
-					                end
-					        else
-					                local ok, result = SphinxTry(SphinxLib, { "CreateWindow", "Window", "Create", "New" }, windowCfg)
-					                if ok then
-					                        window = result
-					                end
-					        end
-					        if type(window) ~= "table" and type(window) ~= "userdata" then
-					                error("[Sphinx] CreateWindow failed")
-					        end
-					        Hub._window = window
-					        findGui()
-					        if not Hub.Gui then
-					                local dummy = Instance.new("ScreenGui")
-					                dummy.Name = "Sphinx"
-					                dummy.ResetOnSpawn = false
-					                dummy.DisplayOrder = 10000
-					                local parent = nil
-					                for _, root in ipairs(SphinxRoots()) do
-					                        parent = root
-					                        break
-					                end
-					                dummy.Parent = parent
-					                Hub._dummyGui = dummy
-					                Hub.Gui = dummy
-					        end
-					        Hub.AddTab = function(_, tabCfg)
-					                if tabCfg == nil and type(_) == "table" and _.Name then
-					                        tabCfg = _
-					                end
-					                return makeTab(tabCfg)
-					        end
-					        Hub.Notify = function(a, b, c)
-					                local title = "Sphinx"
-					                local content = ""
-					                if type(a) == "table" then
-					                        title = tostring(a.Title or a.Name or title)
-					                        content = tostring(a.Content or a.Text or a.Desc or "")
-					                else
-					                        title = tostring(a or title)
-					                        content = tostring(b or "")
-					                end
-					                if Hub.Language == "Indonesia" then
-					                        title = Hub.Translate(title)
-					                        content = Hub.Translate(content)
-					                end
-					                local ok = SphinxTry(window, { "Notify" }, title, content, "info", 3)
-					                if not ok then
-					                        ok = SphinxTry(window, { "Notify" }, { Title = title, Content = content, Duration = 3 })
-					                end
-					                if not ok then
-					                        SphinxTry(SphinxLib, { "Notify" }, title, content, "info", 3)
-					                end
-					        end
-					        Hub.SetLanguage = function(value)
-					                local language = SphinxNormLang(value) or value
-					                Hub.Language = language
-					                if Hub._settingLanguage then
-					                        return
-					                end
-					                Hub._settingLanguage = true
-					                for _, record in ipairs(Hub._records) do
-					                        if record.kind == "tab" or record.kind == "section" then
-					                                local title = record.englishTitle
-					                                local desc = record.englishDesc
-					                                if language == "Indonesia" then
-					                                        title = Hub.Translate(title)
-					                                        desc = Hub.Translate(desc)
-					                                end
-					                                renameRecord(record, title, desc)
-					                        elseif record.kind == "element" then
-					                                local desc = record.englishDesc
-					                                if language == "Indonesia" then
-					                                        desc = Hub.Translate(desc)
-					                                end
-					                                renameRecord(record, nil, desc)
-					                        end
-					                end
-					                local ok = SphinxTry(window, { "SetLanguage", "SetLang" }, language)
-					                if not ok then
-					                        SphinxTry(window, { "SetLanguage", "SetLang" }, language == "Indonesia" and "ID" or "EN")
-					                end
-					                Hub._settingLanguage = false
-					        end
-					        Hub.SetDevice = function(value)
-					                Hub.Device = value
-					                Hub.Notify("Sphinx", "Device: " .. tostring(value))
-					        end
-					        Hub.Restart = function()
-					                Hub.Notify("Sphinx", "Config reset")
-					        end
-					        Hub.Save = function(name)
-					                name = tostring(name or "Main")
-					                local ok = pcall(function()
-					                        local data = {}
-					                        for flag, control in pairs(Hub.Flags) do
-					                                if not control.NoSave and control.Value ~= nil then
-					                                        data[flag] = control.Value
-					                                end
-					                        end
-					                        if type(isfolder) == "function" and not isfolder("NightZ") then
-					                                makefolder("NightZ")
-					                        end
-					                        local http = game:GetService("HttpService")
-					                        writefile("NightZ/" .. name .. ".json", http:JSONEncode(data))
-					                end)
-					                return ok
-					        end
-					        Hub.Load = function(name)
-					                name = tostring(name or "Main")
-					                local ok, data = pcall(function()
-					                        local http = game:GetService("HttpService")
-					                        return http:JSONDecode(readfile("NightZ/" .. name .. ".json"))
-					                end)
-					                if not ok or type(data) ~= "table" then
-					                        return false
-					                end
-					                local keys = {}
-					                for flag in pairs(data) do
-					                        if Hub.Flags[flag] and not Hub.Flags[flag].NoSave then
-					                                table.insert(keys, flag)
-					                        end
-					                end
-					                table.sort(keys, function(a, b)
-					                        local rankA = Hub.Flags[a]._kind == "Toggle" and 2 or 1
-					                        local rankB = Hub.Flags[b]._kind == "Toggle" and 2 or 1
-					                        if rankA ~= rankB then
-					                                return rankA < rankB
-					                        end
-					                        return a < b
-					                end)
-					                for _, flag in ipairs(keys) do
-					                        pcall(Hub.Flags[flag].Set, data[flag])
-					                end
-					                return true
-					        end
-					        Hub.Destroy = function()
-					                if Hub._destroyed then
-					                        return
-					                end
-					                Hub._destroyed = true
-					                for _, connection in ipairs(Hub.Connections) do
-					                        if type(connection) == "function" then
-					                                pcall(connection)
-					                        elseif type(connection) == "userdata" or type(connection) == "table" then
-					                                if connection.Disconnect then
-					                                        pcall(connection.Disconnect, connection)
-					                                elseif connection.Destroy then
-					                                        pcall(connection.Destroy, connection)
-					                                end
-					                        end
-					                end
-					                SphinxTry(window, { "Destroy", "Close", "Remove" })
-					                if Hub._dummyGui and Hub._dummyGui.Parent then
-					                        pcall(function()
-					                                Hub._dummyGui:Destroy()
-					                        end)
-					                end
-					                if Hub._guiReal and Hub.Gui and Hub.Gui.Parent then
-					                        pcall(function()
-					                                Hub.Gui:Destroy()
-					                        end)
-					                end
-					                if getgenv().__SphinxBfZ == Hub then
-					                        getgenv().__SphinxBfZ = nil
-					                end
-					        end
-					        return Hub
+						cfg = cfg or {}
+						local Hub = {}
+						Hub.Flags = {}
+						Hub.Index = {}
+						Hub.Connections = {}
+						Hub.Dictionary = {}
+						Hub.Language = SphinxNormLang(cfg.Language) or "English"
+						Hub.Lite = true
+						Hub.Device = "Weak"
+						Hub._tabs = {}
+						Hub._records = {}
+						Hub._claimed = {}
+						Hub._guiReal = false
+						Hub.Translate = function(text)
+							if Hub.Dictionary and Hub.Dictionary[text] then
+								return Hub.Dictionary[text]
+							end
+							return SphinxTranslate(text)
+						end
+						local function findGui()
+							if Hub._guiReal and Hub.Gui and Hub.Gui.Parent then
+								return Hub.Gui
+							end
+							local windowGui = Hub._window and Hub._window.Gui
+							if typeof(windowGui) == "Instance" and windowGui.Parent then
+								Hub.Gui = windowGui
+								Hub._guiReal = true
+								return windowGui
+							end
+							local best = nil
+							local bestScore = -1
+							for _, root in ipairs(SphinxRoots()) do
+								pcall(function()
+									for _, inst in ipairs(root:GetChildren()) do
+										if inst.ClassName == "ScreenGui" and not SphinxSnapshotSet[inst] and inst ~= Hub._dummyGui then
+											local score = #inst:GetChildren()
+											if string.find(string.lower(inst.Name), "sphinx", 1, true) then
+												score = score + 100000
+											end
+											if score > bestScore then
+												bestScore = score
+												best = inst
+											end
+										end
+									end
+								end)
+							end
+							if best then
+								Hub.Gui = best
+								Hub._guiReal = true
+								return best
+							end
+							return Hub.Gui
+						end
+						local function claim(record)
+							if record.kind == "element" then
+								return
+							end
+							local gui = findGui()
+							if not gui or not Hub._guiReal then
+								return
+							end
+							local lastTitle = nil
+							local lastDesc = nil
+							local lastBox = nil
+							local ok, descendants = pcall(function()
+								return gui:GetDescendants()
+							end)
+							if not ok then
+								return
+							end
+							for _, inst in ipairs(descendants) do
+								if not Hub._claimed[inst] then
+									local className = inst.ClassName
+									if className == "TextLabel" or className == "TextButton" then
+										local text = inst.Text
+										if text == record.title or text == string.upper(record.title) then
+											lastTitle = inst
+										elseif record.desc and record.desc ~= "" and text == record.desc then
+											lastDesc = inst
+										end
+									elseif className == "TextBox" and record.placeholder and record.placeholder ~= "" then
+										if inst.PlaceholderText == record.placeholder then
+											lastBox = inst
+										end
+									end
+								end
+							end
+							if lastTitle then
+								record.labelInst = lastTitle
+								record.titleUpper = lastTitle.Text == string.upper(record.title) and lastTitle.Text ~= record.title
+								Hub._claimed[lastTitle] = true
+							end
+							if lastDesc then
+								record.descInst = lastDesc
+								Hub._claimed[lastDesc] = true
+							end
+							if lastBox then
+								record.boxInst = lastBox
+								Hub._claimed[lastBox] = true
+							end
+						end
+						local function renameRecord(record, newTitle, newDesc)
+							if newTitle ~= nil then
+								newTitle = tostring(newTitle)
+								if record.handle then
+									SphinxTry(record.handle, { "SetTitle", "Rename", "SetName", "SetText" }, newTitle)
+									if record.kind == "label" then
+										SphinxTry(record.handle, { "Set" }, newTitle, record.desc or "")
+									end
+								end
+								record.title = newTitle
+								if record.labelInst and record.labelInst.Parent then
+									pcall(function()
+										record.labelInst.Text = record.titleUpper and string.upper(newTitle) or newTitle
+									end)
+								end
+							end
+							if newDesc ~= nil then
+								newDesc = tostring(newDesc)
+								record.desc = newDesc
+								if record.descInst and record.descInst.Parent then
+									pcall(function()
+										record.descInst.Text = newDesc
+									end)
+								end
+							end
+						end
+						local function newRecord(kind, title, desc, handle, placeholder)
+							local record = {
+								kind = kind,
+								englishTitle = title,
+								title = title,
+								englishDesc = desc or "",
+								desc = desc or "",
+								handle = handle,
+								placeholder = placeholder,
+							}
+							table.insert(Hub._records, record)
+							claim(record)
+							return record
+						end
+						local function normalize(control, value)
+							local kind = control._kind
+							if kind == "Toggle" then
+								return value == true
+							end
+							if kind == "TextBox" then
+								if value == nil then
+									return ""
+								end
+								return tostring(value)
+							end
+							if kind == "Slider" then
+								local number = tonumber(value)
+								if number == nil then
+									number = tonumber(control.Value) or tonumber(control.Default) or control._min or 0
+								end
+								if control._min and number < control._min then
+									number = control._min
+								end
+								if control._max and number > control._max then
+									number = control._max
+								end
+								return number
+							end
+							if kind == "Dropdown" then
+								if control.Multi then
+									local list = {}
+									if type(value) == "table" then
+										for _, option in ipairs(control.Options or {}) do
+											if value[option] or table.find(value, option) then
+												table.insert(list, option)
+											end
+										end
+										if #list == 0 then
+											for _, option in ipairs(value) do
+												if type(option) == "string" and not table.find(list, option) then
+													table.insert(list, option)
+												end
+											end
+										end
+									elseif type(value) == "string" and value ~= "" then
+										table.insert(list, value)
+									end
+									return list
+								end
+								if type(value) == "table" then
+									if value[1] ~= nil then
+										return tostring(value[1])
+									end
+									for key in pairs(value) do
+										return tostring(key)
+									end
+									return ""
+								end
+								if value == nil then
+									return ""
+								end
+								return tostring(value)
+							end
+							return value
+						end
+						local function valueKey(value)
+							if type(value) == "table" then
+								return table.concat(value, "\0")
+							end
+							return value
+						end
+						local function fire(control, value)
+							local key = valueKey(value)
+							if key == control._lastKey then
+								return
+							end
+							control._lastKey = key
+							if control._callback then
+								local ok, err = pcall(control._callback, value)
+								if not ok then
+									print("[Sphinx] " .. tostring(control.Name) .. " callback error: " .. tostring(err))
+								end
+							end
+						end
+						local function applyHandle(control, value)
+							if not control.Handle then
+								return
+							end
+							control._applying = true
+							SphinxTry(control.Handle, { "Set", "SetValue", "SetText", "Select" }, value)
+							control._applying = false
+						end
+						local elementMethods = {
+							Toggle = { "Toggle", "AddToggle" },
+							Button = { "Button", "AddButton" },
+							Slider = { "Slider", "AddSlider" },
+							Dropdown = { "Dropdown", "AddDropdown" },
+							TextBox = { "Textbox", "TextBox", "Input", "AddInput", "AddTextbox" },
+							Color = { "Colorpicker", "ColorPicker", "AddColor" },
+							Keybind = { "Keybind", "AddKeybind" },
+							Label = { "Paragraph", "Label", "AddLabel", "AddParagraph" },
+						}
+						local function makeControl(section, kind, cfg)
+							cfg = cfg or {}
+							local name = tostring(cfg.Name or cfg.Title or kind)
+							local desc = cfg.Desc or cfg.Description or ""
+							local options = cfg.Values or cfg.Options or cfg.List or {}
+							local control = {}
+							control._kind = kind
+							control.Name = name
+							control.Flag = cfg.Flag
+							control.Options = options
+							control.Multi = cfg.Multi == true
+							control.Default = cfg.Default
+							control.NoSave = false
+							control._min = cfg.Min
+							control._max = cfg.Max
+							control._callback = cfg.Callback
+							if kind == "Toggle" then
+								control.Value = cfg.Default == true
+								control.Default = control.Value
+							elseif kind == "Dropdown" then
+								control.Value = normalize(control, cfg.Default)
+								if not control.Multi and control.Value == "" and options[1] then
+									control.Value = options[1]
+								end
+								control.Default = control.Value
+							elseif kind == "Slider" then
+								control.Value = normalize(control, cfg.Default)
+								control.Default = control.Value
+							elseif kind == "TextBox" then
+								control.Value = normalize(control, cfg.Default)
+								control.Default = control.Value
+							else
+								control.Value = cfg.Default
+							end
+							local record = {
+								kind = "element",
+								englishTitle = name,
+								title = name,
+								englishDesc = desc,
+								desc = desc,
+								placeholder = cfg.Placeholder,
+							}
+							control._record = record
+							table.insert(Hub._records, record)
+							control.Label = setmetatable({}, {
+								__index = function(_, key)
+									if key == "Text" then
+										return record.title
+									end
+									return nil
+								end,
+								__newindex = function(_, key, value)
+									if key == "Text" then
+										renameRecord(record, value, nil)
+									end
+								end,
+							})
+							control.Box = setmetatable({}, {
+								__index = function(_, key)
+									if key == "PlaceholderText" then
+										return record.placeholder or ""
+									end
+									return nil
+								end,
+								__newindex = function(_, key, value)
+									if key == "PlaceholderText" then
+										record.placeholder = tostring(value)
+										if record.boxInst and record.boxInst.Parent then
+											pcall(function()
+												record.boxInst.PlaceholderText = record.placeholder
+											end)
+										end
+										if control.Handle then
+											SphinxTry(control.Handle, { "SetPlaceholder" }, record.placeholder)
+										end
+									end
+								end,
+							})
+							control.Row = nil
+							control.Get = function()
+								return control.Value
+							end
+							control.Set = function(value)
+								if kind == "Button" then
+									renameRecord(record, value, nil)
+									return
+								end
+								local normalized = normalize(control, value)
+								control.Value = normalized
+								applyHandle(control, normalized)
+								fire(control, normalized)
+							end
+							local function setValues(newOptions)
+								if type(newOptions) ~= "table" then
+									return
+								end
+								control.Options = newOptions
+								if control.Handle then
+									local ok = SphinxTry(control.Handle, { "Refresh", "SetValues", "SetOptions", "UpdateOptions", "SetList", "Update" }, newOptions)
+									if not ok then
+										pcall(function()
+											control.Handle.Options = newOptions
+										end)
+										pcall(function()
+											control.Handle.Values = newOptions
+										end)
+									end
+								end
+							end
+							control.Refresh = setValues
+							control.SetValues = setValues
+							control.SetOptions = setValues
+							control.UpdateOptions = setValues
+							control.Rename = function(newName)
+								renameRecord(record, newName, nil)
+							end
+							control.SetPlaceholder = function(text)
+								control.Box.PlaceholderText = text
+							end
+							local sphinxCfg = {
+								Title = name,
+								Name = name,
+								Desc = desc,
+								Description = desc,
+								Icon = cfg.Icon,
+								Flag = cfg.Flag,
+								Default = control.Value,
+								Value = control.Value,
+								Text = kind == "TextBox" and control.Value or nil,
+								State = kind == "Toggle" and control.Value or nil,
+								Options = options,
+								Values = options,
+								List = options,
+								Multi = control.Multi,
+								Multiple = control.Multi,
+								Min = cfg.Min,
+								Minimum = cfg.Min,
+								Max = cfg.Max,
+								Maximum = cfg.Max,
+								Step = cfg.Step,
+								Increment = cfg.Step,
+								Decimals = cfg.Decimals,
+								Placeholder = cfg.Placeholder,
+							}
+							if kind == "Button" then
+								sphinxCfg.Callback = function()
+									if cfg.Callback then
+										local ok, err = pcall(cfg.Callback)
+										if not ok then
+											print("[Sphinx] " .. name .. " callback error: " .. tostring(err))
+										end
+									end
+								end
+							else
+								sphinxCfg.Callback = function(value)
+									local normalized = normalize(control, value)
+									control.Value = normalized
+									if control._applying then
+										return
+									end
+									fire(control, normalized)
+								end
+							end
+							local ok, handle = SphinxTry(section._handle, elementMethods[kind] or { kind }, sphinxCfg)
+							if ok and (type(handle) == "table" or type(handle) == "userdata") then
+								control.Handle = handle
+								record.handle = handle
+							else
+								control.Handle = nil
+								print("[Sphinx] element failed: " .. section._tabName .. " / " .. section.Name .. " / " .. name)
+							end
+							claim(record)
+							if cfg.Flag then
+								Hub.Flags[cfg.Flag] = control
+							end
+							table.insert(Hub.Index, {
+								Name = name,
+								Holder = { Parent = { Name = section._tabName }, Title = section.Name },
+							})
+							if kind == "Toggle" and control.Value == true then
+								fire(control, true)
+							end
+							return control
+						end
+						local function makeLabel(section, text)
+							text = tostring(text or "")
+							local ok, handle = SphinxTry(section._handle, elementMethods.Label, {
+								Title = text,
+								Name = text,
+								Desc = "",
+								Description = "",
+							})
+							if not ok then
+								ok, handle = SphinxTry(section._handle, elementMethods.Button, {
+									Title = text,
+									Name = text,
+									Desc = "",
+									Description = "",
+									Callback = function() end,
+								})
+							end
+							local record = newRecord("label", text, "", (type(handle) == "table" or type(handle) == "userdata") and handle or nil, nil)
+							local label = setmetatable({}, {
+								__index = function(_, key)
+									if key == "Text" then
+										return record.title
+									end
+									if key == "Set" then
+										return function(_, value)
+											renameRecord(record, value, nil)
+										end
+									end
+									return nil
+								end,
+								__newindex = function(_, key, value)
+									if key == "Text" then
+										renameRecord(record, value, nil)
+									end
+								end,
+							})
+							return label
+						end
+						local function makeSection(tabRecord, subName, cfg)
+							cfg = cfg or {}
+							local name = tostring(cfg.Name or cfg.Title or "Section")
+							local key = subName .. "\0" .. name
+							if tabRecord._sections[key] then
+								return tabRecord._sections[key]
+							end
+							local title = name
+							if subName ~= "" and subName ~= name then
+								title = subName .. " / " .. name
+							end
+							tabRecord._sectionCount = tabRecord._sectionCount + 1
+							local ok, handle = SphinxTry(tabRecord._handle, { "Accordion", "AddSection", "Section", "AddAccordion", "CreateSection" }, {
+								Title = title,
+								Name = title,
+								Desc = cfg.Desc or cfg.Description or "",
+								Description = cfg.Desc or cfg.Description or "",
+								Icon = cfg.Icon,
+								Open = tabRecord._sectionCount == 1,
+							})
+							if not ok or (type(handle) ~= "table" and type(handle) ~= "userdata") then
+								print("[Sphinx] section failed: " .. tabRecord.Name .. " / " .. title)
+								handle = {}
+							end
+							local record = newRecord("section", title, cfg.Desc or cfg.Description or "", handle, nil)
+							local section = {}
+							section.Name = name
+							section.Title = title
+							section.Window = Hub
+							section.Container = nil
+							section._handle = handle
+							section._tabName = tabRecord.Name
+							section._record = record
+							section.AddToggle = function(_, elementCfg)
+								return makeControl(section, "Toggle", elementCfg)
+							end
+							section.AddButton = function(_, elementCfg)
+								return makeControl(section, "Button", elementCfg)
+							end
+							section.AddSlider = function(_, elementCfg)
+								return makeControl(section, "Slider", elementCfg)
+							end
+							section.AddDropdown = function(_, elementCfg)
+								return makeControl(section, "Dropdown", elementCfg)
+							end
+							section.AddTextBox = function(_, elementCfg)
+								return makeControl(section, "TextBox", elementCfg)
+							end
+							section.AddTextbox = section.AddTextBox
+							section.AddInput = section.AddTextBox
+							section.AddColor = function(_, elementCfg)
+								return makeControl(section, "Color", elementCfg)
+							end
+							section.AddKeybind = function(_, elementCfg)
+								return makeControl(section, "Keybind", elementCfg)
+							end
+							section.AddLabel = function(_, text)
+								if type(text) == "table" then
+									text = text.Name or text.Title or text.Text or ""
+								end
+								return makeLabel(section, text)
+							end
+							section.AddParagraph = section.AddLabel
+							tabRecord._sections[key] = section
+							return section
+						end
+						local function makeTab(tabCfg)
+							tabCfg = tabCfg or {}
+							local name = tostring(tabCfg.Name or tabCfg.Title or "Tab")
+							if Hub._tabs[name] then
+								return Hub._tabs[name]
+							end
+							local ok, handle = SphinxTry(Hub._window, { "Tab", "AddTab", "CreateTab" }, {
+								Title = name,
+								Name = name,
+								Desc = tabCfg.Desc or tabCfg.Description or "",
+								Description = tabCfg.Desc or tabCfg.Description or "",
+								Icon = tabCfg.Icon,
+								Group = "Sphinx",
+							})
+							if not ok or (type(handle) ~= "table" and type(handle) ~= "userdata") then
+								print("[Sphinx] tab failed: " .. name)
+								handle = {}
+							end
+							print("[Sphinx] Build tab", name)
+							local record = newRecord("tab", name, tabCfg.Desc or tabCfg.Description or "", handle, nil)
+							local tab = {}
+							tab.Name = name
+							tab.Title = name
+							tab.Window = Hub
+							tab._handle = handle
+							tab._record = record
+							tab._sections = {}
+							tab._sectionCount = 0
+							tab.AddSection = function(_, sectionCfg)
+								return makeSection(tab, "", sectionCfg)
+							end
+							tab.AddSubTab = function(_, subName)
+								subName = tostring(subName or "")
+								local sub = {}
+								sub.Name = subName
+								sub.Title = subName
+								sub.Window = Hub
+								sub.AddSection = function(_, sectionCfg)
+									return makeSection(tab, subName, sectionCfg)
+								end
+								sub.AddSubTab = function(_, nextName)
+									return tab:AddSubTab(subName .. " / " .. tostring(nextName or ""))
+								end
+								return sub
+							end
+							Hub._tabs[name] = tab
+							return tab
+						end
+						local windowCfg = {
+							Title = "Sphinx",
+							Name = "Sphinx",
+							SubTitle = "BornToLead",
+							Tagline = "BornToLead",
+							Version = "Blox Fruits",
+							Tier = "Free",
+							ToggleKey = Enum.KeyCode.RightShift,
+							Size = Vector2.new(640, 390),
+							Language = Hub.Language,
+							Lang = Hub.Language == "Indonesia" and "ID" or "EN",
+							OnLanguage = function(value)
+								local language = SphinxNormLang(value) or value
+								if cfg.OnLanguage then
+									cfg.OnLanguage(language)
+								end
+							end,
+						}
+						local window = nil
+						print("[Sphinx] CreateWindow...")
+						if type(SphinxLib) == "function" then
+							local ok, result = pcall(SphinxLib, windowCfg)
+							if ok then
+								window = result
+							end
+						else
+							local ok, result = SphinxTry(SphinxLib, { "CreateWindow", "Window", "Create", "New" }, windowCfg)
+							if ok then
+								window = result
+							end
+						end
+						if type(window) ~= "table" and type(window) ~= "userdata" then
+							error("[Sphinx] CreateWindow failed")
+						end
+						Hub._window = window
+						print("[Sphinx] Window ready:", type(window))
+						findGui()
+						if not Hub.Gui then
+							local dummy = Instance.new("ScreenGui")
+							dummy.Name = "Sphinx"
+							dummy.ResetOnSpawn = false
+							dummy.DisplayOrder = 10000
+							local parent = nil
+							for _, root in ipairs(SphinxRoots()) do
+								parent = root
+								break
+							end
+							dummy.Parent = parent
+							Hub._dummyGui = dummy
+							Hub.Gui = dummy
+						end
+						Hub.AddTab = function(_, tabCfg)
+							if tabCfg == nil and type(_) == "table" and _.Name then
+								tabCfg = _
+							end
+							return makeTab(tabCfg)
+						end
+						Hub.Notify = function(a, b, c)
+							local title = "Sphinx"
+							local content = ""
+							if type(a) == "table" then
+								title = tostring(a.Title or a.Name or title)
+								content = tostring(a.Content or a.Text or a.Desc or "")
+							else
+								title = tostring(a or title)
+								content = tostring(b or "")
+							end
+							if Hub.Language == "Indonesia" then
+								title = Hub.Translate(title)
+								content = Hub.Translate(content)
+							end
+							local ok = SphinxTry(window, { "Notify" }, title, content, "info", 3)
+							if not ok then
+								ok = SphinxTry(window, { "Notify" }, { Title = title, Content = content, Duration = 3 })
+							end
+							if not ok then
+								SphinxTry(SphinxLib, { "Notify" }, title, content, "info", 3)
+							end
+						end
+						Hub.SetLanguage = function(value)
+							local language = SphinxNormLang(value) or value
+							Hub.Language = language
+							if Hub._settingLanguage then
+								return
+							end
+							Hub._settingLanguage = true
+							for _, record in ipairs(Hub._records) do
+								if record.kind == "tab" or record.kind == "section" then
+									local title = record.englishTitle
+									local desc = record.englishDesc
+									if language == "Indonesia" then
+										title = Hub.Translate(title)
+										desc = Hub.Translate(desc)
+									end
+									renameRecord(record, title, desc)
+								elseif record.kind == "element" then
+									local desc = record.englishDesc
+									if language == "Indonesia" then
+										desc = Hub.Translate(desc)
+									end
+									renameRecord(record, nil, desc)
+								end
+							end
+							local ok = SphinxTry(window, { "SetLanguage", "SetLang" }, language)
+							if not ok then
+								SphinxTry(window, { "SetLanguage", "SetLang" }, language == "Indonesia" and "ID" or "EN")
+							end
+							Hub._settingLanguage = false
+						end
+						Hub.SetDevice = function(value)
+							Hub.Device = value
+							Hub.Notify("Sphinx", "Device: " .. tostring(value))
+						end
+						Hub.Restart = function()
+							Hub.Notify("Sphinx", "Config reset")
+						end
+						Hub.Save = function(name)
+							name = tostring(name or "Main")
+							local ok = pcall(function()
+								local data = {}
+								for flag, control in pairs(Hub.Flags) do
+									if not control.NoSave and control.Value ~= nil then
+										data[flag] = control.Value
+									end
+								end
+								if type(isfolder) == "function" and not isfolder("NightZ") then
+									makefolder("NightZ")
+								end
+								local http = game:GetService("HttpService")
+								writefile("NightZ/" .. name .. ".json", http:JSONEncode(data))
+							end)
+							return ok
+						end
+						Hub.Load = function(name)
+							name = tostring(name or "Main")
+							local ok, data = pcall(function()
+								local http = game:GetService("HttpService")
+								return http:JSONDecode(readfile("NightZ/" .. name .. ".json"))
+							end)
+							if not ok or type(data) ~= "table" then
+								return false
+							end
+							local keys = {}
+							for flag in pairs(data) do
+								if Hub.Flags[flag] and not Hub.Flags[flag].NoSave then
+									table.insert(keys, flag)
+								end
+							end
+							table.sort(keys, function(a, b)
+								local rankA = Hub.Flags[a]._kind == "Toggle" and 2 or 1
+								local rankB = Hub.Flags[b]._kind == "Toggle" and 2 or 1
+								if rankA ~= rankB then
+									return rankA < rankB
+								end
+								return a < b
+							end)
+							for _, flag in ipairs(keys) do
+								pcall(Hub.Flags[flag].Set, data[flag])
+							end
+							return true
+						end
+						Hub.Destroy = function()
+							if Hub._destroyed then
+								return
+							end
+							Hub._destroyed = true
+							for _, connection in ipairs(Hub.Connections) do
+								if type(connection) == "function" then
+									pcall(connection)
+								elseif type(connection) == "userdata" or type(connection) == "table" then
+									if connection.Disconnect then
+										pcall(connection.Disconnect, connection)
+									elseif connection.Destroy then
+										pcall(connection.Destroy, connection)
+									end
+								end
+							end
+							SphinxTry(window, { "Destroy", "Close", "Remove" })
+							if Hub._dummyGui and Hub._dummyGui.Parent then
+								pcall(function()
+									Hub._dummyGui:Destroy()
+								end)
+							end
+							if Hub._guiReal and Hub.Gui and Hub.Gui.Parent then
+								pcall(function()
+									Hub.Gui:Destroy()
+								end)
+							end
+							if getgenv().__SphinxBfZ == Hub then
+								getgenv().__SphinxBfZ = nil
+							end
+						end
+						return Hub
 					end
 
 					tbl = {
@@ -27107,7 +27118,7 @@ end)() then
 					end
 
 					tbl.PostLog = function(arg)
-					return
+					do return end
 						local localPlayer = game:GetService("Players").LocalPlayer
 						local HttpService = game:GetService("HttpService")
 						local txt = tbl.Path("Log.txt")
@@ -27132,7 +27143,7 @@ end)() then
 						end
 
 						local tbl26 = {
-							Url = "https://nighthub.site/bflog",
+							Url = "",
 							Method = "POST",
 							Headers = { ["Content-Type"] = "application/json" },
 						}
@@ -56400,7 +56411,7 @@ end)() then
 				local tbl26
 
 				tbl26 = {
-					Url = "https://nighthub.site/online?s=bf",
+					Url = "",
 					Ping = function()
 						local v19 = game
 						pcall(game.HttpGet, game, tbl26.Url .. "&u=" .. game:GetService("HttpService"):UrlEncode(v19:GetService("Players").LocalPlayer.Name) .. "&p=" .. tostring(game.PlaceId))
@@ -69466,9 +69477,9 @@ end)() then
 				nightZHub.Every(0.5, tbl31.Tick)
 				nightZHub.Every(1, tbl31.MeterTick)
 
-				nightZHub.Add(v11:AddTab({ Name = "Settings" }):AddSection({ Name = "Settings" }), "Toggle", {
+				nightZHub.Add(v11:AddTab({ Name = "Misc" }):AddSection({ Name = "General" }), "Toggle", {
 					Name = "Show FPS & Ping",
-					Vietnamese = "Hiện FPS & Ping",
+					Vietnamese = "Tampilkan FPS & Ping",
 					Flag = "ZMeter",
 					Default = true,
 					Callback = function(showMeter)
@@ -69485,7 +69496,7 @@ end)() then
 					Callback = tbl31.Toggle,
 				}
 
-				nightZHub.Add(v11:AddTab({ Name = "Settings" }):AddSection({ Name = "Settings" }), "Toggle", tbl46)
+				nightZHub.Add(v11:AddTab({ Name = "Misc" }):AddSection({ Name = "General" }), "Toggle", tbl46)
 
 				v11.Gui.Destroying:Connect(function()
 					if tbl44.Gui then
@@ -71642,11 +71653,11 @@ end)() then
 
 			end
 
-			ui.Settings = v11:AddTab({ Name = "Settings", Desc = "Weapon, language, support", Icon = "settings" })
-			ui.Section = ui.Settings:AddSection({ Name = "Game", Desc = "Combat and language", Icon = "settings" })
-
 			ui.Settings = v11:AddTab({ Name = "Misc", Desc = "Weapon, language, config", Icon = "settings" })
 			ui.Section = ui.Settings:AddSection({ Name = "General", Desc = "Combat and language", Icon = "settings" })
+
+			do
+				local flag3 = false
 				local add = tbl13.Add
 				local section = ui.Section
 
