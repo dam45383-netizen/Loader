@@ -1,4 +1,4 @@
-local Sphinx = {} Sphinx.Version = "1.2" local Players = game:GetService("Players")
+local Sphinx = {} Sphinx.Version = "1.3" local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService") local RunService = game:GetService("RunService")
 local Http = game:GetService("HttpService") local TextService = game:GetService("TextService")
 local Market = game:GetService("MarketplaceService") local TweenService = game:GetService("TweenService") local CFG = "config/Sphinx"
@@ -43,12 +43,12 @@ local BG_URL = gh("https://github.com/dam45383-netizen/Loader/blob/main/image_e0
 -- ====== DESAIN SIMPLE ======
 -- Semua warna flat: tanpa gradient, tanpa stroke per kartu, tanpa kartu transparan.
 -- UIStroke hanya dipakai 1x (tepi window). Kontras antar warna sudah cukup memisahkan elemen.
--- Palet Chloe X
-local T = {bg = Color3.fromRGB(13, 13, 15), card = Color3.fromRGB(21, 21, 24), card2 = Color3.fromRGB(27, 27, 31), tabOn = Color3.fromRGB(26, 26, 30), stroke = Color3.fromRGB(37, 37, 42), stroke2 = Color3.fromRGB(44, 44, 50), line = Color3.fromRGB(30, 30, 35), text = Color3.fromRGB(242, 242, 246), dim = Color3.fromRGB(150, 150, 158), dimmer = Color3.fromRGB(104, 104, 112), scroll = Color3.fromRGB(64, 64, 70), accent = Color3.fromRGB(142, 142, 147), field = Color3.fromRGB(27, 27, 31), ok = Color3.fromRGB(48, 209, 88), bad = Color3.fromRGB(255, 69, 58), warn = Color3.fromRGB(255, 204, 0), tabBg = Color3.fromRGB(26, 26, 30), tabStroke = Color3.fromRGB(44, 44, 50), tabIdle = Color3.fromRGB(150, 150, 158), tabAct = Color3.fromRGB(242, 242, 246), groupTxt = Color3.fromRGB(104, 104, 112), sepLine = Color3.fromRGB(30, 30, 35), focus = Color3.fromRGB(44, 44, 50)}
+-- Palet gaya wings
+local T = {bg = Color3.fromRGB(15, 16, 21), side = Color3.fromRGB(12, 13, 17), logoBg = Color3.fromRGB(7, 17, 31), card = Color3.fromRGB(21, 20, 29), card2 = Color3.fromRGB(28, 27, 38), hover = Color3.fromRGB(41, 41, 48), tabOn = Color3.fromRGB(42, 44, 51), stroke = Color3.fromRGB(29, 29, 33), stroke2 = Color3.fromRGB(29, 29, 33), line = Color3.fromRGB(27, 26, 35), text = Color3.fromRGB(200, 200, 207), dim = Color3.fromRGB(151, 150, 162), dimmer = Color3.fromRGB(104, 104, 115), scroll = Color3.fromRGB(64, 64, 72), accent = Color3.fromRGB(81, 124, 253), field = Color3.fromRGB(28, 27, 38), ok = Color3.fromRGB(48, 209, 88), bad = Color3.fromRGB(255, 69, 58), warn = Color3.fromRGB(255, 204, 0), tabBg = Color3.fromRGB(42, 44, 51), tabStroke = Color3.fromRGB(29, 29, 33), tabIdle = Color3.fromRGB(116, 116, 127), tabAct = Color3.fromRGB(200, 200, 207), groupTxt = Color3.fromRGB(104, 104, 115), sepLine = Color3.fromRGB(27, 26, 35), focus = Color3.fromRGB(41, 41, 48)}
 local WHITE = Color3.new(1, 1, 1)
 -- Warna khusus toggle (desain dari dump CoreGui): kartu gelap transparan, kotak centang, teks terang.
-local TOG = {bg = Color3.fromRGB(21, 21, 24), stroke = Color3.fromRGB(37, 37, 42), boxOff = Color3.fromRGB(27, 27, 31), boxEdge = Color3.fromRGB(44, 44, 50),
-    text = Color3.fromRGB(242, 242, 246), dim = Color3.fromRGB(150, 150, 158), check = Color3.fromRGB(13, 13, 15)}
+local TOG = {bg = Color3.fromRGB(21, 20, 29), stroke = Color3.fromRGB(29, 29, 33), boxOff = Color3.fromRGB(5, 9, 14), boxEdge = Color3.fromRGB(29, 29, 33),
+    text = Color3.fromRGB(200, 200, 207), dim = Color3.fromRGB(151, 150, 162), check = Color3.fromRGB(125, 135, 145)}
 local function pickFont(name, fb)
     local ok, f = pcall(function() return Enum.Font[name] end)
     if ok and f then return f end
@@ -486,7 +486,7 @@ local function setupLang(gui, tools, C)
     end)
     local skip = {Username = true, Tier = true, Watermark = true, HubTitle = true, TopBarText = true, Version = true, BottomText = true, LangButton = true}
     local items = setmetatable({}, {__mode = "k"})
-    local queue, waiting, busy = {}, {}, false
+    local queue, waiting = {}, {}
     local paint
     local function fetch(url)
         local ok, body = pcall(function() return game:HttpGet(url) end)
@@ -513,28 +513,65 @@ local function setupLang(gui, tools, C)
         end
         if ok and type(out) == "string" and out ~= "" then return out end
     end
-    local function work()
-        if busy then return end
-        busy = true
-        task.spawn(function()
-            while #queue > 0 and gui.Parent do
-                local job = table.remove(queue, 1)
-                local text, to = job[1], job[2]
-                local result = google((text:gsub("<[^<>]->", "")), to)
-                local lb = tools:FindFirstChild("LangButton")
-                if lb then lb.BackgroundColor3 = result and Color3.fromRGB(178, 80, 255) or T.bad end
-                if result then
-                    dict[to][text] = result
-                    saved[to][text] = result
-                    pcall(function() writefile(cacheFile, Http:JSONEncode(saved)) end)
-                end
-                for obj, it in pairs(items) do
-                    if it.src == text then paint(obj, it) end
-                end
-                task.wait(0.05)
+    -- Terjemahan: banyak teks per request + 6 request paralel + cache ditulis sekali (bukan per teks)
+    local active, dirty = 0, false
+    local function flush()
+        if dirty then
+            dirty = false
+            pcall(function() writefile(cacheFile, Http:JSONEncode(saved)) end)
+        end
+    end
+    local function plainOf(t) return (t:gsub("<[^<>]->", ""):gsub("%s*\n%s*", " ")) end
+    local function runBatch(batch, to)
+        local plain = {}
+        for i, t in ipairs(batch) do plain[i] = plainOf(t) end
+        local res = google(table.concat(plain, "\n"), to)
+        local parts = {}
+        if res then
+            for line in (res .. "\n"):gmatch("(.-)\n") do parts[#parts + 1] = line end
+        end
+        if #parts ~= #batch then -- jumlah baris tidak cocok: terjemahkan satu per satu
+            parts = {}
+            if #batch > 1 then
+                for i, t in ipairs(plain) do parts[i] = google(t, to) end
+            else
+                parts[1] = res
             end
-            busy = false
-        end)
+        end
+        local done, any, failed = {}, false, false
+        for i, t in ipairs(batch) do
+            local r = parts[i]
+            if r and r ~= "" then
+                dict[to][t] = r saved[to][t] = r done[t] = true any = true dirty = true
+            else
+                failed = true
+            end
+        end
+        local lb = tools:FindFirstChild("LangButton")
+        if lb then lb.BackgroundColor3 = (any or not failed) and T.accent or T.bad end
+        if any then
+            for obj, it in pairs(items) do
+                if done[it.src] then paint(obj, it) end
+            end
+        end
+    end
+    local function work()
+        while active < 6 and #queue > 0 do
+            active = active + 1
+            task.spawn(function()
+                while #queue > 0 and gui.Parent do
+                    local to, batch, chars = queue[1][2], {}, 0
+                    while #queue > 0 and #batch < 15 and queue[1][2] == to and chars + #queue[1][1] < 1400 do
+                        local job = table.remove(queue, 1)
+                        batch[#batch + 1] = job[1] chars = chars + #job[1]
+                    end
+                    if #batch == 0 then batch[1] = table.remove(queue, 1)[1] end
+                    runBatch(batch, to)
+                end
+                active = active - 1
+                if active == 0 then flush() end
+            end)
+        end
     end
     function paint(obj, it)
         local src = it.src
@@ -564,7 +601,7 @@ local function setupLang(gui, tools, C)
         end)
         paint(obj, it)
     end
-    local btn = new("TextButton", {Name = "LangButton", Size = UDim2.fromOffset(52, 28), BackgroundColor3 = Color3.fromRGB(178, 80, 255), BorderSizePixel = 0, AutoButtonColor = false, Text = "", Font = F_BOLD, TextSize = 12, TextColor3 = WHITE, LayoutOrder = 2}, tools)
+    local btn = new("TextButton", {Name = "LangButton", Size = UDim2.fromOffset(52, 28), BackgroundColor3 = T.accent, BorderSizePixel = 0, AutoButtonColor = false, Text = "", Font = F_BOLD, TextSize = 12, TextColor3 = WHITE, LayoutOrder = 2}, tools)
     corner(btn, 8)
     local globe = new("ImageLabel", {Size = UDim2.fromOffset(15, 15), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 7, 0.5, 0), BackgroundTransparency = 1, ImageColor3 = WHITE}, btn)
     setIcon(globe, "globe")
@@ -576,6 +613,17 @@ local function setupLang(gui, tools, C)
         pcall(writefile, file, lang)
         table.clear(waiting) table.clear(queue)
         for obj, it in pairs(items) do paint(obj, it) end
+    end)
+    task.delay(2, function()
+        local other = lang == "id" and "en" or "id"
+        for _, it in pairs(items) do
+            local src = it.src
+            if src:find("%a%a") and not dict[other][src] and not waiting[other .. "\1" .. src] then
+                waiting[other .. "\1" .. src] = true
+                queue[#queue + 1] = {src, other}
+            end
+        end
+        work()
     end)
     gui.DescendantAdded:Connect(function(o) task.defer(watch, o) end)
     for _, o in ipairs(gui:GetDescendants()) do watch(o) end
@@ -955,7 +1003,7 @@ function Sphinx:CreateWindow(C)
         if ok and type(d) == "table" and type(d.Features) == "table" then return d end
         return nil
     end
-    local AUTO_FILE = CFG .. "/autoload.txt" local winSize = C.Size or Vector2.new(640, 390)
+    local AUTO_FILE = CFG .. "/autoload.txt" local winSize = C.Size or Vector2.new(700, 420)
     local function saveCfg(n)
         n = (tostring(n or curName):gsub("[^%w%-_ ]", ""))
         if n == "" then n = curName end
@@ -974,7 +1022,7 @@ function Sphinx:CreateWindow(C)
         if not flag or loading then return end
         Data.Features[flag] = v
     end
-    local MINW, MINH = 460, 300 local TOP = 60 local winPos = nil local curPos = Vector2.new(0, 0)
+    local MINW, MINH = 540, 330 local TOP = 60 local winPos = nil local curPos = Vector2.new(0, 0)
     local function applySize()
         local d = Data.Size
         if type(d) == "table" and d.W and d.H then winSize = Vector2.new(math.max(MINW, d.W), math.max(MINH, d.H)) end
@@ -1044,19 +1092,19 @@ function Sphinx:CreateWindow(C)
     end
     local sz0 = effSize()
     local shell = new("Frame", {Name = "DropShadowHolder", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromOffset(sz0.X, sz0.Y), Visible = false}, gui)
-    local main = new("ImageLabel", {Name = "Main", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.bg, BorderSizePixel = 0, ClipsDescendants = true}, shell)
-    corner(main, 12) stroke(main, T.stroke2, 1, 0)
-    local bgImg = new("ImageLabel", {Name = "Background", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(1, 0, 1, -47), BackgroundTransparency = 1, BorderSizePixel = 0, Image = BG, ImageTransparency = C.BackgroundTransparency or 0.15, ScaleType = Enum.ScaleType.Fit, ZIndex = 0}, main)
+    local main = new("ImageLabel", {Name = "Main", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.side, BorderSizePixel = 0, ClipsDescendants = true}, shell)
+    corner(main, 15) stroke(main, T.stroke, 1, 0)
+    local bgImg = new("ImageLabel", {Name = "Background", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(1, 0, 1, -47), BackgroundTransparency = 1, BorderSizePixel = 0, Image = BG, ImageTransparency = C.BackgroundTransparency or 0.15, ScaleType = Enum.ScaleType.Fit, ZIndex = 0}, (function() local pn = new("Frame", {Name = "Panel", Position = UDim2.new(0, 168, 0, 0), Size = UDim2.new(1, -168, 1, 0), BackgroundColor3 = T.bg, BorderSizePixel = 0, ClipsDescendants = true}, main) corner(pn, 15) stroke(pn, T.stroke, 1, 0) return pn end)())
     new("UIAspectRatioConstraint", {AspectRatio = C.BackgroundAspect or 0.667, AspectType = Enum.AspectType.FitWithinMaxSize, DominantAxis = Enum.DominantAxis.Height}, bgImg)
     -- Latar memudar dari kiri (gaya luaustack) supaya teks sidebar/konten tetap kontras.
     new("UIGradient", {Rotation = 35, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.4), NumberSequenceKeypoint.new(1, 0)})}, bgImg)
-    local side = new("Frame", {Name = "Sidebar", Size = UDim2.new(0, 138, 1, -106), Position = UDim2.fromOffset(0, 54), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2}, main)
+    local side = new("Frame", {Name = "Sidebar", Size = UDim2.new(0, 180, 1, -136), Position = UDim2.fromOffset(0, 72), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2}, main)
     local top = new("Frame", {Name = "TopBar", Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Active = true}, main)
-    local logo = new("ImageLabel", {Name = "Logo", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(12, 13), BackgroundTransparency = 1, BorderSizePixel = 0, Image = ICON, ScaleType = Enum.ScaleType.Crop}, top)
-    corner(logo, 7) local titleText = C.Title or "Sphinx"
-    if ICON == "" then label(logo, {Text = string.upper(string.sub(titleText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 14}) end
-    local titleL = label(top, {Name = "HubTitle", Text = titleText, Position = UDim2.fromOffset(46, 9), Size = UDim2.fromOffset(86, 18), Font = F_BOLD, TextSize = 15})
-    label(top, {Name = "PageTitle", Text = "", Position = UDim2.fromOffset(155, 0), Size = UDim2.new(0, 140, 1, 0), Font = F_BOLD, TextSize = 16})
+    local logo = new("ImageLabel", {Name = "Logo", Size = UDim2.fromOffset(38, 38), Position = UDim2.fromOffset(14, 14), BackgroundColor3 = T.logoBg, BackgroundTransparency = 0.6, BorderSizePixel = 0, Image = ICON, ScaleType = Enum.ScaleType.Crop}, top)
+    corner(logo, 12) local titleText = C.Title or "Sphinx"
+    if ICON == "" then label(logo, {Text = string.upper(string.sub(titleText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 18}) end
+    local titleL = label(top, {Name = "HubTitle", Text = titleText, Position = UDim2.fromOffset(62, 13), Size = UDim2.fromOffset(104, 18), Font = F_BOLD, TextSize = 17})
+    label(top, {Name = "PageTitle", Text = "", Position = UDim2.fromOffset(194, 0), Size = UDim2.new(0, 140, 1, 0), Font = F_BOLD, TextSize = 16})
     -- Versi: teks kecil abu-abu (bukan pill bergradient).
     local verL = label(top, {Name = "Version", Text = "v" .. Sphinx.Version, Position = UDim2.fromOffset(132, 10), Size = UDim2.fromOffset(44, 16), TextSize = 11, TextColor3 = T.dimmer, TextTruncate = Enum.TextTruncate.None})
     verL.Visible = false
@@ -1065,7 +1113,7 @@ function Sphinx:CreateWindow(C)
         verL.Position = UDim2.fromOffset(42 + w + 8, 10)
     end
     fitTitle()
-    local center = new("Frame", {Name = "TopText", Size = UDim2.fromOffset(88, 14), Position = UDim2.fromOffset(46, 27), BackgroundTransparency = 1}, top)
+    local center = new("Frame", {Name = "TopText", Size = UDim2.fromOffset(104, 14), Position = UDim2.fromOffset(62, 33), BackgroundTransparency = 1}, top)
     local footL = label(center, {Name = "TopBarText", Text = C.Footer or "", Size = UDim2.fromScale(1, 1), TextSize = 12, TextColor3 = T.dim})
     label(center, {Name = "TopBarSubText", Visible = false, Text = C.SubTitle or "Sphinx Hub", Position = UDim2.fromOffset(0, 17), Size = UDim2.new(1, 0, 0, 15), TextSize = 12, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Center})
     if not C.Footer then
@@ -1075,20 +1123,21 @@ function Sphinx:CreateWindow(C)
         end)
     end
     -- Garis pemisah: 1px solid, tanpa gradient.
-    fadeLine(main, {Name = "HeaderLine", Size = UDim2.new(1, -167, 0, 1), Position = UDim2.fromOffset(153, 46)}, false)
+    new("Frame", {Name = "HeaderLine", Size = UDim2.new(1, -206, 0, 1), Position = UDim2.fromOffset(192, 46), BackgroundColor3 = T.line, BorderSizePixel = 0}, main)
+    new("Frame", {Name = "BrandLine", Size = UDim2.fromOffset(146, 1), Position = UDim2.fromOffset(16, 64), BackgroundColor3 = T.line, BorderSizePixel = 0, ZIndex = 3}, main)
     local tabScroll = new("ScrollingFrame", {Name = "ScrollTab", Size = UDim2.new(1, 0, 1, -2), Position = UDim2.fromOffset(0, 2), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y}, side)
-    new("UIPadding", {PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8)}, tabScroll)
-    new("UIListLayout", {Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder}, tabScroll)
+    new("UIPadding", {PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14)}, tabScroll)
+    new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, tabScroll)
     -- BottomBar 36px (gaya luaustack): profil di kiri, badge versi di tengah, FPS di kanan.
-    fadeLine(main, {Name = "BottomSeparator", Size = UDim2.fromOffset(118, 1), Position = UDim2.new(0, 10, 1, -52)}, false)
-    local bar = new("Frame", {Name = "BottomBar", Size = UDim2.fromOffset(138, 52), Position = UDim2.new(0, 0, 1, -52), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 3}, main)
+    new("Frame", {Name = "BottomSeparator", Size = UDim2.fromOffset(146, 1), Position = UDim2.new(0, 16, 1, -64), BackgroundColor3 = T.line, BorderSizePixel = 0, ZIndex = 3}, main)
+    local bar = new("Frame", {Name = "BottomBar", Size = UDim2.fromOffset(180, 64), Position = UDim2.new(0, 0, 1, -64), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 3}, main)
     local ufoot = new("Frame", {Name = "UserContainer", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1}, bar)
-    local avatar = new("ImageLabel", {Name = "Avatar", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(12, 13), BackgroundColor3 = T.card2, BackgroundTransparency = 0.5, BorderSizePixel = 0, ImageColor3 = T.dim}, ufoot)
-    corner(avatar, 13) stroke(avatar, T.stroke, 1, 0) setIcon(avatar, "users")
-    local dot = new("Frame", {Name = "OnlineDot", Position = UDim2.fromOffset(31, 31), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.fromRGB(0, 230, 118), BorderSizePixel = 0, ZIndex = 4}, ufoot)
+    local avatar = new("ImageLabel", {Name = "Avatar", Size = UDim2.fromOffset(36, 36), Position = UDim2.fromOffset(16, 14), BackgroundColor3 = T.card2, BackgroundTransparency = 0.5, BorderSizePixel = 0, ImageColor3 = T.dim}, ufoot)
+    corner(avatar, 18) stroke(avatar, T.accent, 1, 0) setIcon(avatar, "users")
+    local dot = new("Frame", {Name = "OnlineDot", Position = UDim2.fromOffset(43, 41), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.fromRGB(0, 230, 118), BorderSizePixel = 0, ZIndex = 4}, ufoot)
     corner(dot, 4) stroke(dot, T.bg, 1, 0)
-    label(ufoot, {Name = "Username", Text = SENSOR_NAME, Position = UDim2.fromOffset(46, 10), Size = UDim2.new(1, -54, 0, 15), TextSize = 12, Font = F_BOLD})
-    local tierL = label(ufoot, {Name = "Tier", Text = tostring(C.Tier or "Free"), Position = UDim2.fromOffset(46, 26), Size = UDim2.new(1, -54, 0, 14), Font = F_BOLD, TextSize = 11, TextColor3 = T.dim})
+    label(ufoot, {Name = "Username", Text = SENSOR_NAME, Position = UDim2.fromOffset(62, 14), Size = UDim2.new(1, -70, 0, 16), TextSize = 14, Font = F_BOLD})
+    local tierL = label(ufoot, {Name = "Tier", Text = tostring(C.Tier or "Free"), Position = UDim2.fromOffset(62, 32), Size = UDim2.new(1, -70, 0, 14), Font = F_BOLD, TextSize = 12, TextColor3 = T.dim})
     new("Frame", {Name = "UserSeparator", Visible = false, Position = UDim2.fromOffset(118, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = T.stroke, BorderSizePixel = 0}, bar)
     local badgeArea = new("Frame", {Name = "BottomTextArea", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -260, 1, 0), BackgroundTransparency = 1, ClipsDescendants = true}, bar)
     local verBadge = label(badgeArea, {Name = "BottomText", Text = "v" .. Sphinx.Version, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, BackgroundTransparency = 0, BackgroundColor3 = WHITE, TextColor3 = Color3.fromRGB(10, 10, 10), Font = F_XBOLD, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.None})
@@ -1105,8 +1154,8 @@ function Sphinx:CreateWindow(C)
         if txt ~= lastTier then lastTier = txt fpsL.Text = txt tierL.Text = tostring(C.Tier or "Free") .. "  \194\183  " .. txt end
     end
     refreshTier()
-    fadeLine(main, {Name = "SidebarLine", Size = UDim2.new(0, 1, 1, 0), Position = UDim2.fromOffset(138, 0)}, true)
-    local content = new("Frame", {Name = "Content", Size = UDim2.new(1, -139, 1, -47), Position = UDim2.fromOffset(139, 47), BackgroundTransparency = 1}, main)
+    fadeLine(main, {Name = "SidebarLine", Visible = false, Size = UDim2.new(0, 1, 1, 0), Position = UDim2.fromOffset(138, 0)}, true)
+    local content = new("Frame", {Name = "Content", Size = UDim2.new(1, -180, 1, -47), Position = UDim2.fromOffset(180, 47), BackgroundTransparency = 1}, main)
     -- Fade bawah konten (ContentFade gaya luaustack). Bukan Active, jadi tidak menelan klik.
     local fadeB = new("Frame", {Name = "ContentFade", Visible = false, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 119, 1, -37), Size = UDim2.new(1, -119, 0, 22), BackgroundColor3 = T.bg, BorderSizePixel = 0, ZIndex = 6}, main)
     new("UIGradient", {Rotation = 90, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1)})}, fadeB)
@@ -1306,8 +1355,8 @@ function Sphinx:CreateWindow(C)
     do
         local ghost = new("Frame", {Name = "Preview", Visible = false, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 200}, gui)
         corner(ghost, 12) stroke(ghost, T.stroke2, 2, 0)
-        new("Frame", {Position = UDim2.fromOffset(138, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = T.dimmer, BorderSizePixel = 0, ZIndex = 201}, ghost)
-        new("Frame", {Position = UDim2.fromOffset(139, 46), Size = UDim2.new(1, -139, 0, 1), BackgroundColor3 = T.dimmer, BorderSizePixel = 0, ZIndex = 201}, ghost)
+        new("Frame", {Position = UDim2.fromOffset(168, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = T.dimmer, BorderSizePixel = 0, ZIndex = 201}, ghost)
+        new("Frame", {Position = UDim2.fromOffset(180, 46), Size = UDim2.new(1, -180, 0, 1), BackgroundColor3 = T.dimmer, BorderSizePixel = 0, ZIndex = 201}, ghost)
         local nextPos, nextSize = nil, nil
         local function show(pos, size)
             ghost.Position = UDim2.fromOffset(pos.X, pos.Y)
@@ -1525,7 +1574,7 @@ function Sphinx:CreateWindow(C)
             if not h then props.AutomaticSize = Enum.AutomaticSize.Y end
             if clickable then props.Text = "" props.AutoButtonColor = false end
             props.BackgroundTransparency = 0.3
-            local f = new(clickable and "TextButton" or "Frame", props, hf) corner(f, 10) stroke(f, T.stroke, 1, 0.4)
+            local f = new(clickable and "TextButton" or "Frame", props, hf) corner(f, 14) stroke(f, T.stroke, 1, 0)
             if clickable then hoverFx(f, T.card2, T.card) end
             if pad then new("UIPadding", {PaddingTop = UDim.new(0, pad[1]), PaddingBottom = UDim.new(0, pad[2]), PaddingLeft = UDim.new(0, pad[3]), PaddingRight = UDim.new(0, pad[4])}, f) end
             reg(hf, key) return f
@@ -1541,8 +1590,8 @@ function Sphinx:CreateWindow(C)
         function K:Section(text)
             if type(text) == "table" then text = text.Title or text.Text end
             text = tostring(text or "") lazy(function() local hf = holder(24) reg(hf, "", true)
-            local w = textW(text, 11, F_BOLD)
-            label(hf, {Text = text, Position = UDim2.fromOffset(10, 4), Size = UDim2.fromOffset(w + 4, 16), Font = F_BOLD, TextSize = 11, TextColor3 = T.dimmer, TextTruncate = Enum.TextTruncate.None})
+            local w = textW(string.upper(text), 11, F_BOLD)
+            label(hf, {Text = string.upper(text), Position = UDim2.fromOffset(10, 4), Size = UDim2.fromOffset(w + 4, 16), Font = F_BOLD, TextSize = 11, TextColor3 = T.dim, TextTruncate = Enum.TextTruncate.None})
             new("Frame", {Position = UDim2.new(0, 10 + w + 12, 0, 12), Size = UDim2.new(1, -(10 + w + 22), 0, 1), BackgroundColor3 = T.line, BorderSizePixel = 0}, hf)
             end)
         end
@@ -1557,7 +1606,7 @@ function Sphinx:CreateWindow(C)
             return lazy(function()
             local hf = holder(0, true) reg(hf, text, true)
             local f = new("Frame", {Name = "Body", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.card, BackgroundTransparency = 0.3, BorderSizePixel = 0}, hf)
-            corner(f, 10) stroke(f, T.stroke, 1, 0.4)
+            corner(f, 14) stroke(f, T.stroke, 1, 0)
             new("UIPadding", {PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12)}, f)
             local t = label(f, {Text = tostring(text or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextSize = 12, TextColor3 = T.dim, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None})
             return {Set = function(_, s) t.Text = tostring(s) end}
@@ -1659,24 +1708,25 @@ function Sphinx:CreateWindow(C)
             lazy(function()
                 local hf = holder(44, true) reg(hf, o.Title)
                 local f = new("TextButton", {Name = "Toggle", Size = UDim2.new(1, 0, 0, 44), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = TOG.bg, BackgroundTransparency = 0.3, BorderSizePixel = 0, Text = "", AutoButtonColor = false, Active = true}, hf)
-                corner(f, 10) stroke(f, TOG.stroke, 1, 0.4)
+                corner(f, 14) stroke(f, TOG.stroke, 1, 0)
                 new("UIPadding", {PaddingBottom = UDim.new(0, 11)}, f)
                 local tx = new("Frame", {Name = "Text", Position = UDim2.fromOffset(14, 11), Size = UDim2.new(1, -54, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, BorderSizePixel = 0}, f)
                 label(tx, {Name = "ToggleTitle", Text = tostring(o.Title or flag or "Toggle"), Size = UDim2.new(1, 0, 0, 20), Font = F_BOLD, TextSize = 14, TextColor3 = TOG.text})
                 if o.Desc ~= nil then
                     label(tx, {Name = "Content", Text = tostring(o.Desc), Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = F_MED, TextSize = 12, TextColor3 = TOG.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None})
                 end
-                local box = new("Frame", {Name = "FeatureFrame", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 10), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = TOG.boxOff, BorderSizePixel = 0, ZIndex = 3}, f)
-                corner(box, 7)
+                local box = new("Frame", {Name = "FeatureFrame", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 12), Size = UDim2.fromOffset(32, 20), BackgroundColor3 = TOG.boxOff, BorderSizePixel = 0, ZIndex = 3}, f)
+                corner(box, 10)
                 local boxEdge = stroke(box, TOG.boxEdge, 1, 0)
-                local chk = new("ImageLabel", {Name = "Check", Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1, ImageColor3 = TOG.check, ScaleType = Enum.ScaleType.Stretch, Visible = false, ZIndex = 4}, box)
-                setIcon(chk, "check")
+                local chk = new("Frame", {Name = "Check", Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = TOG.check, BorderSizePixel = 0, ZIndex = 4}, box)
+                corner(chk, 8)
                 f.MouseEnter:Connect(function() f.BackgroundTransparency = 0.15 end)
                 f.MouseLeave:Connect(function() f.BackgroundTransparency = 0.3 end)
                 paintFn = function(on)
-                    box.BackgroundColor3 = on and TOG.text or TOG.boxOff
+                    local ts, info = game:GetService("TweenService"), TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+                    ts:Create(box, info, {BackgroundColor3 = on and T.accent or TOG.boxOff}):Play()
+                    ts:Create(chk, info, {Position = on and UDim2.fromOffset(14, 2) or UDim2.fromOffset(2, 2), BackgroundColor3 = on and WHITE or TOG.check}):Play()
                     boxEdge.Transparency = on and 1 or 0
-                    chk.Visible = on
                 end
                 paintFn(val)
                 f.MouseButton1Click:Connect(function() apply(not val, false) end)
@@ -1709,7 +1759,7 @@ function Sphinx:CreateWindow(C)
                 local bar = new("TextButton", {Name = "SliderBar", Text = "", AutoButtonColor = false, Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = 2}, f)
                 local rail = new("Frame", {Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = Color3.fromRGB(46, 46, 52), BorderSizePixel = 0}, bar)
                 corner(rail, 2)
-                local fill = new("Frame", {Name = "SliderFill", BackgroundColor3 = T.text, BorderSizePixel = 0, ZIndex = 2}, rail)
+                local fill = new("Frame", {Name = "SliderFill", BackgroundColor3 = T.accent, BorderSizePixel = 0, ZIndex = 2}, rail)
                 corner(fill, 2)
                 local knob = new("Frame", {Name = "SliderCircle", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 3}, bar)
                 corner(knob, 7)
@@ -2072,7 +2122,7 @@ function Sphinx:CreateWindow(C)
             old.page.Visible = false
         end
         t.btnFrame.BackgroundTransparency = 0 t.ind.Visible = true t.tstroke.Transparency = 0
-        t.nameL.TextColor3 = T.tabAct t.iconL.ImageColor3 = T.tabAct
+        t.nameL.TextColor3 = T.tabAct t.iconL.ImageColor3 = T.accent
         if t.letter then t.letter.TextColor3 = T.tabAct end
         t.page.Visible = true
         local pt = top:FindFirstChild("PageTitle") if pt then pt.Text = t.nameL.Text end
@@ -2100,12 +2150,12 @@ function Sphinx:CreateWindow(C)
         else
             listOrder = listOrder + 1 order = listOrder
         end
-        local btnFrame = new("Frame", {Name = "Tab", Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = T.tabBg, BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = order}, tabScroll)
-        corner(btnFrame, 8)
+        local btnFrame = new("Frame", {Name = "Tab", Size = UDim2.new(1, 0, 0, 35), BackgroundColor3 = T.tabBg, BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = order}, tabScroll)
+        corner(btnFrame, 10)
         local tstroke = stroke(btnFrame, T.tabStroke, 1, 1)
-        local ind = new("Frame", {Name = "Indicator", Position = UDim2.fromOffset(0, 9), Size = UDim2.fromOffset(3, 16), BackgroundColor3 = T.accent, BorderSizePixel = 0, Visible = false, ZIndex = 3}, btnFrame)
+        local ind = new("Frame", {Name = "Indicator", Position = UDim2.fromOffset(0, 9), Size = UDim2.fromOffset(0, 0), BackgroundColor3 = T.accent, BorderSizePixel = 0, Visible = false, ZIndex = 3}, btnFrame)
         corner(ind, 2)
-        local iconL = new("ImageLabel", {Name = "TabIcon", Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(12, 9), BackgroundTransparency = 1, ImageColor3 = T.tabIdle}, btnFrame)
+        local iconL = new("ImageLabel", {Name = "TabIcon", Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(10, 8), BackgroundTransparency = 1, ImageColor3 = T.tabIdle}, btnFrame)
         local letter = nil
         if isImageSpec(o.Icon) then
             setIcon(iconL, o.Icon)
@@ -2114,7 +2164,7 @@ function Sphinx:CreateWindow(C)
             if #txt > 2 and txt:match("^[%a][%w%-_:/]+$") then txt = string.upper(string.sub(name, 1, 1)) end
             letter = label(btnFrame, {Text = txt, Position = UDim2.fromOffset(8, 0), Size = UDim2.fromOffset(24, 34), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 12, TextColor3 = T.tabIdle, TextTruncate = Enum.TextTruncate.None})
         end
-        local nameL = label(btnFrame, {Name = "TabName", Text = name, Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -64, 1, 0), Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = T.tabIdle})
+        local nameL = label(btnFrame, {Name = "TabName", Text = name, Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -60, 1, 0), Font = F_BOLD, TextSize = 14, TextColor3 = T.tabIdle})
         local count = label(btnFrame, {Name = "TabCount", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, 22, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, Font = F_BOLD, TextSize = 11, TextColor3 = T.dimmer, Visible = false})
         local badgeF = new("Frame", {Name = "TabBadge", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 9), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = T.bad, BorderSizePixel = 0, ZIndex = 3, Visible = false}, btnFrame)
         corner(badgeF, 8)
@@ -2123,8 +2173,8 @@ function Sphinx:CreateWindow(C)
         local page = new("Frame", {Name = "Page", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false}, layers)
         local function mkScroll()
             local sc = new("ScrollingFrame", {Name = "ScrolLayers", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = T.scroll, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new()}, page)
-            new("UIPadding", {PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 10)}, sc)
-            new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, sc)
+            new("UIPadding", {PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 12)}, sc)
+            new("UIListLayout", {Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder}, sc)
             return sc
         end
         local scroll = mkScroll()
