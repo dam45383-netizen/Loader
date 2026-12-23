@@ -1092,9 +1092,9 @@ function Sphinx:CreateWindow(C)
     end
     local sz0 = effSize()
     local shell = new("Frame", {Name = "DropShadowHolder", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromOffset(sz0.X, sz0.Y), Visible = false}, gui)
-    local main = new("ImageLabel", {Name = "Main", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.side, BorderSizePixel = 0, ClipsDescendants = true}, shell)
+    local main = new("ImageLabel", {Name = "Main", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.side, BackgroundTransparency = C.GlassTransparency or 0.12, BorderSizePixel = 0, ClipsDescendants = true}, shell)
     corner(main, 15) stroke(main, T.stroke, 1, 0)
-    local bgImg = new("ImageLabel", {Name = "Background", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(1, 0, 1, -47), BackgroundTransparency = 1, BorderSizePixel = 0, Image = BG, ImageTransparency = C.BackgroundTransparency or 0.15, ScaleType = Enum.ScaleType.Fit, ZIndex = 0}, (function() local pn = new("Frame", {Name = "Panel", Position = UDim2.new(0, 168, 0, 0), Size = UDim2.new(1, -168, 1, 0), BackgroundColor3 = T.bg, BorderSizePixel = 0, ClipsDescendants = true}, main) corner(pn, 15) stroke(pn, T.stroke, 1, 0) return pn end)())
+    local bgImg = new("ImageLabel", {Name = "Background", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(1, 0, 1, -47), BackgroundTransparency = 1, BorderSizePixel = 0, Image = BG, ImageTransparency = C.BackgroundTransparency or 0.15, ScaleType = Enum.ScaleType.Fit, ZIndex = 0}, (function() local pn = new("Frame", {Name = "Panel", Position = UDim2.new(0, 168, 0, 0), Size = UDim2.new(1, -168, 1, 0), BackgroundColor3 = T.bg, BackgroundTransparency = (C.GlassTransparency or 0.12) + 0.15, BorderSizePixel = 0, ClipsDescendants = true}, main) corner(pn, 15) stroke(pn, T.stroke, 1, 0) return pn end)())
     new("UIAspectRatioConstraint", {AspectRatio = C.BackgroundAspect or 0.667, AspectType = Enum.AspectType.FitWithinMaxSize, DominantAxis = Enum.DominantAxis.Height}, bgImg)
     -- Latar memudar dari kiri (gaya luaustack) supaya teks sidebar/konten tetap kontras.
     new("UIGradient", {Rotation = 35, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.4), NumberSequenceKeypoint.new(1, 0)})}, bgImg)
@@ -1528,7 +1528,7 @@ function Sphinx:CreateWindow(C)
         end
     end
     local function makeComponents(tab, container, acc)
-        local K = {} local order = 0
+        local K = {} local order = 0 local curBody = nil
         local function nxt() order = order + 1 return order end
         -- ====== LAZY TAB ======
         -- Tab selain yang pertama dibuka hanya mendaftarkan "model" (nilai, flag, callback awal, Get/Set) saat
@@ -1562,7 +1562,7 @@ function Sphinx:CreateWindow(C)
             end})
         end
         local function holder(h, auto)
-            local hf = new("Frame", {Name = "Holder", Size = UDim2.new(1, 0, 0, h or 0), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = nxt()}, C())
+            local hf = new("Frame", {Name = "Holder", Size = UDim2.new(1, 0, 0, h or 0), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = nxt()}, curBody or C())
             if auto then hf.AutomaticSize = Enum.AutomaticSize.Y end
             return hf
         end
@@ -1573,9 +1573,19 @@ function Sphinx:CreateWindow(C)
             local props = {Name = "Body", Size = h and UDim2.fromScale(1, 1) or UDim2.new(1, 0, 0, 0), BackgroundColor3 = T.card, BorderSizePixel = 0}
             if not h then props.AutomaticSize = Enum.AutomaticSize.Y end
             if clickable then props.Text = "" props.AutoButtonColor = false end
-            props.BackgroundTransparency = 0.3
-            local f = new(clickable and "TextButton" or "Frame", props, hf) corner(f, 14) stroke(f, T.stroke, 1, 0)
-            if clickable then hoverFx(f, T.card2, T.card) end
+            local flat = curBody ~= nil
+            props.BackgroundTransparency = flat and 1 or 0.3
+            if flat then props.BackgroundColor3 = T.hover end
+            local f = new(clickable and "TextButton" or "Frame", props, hf) corner(f, flat and 10 or 14)
+            if not flat then stroke(f, T.stroke, 1, 0) end
+            if clickable then
+                if flat then
+                    f.MouseEnter:Connect(function() f.BackgroundTransparency = 0.55 end)
+                    f.MouseLeave:Connect(function() f.BackgroundTransparency = 1 end)
+                else
+                    hoverFx(f, T.card2, T.card)
+                end
+            end
             if pad then new("UIPadding", {PaddingTop = UDim.new(0, pad[1]), PaddingBottom = UDim.new(0, pad[2]), PaddingLeft = UDim.new(0, pad[3]), PaddingRight = UDim.new(0, pad[4])}, f) end
             reg(hf, key) return f
         end
@@ -1589,10 +1599,18 @@ function Sphinx:CreateWindow(C)
         end
         function K:Section(text)
             if type(text) == "table" then text = text.Title or text.Text end
-            text = tostring(text or "") lazy(function() local hf = holder(24) reg(hf, "", true)
-            local w = textW(string.upper(text), 11, F_BOLD)
-            label(hf, {Text = string.upper(text), Position = UDim2.fromOffset(10, 4), Size = UDim2.fromOffset(w + 4, 16), Font = F_BOLD, TextSize = 11, TextColor3 = T.dim, TextTruncate = Enum.TextTruncate.None})
-            new("Frame", {Position = UDim2.new(0, 10 + w + 12, 0, 12), Size = UDim2.new(1, -(10 + w + 22), 0, 1), BackgroundColor3 = T.line, BorderSizePixel = 0}, hf)
+            text = tostring(text or "")
+            lazy(function()
+                curBody = nil
+                local hf = holder(26) reg(hf, "", true)
+                label(hf, {Text = string.upper(text), Position = UDim2.fromOffset(8, 6), Size = UDim2.new(1, -16, 0, 16), Font = F_BOLD, TextSize = 11, TextColor3 = T.dim, TextTruncate = Enum.TextTruncate.None})
+                local bh = holder(0, true)
+                local sec = new("Frame", {Name = "SectionBody", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.card, BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false}, bh)
+                corner(sec, 14) stroke(sec, T.stroke, 1, 0.3)
+                new("UIPadding", {PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6)}, sec)
+                new("UIListLayout", {Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder}, sec)
+                sec.ChildAdded:Connect(function(c) if c:IsA("GuiObject") then sec.Visible = true end end)
+                curBody = sec
             end)
         end
         function K:Divider()
@@ -1707,8 +1725,9 @@ function Sphinx:CreateWindow(C)
             -- Desain toggle: kartu gelap + judul/deskripsi di kiri + kotak centang 24x24 di kanan.
             lazy(function()
                 local hf = holder(44, true) reg(hf, o.Title)
-                local f = new("TextButton", {Name = "Toggle", Size = UDim2.new(1, 0, 0, 44), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = TOG.bg, BackgroundTransparency = 0.3, BorderSizePixel = 0, Text = "", AutoButtonColor = false, Active = true}, hf)
-                corner(f, 14) stroke(f, TOG.stroke, 1, 0)
+                local f = new("TextButton", {Name = "Toggle", Size = UDim2.new(1, 0, 0, 44), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = curBody and T.hover or TOG.bg, BackgroundTransparency = curBody and 1 or 0.3, BorderSizePixel = 0, Text = "", AutoButtonColor = false, Active = true}, hf)
+                local baseT, hoverT = curBody and 1 or 0.3, curBody and 0.55 or 0.15
+                corner(f, curBody and 10 or 14) if not curBody then stroke(f, TOG.stroke, 1, 0) end
                 new("UIPadding", {PaddingBottom = UDim.new(0, 11)}, f)
                 local tx = new("Frame", {Name = "Text", Position = UDim2.fromOffset(14, 11), Size = UDim2.new(1, -54, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, BorderSizePixel = 0}, f)
                 label(tx, {Name = "ToggleTitle", Text = tostring(o.Title or flag or "Toggle"), Size = UDim2.new(1, 0, 0, 20), Font = F_BOLD, TextSize = 14, TextColor3 = TOG.text})
@@ -1720,8 +1739,8 @@ function Sphinx:CreateWindow(C)
                 local boxEdge = stroke(box, TOG.boxEdge, 1, 0)
                 local chk = new("Frame", {Name = "Check", Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = TOG.check, BorderSizePixel = 0, ZIndex = 4}, box)
                 corner(chk, 8)
-                f.MouseEnter:Connect(function() f.BackgroundTransparency = 0.15 end)
-                f.MouseLeave:Connect(function() f.BackgroundTransparency = 0.3 end)
+                f.MouseEnter:Connect(function() f.BackgroundTransparency = hoverT end)
+                f.MouseLeave:Connect(function() f.BackgroundTransparency = baseT end)
                 paintFn = function(on)
                     local ts, info = game:GetService("TweenService"), TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
                     ts:Create(box, info, {BackgroundColor3 = on and T.accent or TOG.boxOff}):Play()
@@ -1748,15 +1767,12 @@ function Sphinx:CreateWindow(C)
                 if not silent and changed then fire(o.Callback, v) end
             end
             lazy(function()
-                local f = card(nil, false, o.Title, {10, 12, 14, 14})
-                new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, f)
+                local f = card(nil, false, o.Title, {10, 10, 14, 14})
                 local col, headL, descL = textCol(f, o.Title or flag or "Slider", o.Desc, 0)
-                col.LayoutOrder = 1
-                headL.Size = UDim2.new(1, -60, 0, 18)
-                if descL then descL.Size = UDim2.new(1, -60, 0, 0) end
-                -- Nilai ditulis di baris judul: 1 label saja.
-                local vl = label(col, {Name = "Value", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 56, 0, 18), TextXAlignment = Enum.TextXAlignment.Right, Font = F_BOLD, TextSize = 12, TextColor3 = T.dim})
-                local bar = new("TextButton", {Name = "SliderBar", Text = "", AutoButtonColor = false, Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = 2}, f)
+                col.Size = UDim2.new(0.42, 0, 0, 0)
+                -- Satu baris: judul | slider | nilai (gaya wings)
+                local vl = label(f, {Name = "Value", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 44, 0, 18), TextXAlignment = Enum.TextXAlignment.Right, Font = F_BOLD, TextSize = 12, TextColor3 = T.dim})
+                local bar = new("TextButton", {Name = "SliderBar", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -52, 0, 1), Size = UDim2.new(0.58, -52, 0, 16), BackgroundTransparency = 1, BorderSizePixel = 0}, f)
                 local rail = new("Frame", {Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = Color3.fromRGB(46, 46, 52), BorderSizePixel = 0}, bar)
                 corner(rail, 2)
                 local fill = new("Frame", {Name = "SliderFill", BackgroundColor3 = T.accent, BorderSizePixel = 0, ZIndex = 2}, rail)
