@@ -423,6 +423,22 @@ local function fadeLine(parent, props, vertical)
     new("UIGradient", {Rotation = vertical and 90 or 0, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, e), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, e)})}, f)
     return f
 end
+-- ====== DISCORD ======
+local DISCORD_CODE = "3zFhsG2kQ"
+local DISCORD_INVITE = "https://discord.gg/" .. DISCORD_CODE
+-- Salin link invite; bila Discord desktop terbuka, coba juga munculkan dialog gabung lewat RPC lokal.
+local function joinDiscord(notify)
+    local copied = pcall(function() setclipboard(DISCORD_INVITE) end)
+    local req = request or http_request or (syn and syn.request)
+    if req then
+        pcall(function()
+            req({Url = "http://127.0.0.1:6463/rpc?v=1", Method = "POST",
+                Headers = {["Content-Type"] = "application/json", Origin = "https://discord.com"},
+                Body = Http:JSONEncode({cmd = "INVITE_BROWSER", args = {code = DISCORD_CODE}, nonce = Http:GenerateGUID(false)})})
+        end)
+    end
+    notify("Discord", copied and "Link disalin ke clipboard" or DISCORD_INVITE, "ok", 4)
+end
 -- ====== TRANSLATE ID / EN ======
 -- Teks bawaan pakai kamus; teks lain (judul/deskripsi fitur) diterjemahkan otomatis lewat Google Translate.
 local function setupLang(gui, tools, C)
@@ -555,17 +571,25 @@ local function setupLang(gui, tools, C)
             end
         end
     end
-    local function work()
-        while active < 6 and #queue > 0 do
+    local low, scheduled = {}, false -- low = antrean bahasa lawan (prioritas rendah)
+    local function takeBatch()
+        local src = (#queue > 0) and queue or low
+        if #src == 0 then return nil end
+        local to, batch, chars = src[1][2], {}, 0
+        local size = math.clamp(math.ceil(#src / 4), 6, 40) -- bagi rata supaya request paralel terpakai
+        while #src > 0 and #batch < size and src[1][2] == to and (#batch == 0 or chars + #src[1][1] < 1800) do
+            local job = table.remove(src, 1)
+            batch[#batch + 1] = job[1] chars = chars + #job[1]
+        end
+        return batch, to
+    end
+    local function pump()
+        while active < 8 and (#queue > 0 or #low > 0) do
             active = active + 1
             task.spawn(function()
-                while #queue > 0 and gui.Parent do
-                    local to, batch, chars = queue[1][2], {}, 0
-                    while #queue > 0 and #batch < 15 and queue[1][2] == to and chars + #queue[1][1] < 1400 do
-                        local job = table.remove(queue, 1)
-                        batch[#batch + 1] = job[1] chars = chars + #job[1]
-                    end
-                    if #batch == 0 then batch[1] = table.remove(queue, 1)[1] end
+                while gui.Parent do
+                    local batch, to = takeBatch()
+                    if not batch then break end
                     runBatch(batch, to)
                 end
                 active = active - 1
@@ -573,20 +597,31 @@ local function setupLang(gui, tools, C)
             end)
         end
     end
+    -- Tunda 0.1 dtk agar teks yang datang beruntun terkumpul dulu jadi satu batch.
+    local function work()
+        if scheduled then return end
+        scheduled = true
+        task.delay(0.1, function() scheduled = false pump() end)
+    end
+    local function want(src, to, lowPrio)
+        if not src:find("%a%a") or #src > 1000 or dict[to][src] then return end
+        local k = to .. "\1" .. src
+        if waiting[k] then return end
+        waiting[k] = true
+        local q = lowPrio and low or queue
+        q[#q + 1] = {src, to}
+        work()
+    end
     function paint(obj, it)
         local src = it.src
         local out = dict[lang][src]
-        if not out then
-            out = src
-            -- semua teks yang ada hurufnya diterjemahkan, termasuk nama fitur 1-2 kata
-            if src:find("%a%a") and #src <= 1000 and not waiting[lang .. "\1" .. src] then
-                waiting[lang .. "\1" .. src] = true
-                queue[#queue + 1] = {src, lang}
-                work()
-            end
-        end
+        if not out then out = src want(src, lang, false) end
         it.shown = out
         if obj[it.prop] ~= out then obj[it.prop] = out end
+    end
+    local function prefetch()
+        local other = lang == "id" and "en" or "id"
+        for _, it in pairs(items) do want(it.src, other, true) end
     end
     local function watch(obj)
         local prop
@@ -595,6 +630,7 @@ local function setupLang(gui, tools, C)
         if not prop or skip[obj.Name] or items[obj] then return end
         local it = {prop = prop, src = obj[prop], shown = obj[prop]}
         items[obj] = it
+        want(it.src, lang == "id" and "en" or "id", true)
         obj:GetPropertyChangedSignal(prop):Connect(function()
             local now = obj[prop]
             if now ~= it.shown and now ~= it.src then it.src = now paint(obj, it) end
@@ -611,20 +647,11 @@ local function setupLang(gui, tools, C)
         lang = lang == "id" and "en" or "id"
         refreshBtn()
         pcall(writefile, file, lang)
-        table.clear(waiting) table.clear(queue)
+        table.clear(waiting) table.clear(queue) table.clear(low)
         for obj, it in pairs(items) do paint(obj, it) end
+        prefetch()
     end)
-    task.delay(2, function()
-        local other = lang == "id" and "en" or "id"
-        for _, it in pairs(items) do
-            local src = it.src
-            if src:find("%a%a") and not dict[other][src] and not waiting[other .. "\1" .. src] then
-                waiting[other .. "\1" .. src] = true
-                queue[#queue + 1] = {src, other}
-            end
-        end
-        work()
-    end)
+    task.delay(0.5, prefetch)
     gui.DescendantAdded:Connect(function(o) task.defer(watch, o) end)
     for _, o in ipairs(gui:GetDescendants()) do watch(o) end
 end
@@ -1176,6 +1203,11 @@ function Sphinx:CreateWindow(C)
     new("Frame", {Size = UDim2.fromOffset(12, 2), Position = UDim2.fromOffset(8, 13), BackgroundColor3 = T.dim, BorderSizePixel = 0}, minB)
     local closeB = toolBtn(6) closeB.Name = "Close"
     for i = 1, 2 do new("Frame", {Size = UDim2.fromOffset(13, 2), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = T.dim, BorderSizePixel = 0, Rotation = (i == 1) and 45 or -45}, closeB) end
+    do
+        local dcB = toolBtn(4) dcB.Name = "Discord"
+        setIcon(new("ImageLabel", {Size = UDim2.fromOffset(16, 16), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, ImageColor3 = T.dim}, dcB), "discord")
+        dcB.MouseButton1Click:Connect(function() joinDiscord(notify) end)
+    end
     setupLang(gui, tools, C)
     local layers = new("Frame", {Name = "Layers", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true}, content)
     local popups = new("Frame", {Name = "Popups", Position = UDim2.fromOffset(0, 47), Size = UDim2.new(1, 0, 1, -47), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 40}, main)
@@ -2477,6 +2509,7 @@ function Sphinx:CreateWindow(C)
         buildingSys = false local gen = t:Accordion({Title = "General", Open = true})
         gen:Keybind({Title = "Menu key", Flag = "UI_MenuKey", Default = C.ToggleKey or Enum.KeyCode.RightShift, OnChange = function(k) if k then toggleKey = k end end})
         gen:Toggle({Title = "Watermark", Desc = "FPS, ping, dan jam di pojok kiri atas.", Flag = "UI_Watermark", Default = false, Callback = function(v) setWatermark(v) end})
+        gen:Button({Title = "Discord", Desc = "Gabung server Discord", Callback = function() joinDiscord(notify) end})
         gen:Button({Title = "Unload UI", Desc = "Tutup dan hapus window", Callback = function() gui:Destroy() end})
         -- Diagnostik manual (tanpa loop): bandingkan angka sebelum/sesudah dipakai lama. Kalau "GUI instances"
         -- atau "Connections" terus naik padahal tidak membuka apa-apa, ada yang bocor.
