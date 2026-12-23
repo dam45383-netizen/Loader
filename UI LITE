@@ -44,11 +44,13 @@ local BG_URL = gh("https://github.com/dam45383-netizen/Loader/blob/main/image_e0
 -- Semua warna flat: tanpa gradient, tanpa stroke per kartu, tanpa kartu transparan.
 -- UIStroke hanya dipakai 1x (tepi window). Kontras antar warna sudah cukup memisahkan elemen.
 -- Palet gaya wings
-local T = {bg = Color3.fromRGB(18, 17, 23), side = Color3.fromRGB(14, 14, 16), logoBg = Color3.fromRGB(7, 17, 31), card = Color3.fromRGB(30, 28, 38), card2 = Color3.fromRGB(38, 36, 48), hover = Color3.fromRGB(54, 52, 60), tabOn = Color3.fromRGB(56, 54, 60), stroke = Color3.fromRGB(29, 29, 33), stroke2 = Color3.fromRGB(29, 29, 33), line = Color3.fromRGB(27, 26, 35), text = Color3.fromRGB(228, 228, 234), dim = Color3.fromRGB(151, 150, 162), dimmer = Color3.fromRGB(104, 104, 115), scroll = Color3.fromRGB(64, 64, 72), accent = Color3.fromRGB(81, 124, 253), field = Color3.fromRGB(38, 36, 48), ok = Color3.fromRGB(48, 209, 88), bad = Color3.fromRGB(255, 69, 58), warn = Color3.fromRGB(255, 204, 0), tabBg = Color3.fromRGB(56, 54, 60), tabStroke = Color3.fromRGB(29, 29, 33), tabIdle = Color3.fromRGB(116, 116, 127), tabAct = Color3.fromRGB(228, 228, 234), groupTxt = Color3.fromRGB(104, 104, 115), sepLine = Color3.fromRGB(27, 26, 35), focus = Color3.fromRGB(54, 52, 60)}
+-- Palet modern (gelap netral, aksen indigo)
+-- Palet mengikuti referensi (ukur pixel)
+local T = {bg = Color3.fromRGB(27, 24, 30), side = Color3.fromRGB(21, 19, 20), logoBg = Color3.fromRGB(21, 19, 20), card = Color3.fromRGB(24, 22, 28), card2 = Color3.fromRGB(27, 26, 33), hover = Color3.fromRGB(38, 36, 44), tabOn = Color3.fromRGB(49, 43, 47), stroke = Color3.fromRGB(37, 35, 42), stroke2 = Color3.fromRGB(48, 46, 54), line = Color3.fromRGB(36, 34, 40), text = Color3.fromRGB(230, 224, 233), dim = Color3.fromRGB(140, 134, 140), dimmer = Color3.fromRGB(96, 90, 96), scroll = Color3.fromRGB(70, 66, 74), accent = Color3.fromRGB(79, 108, 198), field = Color3.fromRGB(27, 26, 33), ok = Color3.fromRGB(52, 211, 153), bad = Color3.fromRGB(248, 113, 113), warn = Color3.fromRGB(251, 191, 36), tabBg = Color3.fromRGB(49, 43, 47), tabStroke = Color3.fromRGB(37, 35, 42), tabIdle = Color3.fromRGB(110, 104, 110), tabAct = Color3.fromRGB(230, 224, 233), groupTxt = Color3.fromRGB(96, 90, 96), sepLine = Color3.fromRGB(36, 34, 40), focus = Color3.fromRGB(44, 40, 46)}
 local WHITE = Color3.new(1, 1, 1)
 -- Warna khusus toggle (desain dari dump CoreGui): kartu gelap transparan, kotak centang, teks terang.
-local TOG = {bg = Color3.fromRGB(30, 28, 38), stroke = Color3.fromRGB(29, 29, 33), boxOff = Color3.fromRGB(5, 9, 14), boxEdge = Color3.fromRGB(29, 29, 33),
-    text = Color3.fromRGB(228, 228, 234), dim = Color3.fromRGB(151, 150, 162), check = Color3.fromRGB(125, 135, 145)}
+local TOG = {bg = Color3.fromRGB(24, 22, 28), stroke = Color3.fromRGB(37, 35, 42), boxOff = Color3.fromRGB(115, 116, 122), boxEdge = Color3.fromRGB(37, 35, 42),
+    text = Color3.fromRGB(230, 224, 233), dim = Color3.fromRGB(140, 134, 140), check = Color3.fromRGB(230, 224, 233)}
 local function pickFont(name, fb)
     local ok, f = pcall(function() return Enum.Font[name] end)
     if ok and f then return f end
@@ -1083,8 +1085,8 @@ function Sphinx:CreateWindow(C)
         end
         local wrap = new("Frame", {Size = UDim2.new(1, 0, 0, 54), BackgroundTransparency = 1, LayoutOrder = -toastN, ZIndex = 201}, toastHolder)
         toastLive[#toastLive + 1] = wrap
-        local f = new("Frame", {Position = UDim2.new(1, 250, 0, 0), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(21, 21, 24), BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 202}, wrap)
-        corner(f, 8) stroke(f, Color3.fromRGB(36, 36, 36), 1, 0)
+        local f = new("Frame", {Position = UDim2.new(1, 250, 0, 0), Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.card, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 202}, wrap)
+        corner(f, 8) stroke(f, T.stroke, 1, 0)
         label(f, {Text = tostring(title or ""), Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 16), Font = F_BOLD, TextSize = 13, TextColor3 = col, ZIndex = 203})
         label(f, {Text = tostring(msg or ""), Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 0, 22), TextSize = 12, TextColor3 = T.dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 203})
         local bar = new("Frame", {AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = col, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 204}, f)
@@ -1120,11 +1122,11 @@ function Sphinx:CreateWindow(C)
     local sz0 = effSize()
     local shell = new("Frame", {Name = "DropShadowHolder", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromOffset(sz0.X, sz0.Y), Visible = false}, gui)
     local main = new("ImageLabel", {Name = "Main", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.side, BackgroundTransparency = C.GlassTransparency or 0.12, BorderSizePixel = 0, ClipsDescendants = true}, shell)
-    corner(main, 20)
+    corner(main, 16)
     -- tepi kaca: terang di kiri-atas, memudar ke kanan-bawah (gaya wings)
-    new("UIGradient", {Rotation = 45, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.5, 0.75), NumberSequenceKeypoint.new(1, 0.5)})}, stroke(main, Color3.fromRGB(160, 160, 178), 1.5, 0))
-    local bgImg = new("ImageLabel", {Name = "Background", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(1, 0, 1, -47), BackgroundTransparency = 1, BorderSizePixel = 0, Image = BG, ImageTransparency = C.BackgroundTransparency or 0.15, ScaleType = Enum.ScaleType.Fit, ZIndex = 0}, (function() local pn = new("Frame", {Name = "Panel", Position = UDim2.new(0, 168, 0, 0), Size = UDim2.new(1, -168, 1, 0), BackgroundColor3 = T.bg, BackgroundTransparency = (C.GlassTransparency or 0.12) + 0.15, BorderSizePixel = 0, ClipsDescendants = true}, main) corner(pn, 20) stroke(pn, T.stroke, 1, 0.5) return pn end)())
-    corner(bgImg, 20)
+    new("UIGradient", {Rotation = 45, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.5, 0.75), NumberSequenceKeypoint.new(1, 0.5)})}, stroke(main, T.stroke2, 1, 0.2))
+    local bgImg = new("ImageLabel", {Name = "Background", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(1, 0, 1, -47), BackgroundTransparency = 1, BorderSizePixel = 0, Image = BG, ImageTransparency = C.BackgroundTransparency or 0.15, ScaleType = Enum.ScaleType.Fit, ZIndex = 0}, (function() local pn = new("Frame", {Name = "Panel", Position = UDim2.new(0, 168, 0, 0), Size = UDim2.new(1, -168, 1, 0), BackgroundColor3 = T.bg, BackgroundTransparency = (C.GlassTransparency or 0.12) + 0.15, BorderSizePixel = 0, ClipsDescendants = true}, main) corner(pn, 14) stroke(pn, T.stroke, 1, 0.6) return pn end)())
+    corner(bgImg, 16)
     new("UIAspectRatioConstraint", {AspectRatio = C.BackgroundAspect or 0.667, AspectType = Enum.AspectType.FitWithinMaxSize, DominantAxis = Enum.DominantAxis.Height}, bgImg)
     -- Latar memudar dari kiri (gaya luaustack) supaya teks sidebar/konten tetap kontras.
     new("UIGradient", {Rotation = 35, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.4), NumberSequenceKeypoint.new(1, 0)})}, bgImg)
@@ -1172,7 +1174,7 @@ function Sphinx:CreateWindow(C)
     local badgeArea = new("Frame", {Name = "BottomTextArea", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -260, 1, 0), BackgroundTransparency = 1, ClipsDescendants = true}, bar)
     local verBadge = label(badgeArea, {Name = "BottomText", Text = "v" .. Sphinx.Version, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, BackgroundTransparency = 0, BackgroundColor3 = WHITE, TextColor3 = Color3.fromRGB(10, 10, 10), Font = F_XBOLD, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.None})
     corner(verBadge, 100) new("UIPadding", {PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 24), PaddingRight = UDim.new(0, 24)}, verBadge)
-    local infoPill = new("Frame", {Name = "Info", Visible = false, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(21, 21, 24), BorderSizePixel = 0}, bar)
+    local infoPill = new("Frame", {Name = "Info", Visible = false, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = T.card, BorderSizePixel = 0}, bar)
     corner(infoPill, 100) stroke(infoPill, T.stroke2, 1, 0)
     new("UIPadding", {PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}, infoPill)
     new("UIListLayout", {Padding = UDim.new(0, 5), FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, infoPill)
@@ -1297,7 +1299,7 @@ function Sphinx:CreateWindow(C)
     end
     local function ddBuild()
         if ddPanel then return end
-        ddPanel = new("Frame", {Name = "DropdownPanel", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, DD_W + 10, 0, 0), Size = UDim2.new(0, DD_W, 1, 0), BackgroundColor3 = Color3.fromRGB(21, 21, 24), BorderSizePixel = 0, ClipsDescendants = true, Active = true, Visible = false, ZIndex = 41}, popups)
+        ddPanel = new("Frame", {Name = "DropdownPanel", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, DD_W + 10, 0, 0), Size = UDim2.new(0, DD_W, 1, 0), BackgroundColor3 = T.card, BorderSizePixel = 0, ClipsDescendants = true, Active = true, Visible = false, ZIndex = 41}, popups)
         fadeLine(ddPanel, {Name = "LeftBorder", Size = UDim2.new(0, 1, 1, 0), ZIndex = 44}, true)
         ddSearch = searchBox(ddPanel, 6, {Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 26), TextSize = 12, ZIndex = 42})
         ddCount = label(ddPanel, {Text = "", Position = UDim2.fromOffset(10, 40), Size = UDim2.new(1, -106, 0, 22), TextSize = 12, TextColor3 = T.dim, ZIndex = 42})
@@ -1389,7 +1391,7 @@ function Sphinx:CreateWindow(C)
     layoutWin() bind(gui:GetPropertyChangedSignal("AbsoluteSize"), layoutWin)
     do
         local ghost = new("Frame", {Name = "Preview", Visible = false, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 200}, gui)
-        corner(ghost, 20) stroke(ghost, T.stroke2, 2, 0)
+        corner(ghost, 16) stroke(ghost, T.stroke2, 2, 0)
         new("Frame", {Position = UDim2.fromOffset(168, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = T.dimmer, BorderSizePixel = 0, ZIndex = 201}, ghost)
         new("Frame", {Position = UDim2.fromOffset(180, 46), Size = UDim2.new(1, -180, 0, 1), BackgroundColor3 = T.dimmer, BorderSizePixel = 0, ZIndex = 201}, ghost)
         local nextPos, nextSize = nil, nil
@@ -1547,8 +1549,8 @@ function Sphinx:CreateWindow(C)
     end
     -- Watermark kiri-atas (opsional, Settings > General): FPS | ping | jam. Loop hanya hidup bila window
     -- terbuka atau watermark aktif (1 Heartbeat bersama, teks diperbarui 1x/detik).
-    local wm = new("TextLabel", {Name = "Watermark", Visible = false, Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(21, 21, 24), BorderSizePixel = 0, Text = "", RichText = true, TextColor3 = T.dim, TextSize = 12, Font = F_BOLD, ZIndex = 120}, gui)
-    corner(wm, 8) stroke(wm, Color3.fromRGB(36, 36, 36), 1, 0) new("UIPadding", {PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}, wm)
+    local wm = new("TextLabel", {Name = "Watermark", Visible = false, Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = T.card, BorderSizePixel = 0, Text = "", RichText = true, TextColor3 = T.dim, TextSize = 12, Font = F_BOLD, ZIndex = 120}, gui)
+    corner(wm, 8) stroke(wm, T.stroke, 1, 0) new("UIPadding", {PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}, wm)
     function updateWatermark()
         local ping = 0
         pcall(function() ping = math.floor(game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() + 0.5) end)
@@ -1598,7 +1600,7 @@ function Sphinx:CreateWindow(C)
         end
         local function mkSection(parent)
             local sec = new("Frame", {Name = "SectionBody", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.card, BackgroundTransparency = 0.55, BorderSizePixel = 0, Visible = false}, parent)
-            corner(sec, 14) stroke(sec, T.stroke, 1, 0.5)
+            corner(sec, 14) stroke(sec, T.stroke, 1, 0.6)
             new("UIPadding", {PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6)}, sec)
             new("UIListLayout", {Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder}, sec)
             sec.ChildAdded:Connect(function(c) if c:IsA("GuiObject") then sec.Visible = true end end)
@@ -1623,7 +1625,7 @@ function Sphinx:CreateWindow(C)
             local flat = curBody ~= nil
             props.BackgroundTransparency = flat and 1 or 0.3
             if flat then props.BackgroundColor3 = T.hover end
-            local f = new(clickable and "TextButton" or "Frame", props, hf) corner(f, flat and 10 or 14)
+            local f = new(clickable and "TextButton" or "Frame", props, hf) corner(f, flat and 8 or 12)
             if not flat then stroke(f, T.stroke, 1, 0) end
             if clickable then
                 if flat then
@@ -1724,7 +1726,7 @@ function Sphinx:CreateWindow(C)
             if not hasDesc then
                 local hf = holder(36) reg(hf, o.Title)
                 local b = new("TextButton", {Name = "Button", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.card2, BackgroundTransparency = 0.4, Text = tostring(o.Title or "Button"), TextColor3 = T.text, Font = F_MED, TextSize = 14, AutoButtonColor = false, BorderSizePixel = 0}, hf)
-                corner(b, 10)
+                corner(b, 8)
                 b.MouseEnter:Connect(function() b.BackgroundTransparency = 0.15 end)
                 b.MouseLeave:Connect(function() b.BackgroundTransparency = 0.4 end)
                 b.MouseButton1Click:Connect(function() fire(o.Callback) end)
@@ -1780,7 +1782,7 @@ function Sphinx:CreateWindow(C)
                 local hf = holder(44, true) reg(hf, o.Title)
                 local f = new("TextButton", {Name = "Toggle", Size = UDim2.new(1, 0, 0, 44), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = curBody and T.hover or TOG.bg, BackgroundTransparency = curBody and 1 or 0.3, BorderSizePixel = 0, Text = "", AutoButtonColor = false, Active = true}, hf)
                 local baseT, hoverT = curBody and 1 or 0.3, curBody and 0.55 or 0.15
-                corner(f, curBody and 10 or 14) if not curBody then stroke(f, TOG.stroke, 1, 0) end
+                corner(f, curBody and 8 or 12) if not curBody then stroke(f, TOG.stroke, 1, 0) end
                 new("UIPadding", {PaddingBottom = UDim.new(0, 11)}, f)
                 local tx = new("Frame", {Name = "Text", Position = UDim2.fromOffset(14, 11), Size = UDim2.new(1, -54, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, BorderSizePixel = 0}, f)
                 label(tx, {Name = "ToggleTitle", Text = tostring(o.Title or flag or "Toggle"), Size = UDim2.new(1, 0, 0, 20), Font = F_MED, TextSize = 14, TextColor3 = TOG.text})
@@ -1826,11 +1828,11 @@ function Sphinx:CreateWindow(C)
                 -- Satu baris: judul | slider | nilai (gaya wings)
                 local vl = label(f, {Name = "Value", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 44, 0, 18), TextXAlignment = Enum.TextXAlignment.Right, Font = F_BOLD, TextSize = 12, TextColor3 = T.dim})
                 local bar = new("TextButton", {Name = "SliderBar", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -52, 0, 1), Size = UDim2.new(0.58, -52, 0, 16), BackgroundTransparency = 1, BorderSizePixel = 0}, f)
-                local rail = new("Frame", {Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = Color3.fromRGB(32, 31, 40), BorderSizePixel = 0}, bar)
+                local rail = new("Frame", {Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = Color3.fromRGB(38, 35, 40), BorderSizePixel = 0}, bar)
                 corner(rail, 2)
                 local fill = new("Frame", {Name = "SliderFill", BackgroundColor3 = T.accent, BorderSizePixel = 0, ZIndex = 2}, rail)
                 corner(fill, 2)
-                local knob = new("Frame", {Name = "SliderCircle", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Color3.fromRGB(148, 147, 152), BorderSizePixel = 0, ZIndex = 3}, bar)
+                local knob = new("Frame", {Name = "SliderCircle", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Color3.fromRGB(148, 147, 150), BorderSizePixel = 0, ZIndex = 3}, bar)
                 corner(knob, 7)
                 renderFn = function(v)
                     local a = (mx == mn) and 0 or (v - mn) / (mx - mn)
@@ -1879,7 +1881,7 @@ function Sphinx:CreateWindow(C)
                 local f = card(nil, false, o.Title, {0, 7, 0, 0})
                 textCol(f, o.Title or flag or "Textbox", o.Desc, 0, UDim2.fromOffset(12, 7)).Size = UDim2.new(0.55, -16, 0, 0)
                 local wrap = new("Frame", {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 7), Size = UDim2.new(0.42, 0, 0, 30), BackgroundColor3 = T.card2, BorderSizePixel = 0, ClipsDescendants = true}, f)
-                corner(wrap, 10) wrap.BackgroundTransparency = 0.35
+                corner(wrap, 8) wrap.BackgroundTransparency = 0.35
                 local box = new("TextBox", {Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Text = val, PlaceholderText = o.Placeholder or "Type here...", PlaceholderColor3 = T.dimmer, TextColor3 = T.text, Font = F_MED, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = o.ClearOnFocus or false, ClipsDescendants = true}, wrap)
                 boxRef = box
                 -- Fokus ditandai dengan warna latar (tanpa stroke).
@@ -1975,7 +1977,7 @@ function Sphinx:CreateWindow(C)
                 local col = textCol(f, o.Title or flag or "Dropdown", o.Desc, 0, UDim2.fromOffset(12, 7))
                 col.Size = UDim2.new(0.55, -16, 0, 0)
                 local selF = new("Frame", {Name = "SelectedDisplay", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 7), Size = UDim2.new(0.42, 0, 0, 30), BackgroundColor3 = T.card2, BorderSizePixel = 0}, f)
-                corner(selF, 10) selF.BackgroundTransparency = 0.35
+                corner(selF, 8) selF.BackgroundTransparency = 0.35
                 valL = label(selF, {Text = "", Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -30, 1, 0), Font = F_BOLD, TextSize = 12})
                 chevron(selF, {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(10, 10), Rotation = -90})
                 f.MouseButton1Click:Connect(openList) paintVal()
@@ -2276,7 +2278,7 @@ function Sphinx:CreateWindow(C)
                 if o_info and o_info ~= "" then
                     -- Tombol info (gaya luaustack): Tab({Info = "..."}) -> toast berisi keterangan tab.
                     pills.Size = UDim2.new(1, -58, 0, 26)
-                    local ib = new("TextButton", {Name = "InfoButton", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -15, 0, 8), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = T.bg, Text = "i", Font = F_XBOLD, TextSize = 13, TextColor3 = Color3.fromRGB(82, 168, 255), AutoButtonColor = false, ZIndex = 5}, page)
+                    local ib = new("TextButton", {Name = "InfoButton", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -15, 0, 8), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = T.bg, Text = "i", Font = F_XBOLD, TextSize = 13, TextColor3 = T.accent, AutoButtonColor = false, ZIndex = 5}, page)
                     corner(ib, 6) stroke(ib, T.tabStroke, 1, 0)
                     ib.MouseButton1Click:Connect(function() notify(name, o_info, "info", 6) end)
                 end
@@ -2608,57 +2610,5 @@ function Sphinx:CreateWindow(C)
         refreshCounts()
     end)
     return Window
-end
--- ====== AUTO FPS BOOST (jalan otomatis saat script dieksekusi) ======
-do
-    local env = (getgenv and getgenv()) or _G
-    if not env.__SPHINX_BOOST then
-        env.__SPHINX_BOOST = true
-        local Lighting = game:GetService("Lighting")
-        local function strip(o)
-            pcall(function()
-                if o:IsA("BasePart") then
-                    o.CastShadow = false
-                    o.Reflectance = 0
-                    if not o:IsA("Terrain") then o.Material = Enum.Material.SmoothPlastic end
-                elseif o:IsA("ParticleEmitter") or o:IsA("Trail") or o:IsA("Smoke") or o:IsA("Fire") or o:IsA("Sparkles") or o:IsA("PostEffect") then
-                    o.Enabled = false
-                elseif o:IsA("Beam") then
-                    o.Enabled = false
-                elseif o:IsA("Decal") then -- Texture juga turunan Decal
-                    o.Transparency = 1
-                elseif o:IsA("SurfaceAppearance") then
-                    o:Destroy()
-                elseif o:IsA("Explosion") then
-                    o.Visible = false
-                elseif o:IsA("Clouds") then
-                    o.Enabled = false
-                elseif o:IsA("Atmosphere") then
-                    o.Density = 0
-                end
-            end)
-        end
-        pcall(function() Lighting.GlobalShadows = false Lighting.FogEnd = 9e9 end)
-        pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01 end)
-        pcall(function()
-            local t = workspace.Terrain
-            t.WaterWaveSize, t.WaterWaveSpeed, t.WaterReflectance = 0, 0, 0
-        end)
-        pcall(function() sethiddenproperty(Lighting, "Technology", Enum.Technology.Compatibility) end)
-        pcall(function() sethiddenproperty(workspace.Terrain, "Decoration", false) end)
-        pcall(function() Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0, 0 end)
-        pcall(function() if setfpscap then setfpscap(999) end end)
-        workspace.DescendantAdded:Connect(strip)
-        Lighting.DescendantAdded:Connect(strip)
-        -- diproses bertahap supaya game tidak freeze
-        task.spawn(function()
-            for _, root in ipairs({Lighting, workspace}) do
-                for i, o in ipairs(root:GetDescendants()) do
-                    strip(o)
-                    if i % 500 == 0 then task.wait() end
-                end
-            end
-        end)
-    end
 end
 return Sphinx
