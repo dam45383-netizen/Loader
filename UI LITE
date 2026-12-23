@@ -1,4 +1,4 @@
-local Sphinx = {} Sphinx.Version = "1.3" local Players = game:GetService("Players")
+local Sphinx = {} Sphinx.Version = "1.4" local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService") local RunService = game:GetService("RunService")
 local Http = game:GetService("HttpService") local TextService = game:GetService("TextService")
 local Market = game:GetService("MarketplaceService") local TweenService = game:GetService("TweenService") local CFG = "config/Sphinx"
