@@ -47,7 +47,7 @@ local BG_URL = gh("https://github.com/dam45383-netizen/Loader/blob/main/image_e0
 -- Palet modern (gelap netral, aksen indigo)
 -- Palet mengikuti referensi (ukur pixel)
 -- Palet luaustack (dump CoreGui)
-local T = {bg = Color3.fromRGB(0, 0, 0), side = Color3.fromRGB(0, 0, 0), logoBg = Color3.fromRGB(20, 20, 20), card = Color3.fromRGB(20, 20, 20), card2 = Color3.fromRGB(28, 28, 28), hover = Color3.fromRGB(34, 34, 34), tabOn = Color3.fromRGB(10, 10, 10), stroke = Color3.fromRGB(31, 31, 31), stroke2 = Color3.fromRGB(46, 46, 46), line = Color3.fromRGB(70, 70, 70), text = Color3.fromRGB(237, 237, 237), dim = Color3.fromRGB(161, 161, 161), dimmer = Color3.fromRGB(92, 92, 92), scroll = Color3.fromRGB(70, 70, 70), accent = Color3.fromRGB(237, 237, 237), field = Color3.fromRGB(10, 10, 10), ok = Color3.fromRGB(48, 209, 88), bad = Color3.fromRGB(255, 69, 58), warn = Color3.fromRGB(255, 204, 0), tabBg = Color3.fromRGB(10, 10, 10), tabStroke = Color3.fromRGB(46, 46, 46), tabIdle = Color3.fromRGB(161, 161, 161), tabAct = Color3.fromRGB(237, 237, 237), groupTxt = Color3.fromRGB(92, 92, 92), sepLine = Color3.fromRGB(70, 70, 70), focus = Color3.fromRGB(46, 46, 46)}
+local T = {bg = Color3.fromRGB(0, 0, 0), side = Color3.fromRGB(0, 0, 0), logoBg = Color3.fromRGB(20, 20, 20), card = Color3.fromRGB(20, 20, 20), card2 = Color3.fromRGB(28, 28, 28), hover = Color3.fromRGB(34, 34, 34), tabOn = Color3.fromRGB(10, 10, 10), stroke = Color3.fromRGB(31, 31, 31), stroke2 = Color3.fromRGB(46, 46, 46), line = Color3.fromRGB(70, 70, 70), text = Color3.fromRGB(237, 237, 237), dim = Color3.fromRGB(161, 161, 161), dimmer = Color3.fromRGB(92, 92, 92), scroll = Color3.fromRGB(70, 70, 70), accent = Color3.fromRGB(237, 237, 237), field = Color3.fromRGB(10, 10, 10), ok = Color3.fromRGB(48, 209, 88), bad = Color3.fromRGB(255, 69, 58), warn = Color3.fromRGB(255, 204, 0), tabBg = Color3.fromRGB(58, 58, 58), tabStroke = Color3.fromRGB(58, 58, 58), tabIdle = Color3.fromRGB(161, 161, 161), tabAct = Color3.fromRGB(237, 237, 237), groupTxt = Color3.fromRGB(92, 92, 92), sepLine = Color3.fromRGB(70, 70, 70), focus = Color3.fromRGB(46, 46, 46), search = Color3.fromRGB(53, 53, 53), profile = Color3.fromRGB(10, 10, 10), stat = Color3.fromRGB(14, 14, 14), primary = Color3.fromRGB(70, 80, 202), primaryDown = Color3.fromRGB(58, 66, 180)}
 local WHITE = Color3.new(1, 1, 1)
 -- Warna khusus toggle (desain dari dump CoreGui): kartu gelap transparan, kotak centang, teks terang.
 local TOG = {bg = Color3.fromRGB(20, 20, 20), stroke = Color3.fromRGB(31, 31, 31), boxOff = Color3.fromRGB(40, 40, 40), boxEdge = Color3.fromRGB(46, 46, 46),
@@ -1122,33 +1122,33 @@ function Sphinx:CreateWindow(C)
     end
     local sz0 = effSize()
     local shell = new("Frame", {Name = "DropShadowHolder", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromOffset(sz0.X, sz0.Y), Visible = false}, gui)
-    local main = new("ImageLabel", {Name = "Main", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.side, BackgroundTransparency = C.GlassTransparency or 0.3, BorderSizePixel = 0, ClipsDescendants = true}, shell)
+    local main = new("ImageLabel", {Name = "Main", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.side, BackgroundTransparency = C.GlassTransparency or 0.05, BorderSizePixel = 0, ClipsDescendants = true}, shell)
     corner(main, 12)
     -- tepi kaca: terang di kiri-atas, memudar ke kanan-bawah (gaya wings)
     stroke(main, T.stroke, 1, 0)
-    local bgImg = new("ImageLabel", {Name = "Background", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(1, 0, 1, -47), BackgroundTransparency = 1, BorderSizePixel = 0, Image = BG, ImageTransparency = C.BackgroundTransparency or 0.15, ScaleType = Enum.ScaleType.Fit, ZIndex = 0}, (function() local pn = new("Frame", {Name = "Panel", Position = UDim2.new(0, 118, 0, 0), Size = UDim2.new(1, -118, 1, 0), BackgroundColor3 = T.bg, BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true}, main) return pn end)())
+    local bgImg = new("ImageLabel", {Name = "Background", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(1, 0, 1, -47), BackgroundTransparency = 1, BorderSizePixel = 0, Image = BG, ImageTransparency = C.BackgroundTransparency or 0.15, ScaleType = Enum.ScaleType.Fit, ZIndex = 0}, (function() local pn = new("Frame", {Name = "Panel", Position = UDim2.new(0, 140, 0, 0), Size = UDim2.new(1, -140, 1, 0), BackgroundColor3 = T.bg, BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true}, main) return pn end)())
     corner(bgImg, 12)
     new("UIAspectRatioConstraint", {AspectRatio = C.BackgroundAspect or 0.667, AspectType = Enum.AspectType.FitWithinMaxSize, DominantAxis = Enum.DominantAxis.Height}, bgImg)
     -- Latar memudar dari kiri (gaya luaustack) supaya teks sidebar/konten tetap kontras.
     new("UIGradient", {Rotation = 35, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.4), NumberSequenceKeypoint.new(1, 0)})}, bgImg)
-    local side = new("Frame", {Name = "Sidebar", Size = UDim2.new(0, 118, 1, -74), Position = UDim2.fromOffset(0, 37), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2}, main)
+    local side = new("Frame", {Name = "Sidebar", Size = UDim2.new(0, 140, 1, -74), Position = UDim2.fromOffset(0, 37), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2}, main)
     local top = new("Frame", {Name = "TopBar", Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, Active = true}, main)
     local logo = new("ImageLabel", {Name = "Logo", Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(10, 5), BackgroundTransparency = 1, BorderSizePixel = 0, Image = ICON, ScaleType = Enum.ScaleType.Crop}, top)
     corner(logo, 6) local titleText = C.Title or "Sphinx"
     if ICON == "" then label(logo, {Text = string.upper(string.sub(titleText, 1, 1)), Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 18}) end
-    local titleL = label(top, {Name = "HubTitle", Text = titleText, Position = UDim2.fromOffset(42, 0), Size = UDim2.fromOffset(130, 36), Font = F_BOLD, TextSize = 14})
+    local titleL = label(top, {Name = "HubTitle", Text = titleText, Position = UDim2.fromOffset(42, 0), Size = UDim2.fromOffset(130, 36), Font = F_BOLD, TextSize = 15})
     label(top, {Name = "PageTitle", Visible = false, Text = "", Position = UDim2.fromOffset(194, 0), Size = UDim2.new(0, 140, 1, 0), Font = F_BOLD, TextSize = 16})
     -- Versi: teks kecil abu-abu (bukan pill bergradient).
     local verL = label(top, {Name = "Version", Text = "v" .. Sphinx.Version, Position = UDim2.fromOffset(132, 10), Size = UDim2.fromOffset(44, 16), TextSize = 11, TextColor3 = T.dimmer, TextTruncate = Enum.TextTruncate.None})
-    verL.Visible = false
+    verL.Visible = true verL.BackgroundTransparency = 0 verL.BackgroundColor3 = T.tabAct verL.TextColor3 = T.bg verL.TextXAlignment = Enum.TextXAlignment.Center verL.AutomaticSize = Enum.AutomaticSize.X verL.Size = UDim2.fromOffset(0, 18) corner(verL, 100) new("UIPadding", {PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8)}, verL)
     local function fitTitle()
         local w = math.min(86, textW(titleL.Text, 14, F_BOLD) + 2)
-        verL.Position = UDim2.fromOffset(42 + w + 8, 10)
+        verL.Position = UDim2.fromOffset(42 + w + 8, 9)
     end
     fitTitle()
     local center = new("Frame", {Name = "TopText", Size = UDim2.new(1, -378, 1, 0), Position = UDim2.fromOffset(180, 0), BackgroundTransparency = 1}, top)
-    local footL = label(center, {Name = "TopBarText", Text = C.Footer or "", Size = UDim2.fromScale(1, 1), TextSize = 12, TextColor3 = T.dim})
-    label(center, {Name = "TopBarSubText", Visible = false, Text = C.SubTitle or "Sphinx Hub", Position = UDim2.fromOffset(0, 17), Size = UDim2.new(1, 0, 0, 15), TextSize = 12, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Center})
+    local footL = label(center, {Name = "TopBarText", Text = C.Footer or "", Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 0, 16), Font = F_BOLD, TextSize = 13, TextColor3 = T.text, TextXAlignment = Enum.TextXAlignment.Center})
+    label(center, {Name = "TopBarSubText", Visible = C.SubTitle ~= nil, Text = C.SubTitle or "", Position = UDim2.fromOffset(0, 19), Size = UDim2.new(1, 0, 0, 14), Font = F_MED, TextSize = 11, TextColor3 = T.dim, TextXAlignment = Enum.TextXAlignment.Center})
     if not C.Footer then
         task.spawn(function()
             local ok, info = pcall(function() return Market:GetProductInfo(game.PlaceId) end)
@@ -1161,17 +1161,17 @@ function Sphinx:CreateWindow(C)
     new("UIPadding", {PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6)}, tabScroll)
     new("UIListLayout", {Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder}, tabScroll)
     -- BottomBar 36px (gaya luaustack): profil di kiri, badge versi di tengah, FPS di kanan.
-    new("Frame", {Name = "SideSep", Size = UDim2.new(0, 1, 1, -73), Position = UDim2.fromOffset(118, 37), BackgroundColor3 = T.line, BorderSizePixel = 0, ZIndex = 3}, main)
+    new("Frame", {Name = "SideSep", Size = UDim2.new(0, 1, 1, -73), Position = UDim2.fromOffset(140, 37), BackgroundColor3 = T.line, BorderSizePixel = 0, ZIndex = 3}, main)
     new("Frame", {Name = "BottomSeparator", Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -37), BackgroundColor3 = T.line, BorderSizePixel = 0, ZIndex = 3}, main)
     local bar = new("Frame", {Name = "BottomBar", Size = UDim2.new(1, 0, 0, 36), Position = UDim2.new(0, 0, 1, -36), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 3}, main)
     local ufoot = new("Frame", {Name = "UserContainer", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1}, bar)
-    local avatar = new("ImageLabel", {Name = "Avatar", Size = UDim2.fromOffset(22, 22), Position = UDim2.fromOffset(8, 7), BackgroundColor3 = T.card2, BackgroundTransparency = 0, BorderSizePixel = 0, ImageColor3 = T.dim}, ufoot)
-    corner(avatar, 11) setIcon(avatar, "users")
-    local dot = new("Frame", {Name = "OnlineDot", Position = UDim2.fromOffset(22, 21), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = Color3.fromRGB(0, 230, 118), BorderSizePixel = 0, ZIndex = 4}, ufoot)
+    local avatar = new("ImageLabel", {Name = "Avatar", Size = UDim2.fromOffset(30, 30), Position = UDim2.fromOffset(8, 3), BackgroundColor3 = T.card2, BackgroundTransparency = 0, BorderSizePixel = 0, ImageColor3 = T.dim}, ufoot)
+    corner(avatar, 15) setIcon(avatar, "users")
+    local dot = new("Frame", {Name = "OnlineDot", Position = UDim2.fromOffset(28, 26), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = Color3.fromRGB(0, 230, 118), BorderSizePixel = 0, ZIndex = 4}, ufoot)
     corner(dot, 3) stroke(dot, T.bg, 1, 0)
-    label(ufoot, {Name = "Username", Text = SENSOR_NAME, Position = UDim2.fromOffset(38, 6), Size = UDim2.new(1, -44, 0, 14), TextSize = 12, Font = F_BOLD})
-    local tierL = label(ufoot, {Name = "Tier", Text = tostring(C.Tier or "Free"), Position = UDim2.fromOffset(38, 19), Size = UDim2.new(1, -44, 0, 12), Font = F_BOLD, TextSize = 10, TextColor3 = T.dim})
-    new("Frame", {Name = "UserSeparator", Visible = false, Position = UDim2.fromOffset(118, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = T.stroke, BorderSizePixel = 0}, bar)
+    label(ufoot, {Name = "Username", Text = SENSOR_NAME, Position = UDim2.fromOffset(46, 4), Size = UDim2.new(1, -52, 0, 14), TextSize = 13, Font = F_BOLD})
+    local tierL = label(ufoot, {Name = "Tier", Text = tostring(C.Tier or "Free"), Position = UDim2.fromOffset(46, 19), Size = UDim2.new(1, -52, 0, 12), Font = F_BOLD, TextSize = 10, TextColor3 = T.dim})
+    new("Frame", {Name = "UserSeparator", Visible = false, Position = UDim2.fromOffset(140, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = T.stroke, BorderSizePixel = 0}, bar)
     local badgeArea = new("Frame", {Name = "BottomTextArea", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -260, 1, 0), BackgroundTransparency = 1, ClipsDescendants = true}, bar)
     local verBadge = label(badgeArea, {Name = "BottomText", Text = "v" .. Sphinx.Version, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, BackgroundTransparency = 0, BackgroundColor3 = WHITE, TextColor3 = Color3.fromRGB(10, 10, 10), Font = F_XBOLD, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.None})
     corner(verBadge, 100) new("UIPadding", {PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 24), PaddingRight = UDim.new(0, 24)}, verBadge)
@@ -1188,13 +1188,13 @@ function Sphinx:CreateWindow(C)
     end
     refreshTier()
     fadeLine(main, {Name = "SidebarLine", Visible = false, Size = UDim2.new(0, 1, 1, 0), Position = UDim2.fromOffset(138, 0)}, true)
-    local content = new("Frame", {Name = "Content", Size = UDim2.new(1, -119, 1, -74), Position = UDim2.fromOffset(119, 37), BackgroundTransparency = 1}, main)
+    local content = new("Frame", {Name = "Content", Size = UDim2.new(1, -141, 1, -74), Position = UDim2.fromOffset(141, 37), BackgroundTransparency = 1}, main)
     -- Fade bawah konten (ContentFade gaya luaustack). Bukan Active, jadi tidak menelan klik.
-    local fadeB = new("Frame", {Name = "ContentFade", Visible = false, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 119, 1, -37), Size = UDim2.new(1, -119, 0, 22), BackgroundColor3 = T.bg, BorderSizePixel = 0, ZIndex = 6}, main)
+    local fadeB = new("Frame", {Name = "ContentFade", Visible = false, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 141, 1, -37), Size = UDim2.new(1, -141, 0, 22), BackgroundColor3 = T.bg, BorderSizePixel = 0, ZIndex = 6}, main)
     new("UIGradient", {Rotation = 90, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1)})}, fadeB)
     local tools = new("Frame", {Name = "Tools", Size = UDim2.new(0, 0, 0, 24), Position = UDim2.new(1, -8, 0, 6), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X}, top)
     new("UIListLayout", {Padding = UDim.new(0, 5), FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder}, tools)
-    local sbox = searchBox(tools, 5, {Name = "SearchBox", Size = UDim2.fromOffset(130, 24), BackgroundColor3 = T.field, BackgroundTransparency = 0, LayoutOrder = 3, TextSize = 12})
+    local sbox = searchBox(tools, 5, {Name = "SearchBox", Size = UDim2.fromOffset(130, 24), BackgroundColor3 = T.search, BackgroundTransparency = 0, LayoutOrder = 3, TextSize = 12})
     local function toolBtn(order)
         local b = new("TextButton", {Size = UDim2.fromOffset(24, 24), BackgroundColor3 = T.card2, BackgroundTransparency = 1, Text = "", AutoButtonColor = false, LayoutOrder = order}, tools)
         corner(b, 6)
@@ -1393,7 +1393,7 @@ function Sphinx:CreateWindow(C)
     do
         local ghost = new("Frame", {Name = "Preview", Visible = false, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 200}, gui)
         corner(ghost, 16) stroke(ghost, T.stroke2, 2, 0)
-        new("Frame", {Position = UDim2.fromOffset(118, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = T.dimmer, BorderSizePixel = 0, ZIndex = 201}, ghost)
+        new("Frame", {Position = UDim2.fromOffset(140, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = T.dimmer, BorderSizePixel = 0, ZIndex = 201}, ghost)
         new("Frame", {Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = T.dimmer, BorderSizePixel = 0, ZIndex = 201}, ghost)
         local nextPos, nextSize = nil, nil
         local function show(pos, size)
@@ -1716,11 +1716,11 @@ function Sphinx:CreateWindow(C)
             if o.Primary and not hasDesc then
                 -- Tombol utama: putih solid dengan teks gelap (tanpa transparansi).
                 local hf = holder(30) reg(hf, o.Title)
-                local b = flatButton(hf, o.Title or "Button", T.text)
-                b.TextColor3 = T.bg b.Size = UDim2.fromScale(1, 1)
-                b.MouseButton1Down:Connect(function() b.BackgroundColor3 = T.dim end)
-                b.MouseButton1Up:Connect(function() b.BackgroundColor3 = T.text end)
-                b.MouseLeave:Connect(function() b.BackgroundColor3 = T.text end)
+                local b = flatButton(hf, o.Title or "Button", T.primary)
+                b.TextColor3 = WHITE b.Size = UDim2.fromScale(1, 1)
+                b.MouseButton1Down:Connect(function() b.BackgroundColor3 = T.primaryDown end)
+                b.MouseButton1Up:Connect(function() b.BackgroundColor3 = T.primary end)
+                b.MouseLeave:Connect(function() b.BackgroundColor3 = T.primary end)
                 b.MouseButton1Click:Connect(function() fire(o.Callback) end)
                 return {Fire = function() fire(o.Callback) end, SetTitle = function(_, t) b.Text = tostring(t) end}
             end
@@ -1738,6 +1738,52 @@ function Sphinx:CreateWindow(C)
             chevron(f, {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 4), ImageColor3 = T.dim})
             f.MouseButton1Click:Connect(function() fire(o.Callback) end)
             return {Fire = function() fire(o.Callback) end, SetTitle = function(_, t) head.Text = tostring(t) end}
+        end
+        function K:Profile(o)
+            o = o or {}
+            return lazy(function()
+                local hf = holder(88) reg(hf, tostring(o.Name or ""), true)
+                local f = new("Frame", {Name = "Profile", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.profile, BorderSizePixel = 0, ClipsDescendants = true}, hf)
+                corner(f, 12) stroke(f, T.stroke2, 1, 0)
+                if o.Banner then
+                    local bn = new("ImageLabel", {Name = "Banner", Size = UDim2.new(0.6, 0, 1, 0), Position = UDim2.new(0.4, 0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Image = tostring(o.Banner), ImageTransparency = 0.25, ScaleType = Enum.ScaleType.Crop, ZIndex = 1}, f)
+                    new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.3), NumberSequenceKeypoint.new(1, 0)})}, bn)
+                end
+                local av = new("ImageLabel", {Name = "Avatar", Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(16, 18), BackgroundColor3 = T.card2, BorderSizePixel = 0, ImageColor3 = T.dim, ZIndex = 3}, f)
+                corner(av, 26) setIcon(av, o.Icon or "users")
+                label(f, {Name = "ProfileName", Text = tostring(o.Name or "Player"), Position = UDim2.fromOffset(84, 22), Size = UDim2.new(0.6, 0, 0, 20), Font = F_XBOLD, TextSize = 16, ZIndex = 3})
+                label(f, {Name = "ProfileHandle", Text = tostring(o.Handle or ""), Position = UDim2.fromOffset(84, 44), Size = UDim2.new(0.6, 0, 0, 14), Font = F_MED, TextSize = 12, TextColor3 = T.dim, ZIndex = 3})
+                if o.BannerText then
+                    label(f, {Name = "BannerText", Text = tostring(o.BannerText), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -12), Size = UDim2.new(0.5, 0, 0, 16), TextXAlignment = Enum.TextXAlignment.Right, Font = F_XBOLD, TextSize = 12, ZIndex = 3})
+                end
+                return {}
+            end)
+        end
+        -- Grid statistik: o.Items = {{Icon=, Label=, Value=}, ...}, o.Columns (default 3)
+        function K:Stats(o)
+            o = o or {}
+            local items = o.Items or {}
+            local cols = math.max(1, o.Columns or 3)
+            local rowH = o.RowHeight or 56
+            return lazy(function()
+                local rows = math.max(1, math.ceil(#items / cols))
+                local hf = holder(rows * rowH) reg(hf, "", true)
+                local g = new("Frame", {Name = "Stats", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.stat, BorderSizePixel = 0, ClipsDescendants = true}, hf)
+                corner(g, 12) stroke(g, T.stroke2, 1, 0)
+                new("UIGridLayout", {CellSize = UDim2.new(1 / cols, 0, 0, rowH), CellPadding = UDim2.fromOffset(0, 0), SortOrder = Enum.SortOrder.LayoutOrder}, g)
+                for i, it in ipairs(items) do
+                    local cell = new("Frame", {Name = "Stat", BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = i}, g)
+                    stroke(cell, T.stroke2, 1, 0)
+                    local tx = 12
+                    if it.Icon then
+                        local ic = new("ImageLabel", {Size = UDim2.fromOffset(13, 13), Position = UDim2.fromOffset(12, 11), BackgroundTransparency = 1, ImageColor3 = T.dimmer}, cell)
+                        setIcon(ic, it.Icon) tx = 31
+                    end
+                    label(cell, {Name = "StatLabel", Text = tostring(it.Label or ""), Position = UDim2.fromOffset(tx, 9), Size = UDim2.new(1, -tx - 8, 0, 14), Font = F_MED, TextSize = 12, TextColor3 = T.dimmer})
+                    label(cell, {Name = "StatValue", Text = tostring(it.Value or ""), Position = UDim2.fromOffset(12, 28), Size = UDim2.new(1, -20, 0, 20), Font = F_XBOLD, TextSize = 15, TextColor3 = T.text})
+                end
+                return {}
+            end)
         end
         function K:Button(o)
             o = o or {}
@@ -2222,21 +2268,21 @@ function Sphinx:CreateWindow(C)
         else
             listOrder = listOrder + 1 order = listOrder
         end
-        local btnFrame = new("Frame", {Name = "Tab", Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = T.tabBg, BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = order}, tabScroll)
-        corner(btnFrame, 6)
+        local btnFrame = new("Frame", {Name = "Tab", Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = T.tabBg, BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = order}, tabScroll)
+        corner(btnFrame, 8)
         local tstroke = stroke(btnFrame, T.tabStroke, 1, 1)
         local ind = new("Frame", {Name = "Indicator", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = T.tabAct, BorderSizePixel = 0, Visible = false, ZIndex = 3}, btnFrame)
         corner(ind, 100)
-        local iconL = new("ImageLabel", {Name = "TabIcon", Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(8, 5), BackgroundTransparency = 1, ImageColor3 = T.tabIdle}, btnFrame)
+        local iconL = new("ImageLabel", {Name = "TabIcon", Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(10, 8), BackgroundTransparency = 1, ImageColor3 = T.tabIdle}, btnFrame)
         local letter = nil
         if isImageSpec(o.Icon) then
             setIcon(iconL, o.Icon)
         else
             local txt = (type(o.Icon) == "string" and o.Icon ~= "") and o.Icon or string.upper(string.sub(name, 1, 1))
             if #txt > 2 and txt:match("^[%a][%w%-_:/]+$") then txt = string.upper(string.sub(name, 1, 1)) end
-            letter = label(btnFrame, {Text = txt, Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(24, 26), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 12, TextColor3 = T.tabIdle, TextTruncate = Enum.TextTruncate.None})
+            letter = label(btnFrame, {Text = txt, Position = UDim2.fromOffset(6, 0), Size = UDim2.fromOffset(24, 34), TextXAlignment = Enum.TextXAlignment.Center, Font = F_BOLD, TextSize = 12, TextColor3 = T.tabIdle, TextTruncate = Enum.TextTruncate.None})
         end
-        local nameL = label(btnFrame, {Name = "TabName", Text = name, Position = UDim2.fromOffset(30, 0), Size = UDim2.new(1, -52, 1, 0), Font = F_MED, TextSize = 13, TextColor3 = T.tabIdle})
+        local nameL = label(btnFrame, {Name = "TabName", Text = name, Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -60, 1, 0), Font = F_MED, TextSize = 14, TextColor3 = T.tabIdle})
         local count = label(btnFrame, {Name = "TabCount", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, 22, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, Font = F_BOLD, TextSize = 11, TextColor3 = T.dimmer, Visible = false})
         local badgeF = new("Frame", {Name = "TabBadge", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 9), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = T.bad, BorderSizePixel = 0, ZIndex = 3, Visible = false}, btnFrame)
         corner(badgeF, 8)
