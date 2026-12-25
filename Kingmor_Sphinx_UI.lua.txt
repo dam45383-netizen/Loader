@@ -115437,7 +115437,7 @@ do
     assert(type(src) == "string", "[Sphinx] gagal mengunduh UI LITE")
     local n1, n2, n3 = 0, 0, 0
     src, n1 = src:gsub("settingsApi = buildSettings%(%)", "settingsApi = nil")
-    src, n2 = src:gsub("dcB%.MouseButton1Click:Connect%(function%(%) join" .. "Dis" .. "cord%(notify%) end%)", "dcB.Visible = false")
+    src, n2 = src:gsub("dcB%.MouseButton1Click:Connect%(function%(%) join" .. "Discord%(notify%) end%)", "dcB.Visible = false")
     src, n3 = src:gsub('ICONS%[ic%] ~= nil or ic:find%("rbx"%) or ic:find%("http"%)', 'ICONS[ic] ~= nil or ic:find("rbx") or ic:find("http") or ic:find("/")')
     if n1 == 0 then warn("[Sphinx] patch tab settings dilewati") end
     if n2 == 0 then warn("[Sphinx] patch topbar dilewati") end
@@ -115526,7 +115526,13 @@ do
   local function getTab(name)
     name = tostring(name or "MAIN")
     if not tabs[name] then
-      tabs[name] = win:Tab({Title = name, Icon = tabIcon(name)})
+      local ok, tab = pcall(function() return win:Tab({Title = name, Icon = tabIcon(name)}) end)
+      if not ok then
+        warn("[Sphinx] Tab " .. name .. " gagal: " .. tostring(tab))
+        local ok2, tab2 = pcall(function() return win:Tab({Title = name, Icon = TAB_BUILTIN[name] or "home"}) end)
+        if ok2 then tab = tab2 else warn("[Sphinx] Tab " .. name .. " retry gagal: " .. tostring(tab2)) tab = nil end
+      end
+      tabs[name] = tab
       accCache[name] = {}
     end
     return tabs[name]
@@ -115540,7 +115546,12 @@ do
       curAcc = accCache[tabName][title]
       return curAcc
     end
-    local acc = t:Accordion({Title = title, Icon = secIcon(title), Open = open ~= false})
+    local okAcc, acc = pcall(function() return t:Accordion({Title = title, Icon = secIcon(title), Open = open ~= false}) end)
+    if not okAcc then
+      warn("[Sphinx] Accordion " .. title .. " gagal: " .. tostring(acc))
+      local ok2, acc2 = pcall(function() return t:Accordion({Title = title, Open = open ~= false}) end)
+      if ok2 then acc = acc2 else warn("[Sphinx] Accordion " .. title .. " retry gagal: " .. tostring(acc2)) acc = {} end
+    end
     acc.Card = {}
     acc.AddSub = function() return true end
     acc.HideExpander = function() return true end
@@ -115551,6 +115562,21 @@ do
   local function target()
     if curAcc then return curAcc end
     return getAcc("General", true)
+  end
+  local function create(kind, cfg)
+    local acc = target()
+    if type(acc) ~= "table" and type(acc) ~= "userdata" then return nil end
+    local fn = acc[kind]
+    if type(fn) ~= "function" then
+      warn("[Sphinx] " .. kind .. " " .. tostring(cfg and cfg.Title) .. " tidak ada di accordion")
+      return nil
+    end
+    local ok, st = pcall(function() return fn(acc, cfg) end)
+    if not ok then
+      warn("[Sphinx] " .. kind .. " " .. tostring(cfg and cfg.Title) .. " gagal: " .. tostring(st))
+      return nil
+    end
+    return st
   end
   local function makeHandle(initial, callback, toComponent, fromComponent, convertIn)
     local h = {val = initial, Card = {}, _st = nil, _suppress = false}
@@ -115612,6 +115638,11 @@ do
     })
     tabs, accCache = {}, {}
     curTabName, curAcc = nil, nil
+    for _, tabName in ipairs({"MAIN", "KEYS", "SETTINGS", "VISUALS", "STEAL"}) do
+      local okTab, errTab = pcall(getTab, tabName)
+      if not okTab then warn("[Sphinx] precreate tab " .. tabName .. " gagal: " .. tostring(errTab)) end
+    end
+    curTabName, curAcc = nil, nil
     layoutMode, identityMode = "TOP", "PLAYER"
     backgroundSet, lockedState, uiScaleState, xmasState = 1, false, 100, false
     local themeProxy = setmetatable({}, {
@@ -115627,21 +115658,26 @@ do
   W.SetCategory = function(a, b)
     local name = shift(a, b)
     curTabName = tostring(name or "MAIN")
-    getTab(curTabName)
+    local ok, err = pcall(getTab, curTabName)
+    if not ok then warn("[Sphinx] SetCategory " .. curTabName .. " gagal: " .. tostring(err)) end
     curAcc = nil
   end
   W.Section = function(a, b)
     local title = shift(a, b)
-    return getAcc(title, true)
+    local ok, acc = pcall(getAcc, title, true)
+    if not ok then warn("[Sphinx] Section " .. tostring(title) .. " gagal: " .. tostring(acc)) return curAcc end
+    return acc
   end
   W.Group = function(a, b, c)
     local title, open = shift(a, b, c)
-    return getAcc(title, open == true)
+    local ok, acc = pcall(getAcc, title, open == true)
+    if not ok then warn("[Sphinx] Group " .. tostring(title) .. " gagal: " .. tostring(acc)) return curAcc end
+    return acc
   end
   W.Toggle = function(a, b, c, d, e, f)
     local title, default, callback = shift(a, b, c, d, e, f)
     local h = makeHandle(default == true, callback, nil, boolIn, boolIn)
-    h._st = target():Toggle({
+    h._st = create("Toggle", {
       Title = tostring(title or "Toggle"),
       Default = h.val,
       Callback = h._cb,
@@ -115657,7 +115693,7 @@ do
     if cur > mx then cur = mx end
     step = tonumber(step) or ((mx - mn) <= 2 and 0.05 or 1)
     local h = makeHandle(cur, callback)
-    h._st = target():Slider({
+    h._st = create("Slider", {
       Title = tostring(title or "Slider"),
       Min = mn,
       Max = mx,
@@ -115680,7 +115716,7 @@ do
     for _, v in ipairs(list) do if v == current then found = true break end end
     if not found then current = list[1] end
     local h = makeHandle(current, callback)
-    h._st = target():Dropdown({
+    h._st = create("Dropdown", {
       Title = tostring(title or "Select"),
       Options = list,
       Default = current,
@@ -115697,7 +115733,7 @@ do
       function(v) return v and o2 or o1 end,
       function(v) return v == o2 end,
       function(v) if type(v) == "string" then return v == o2 end return v == true end)
-    h._st = target():Dropdown({
+    h._st = create("Dropdown", {
       Title = tostring(title or (o1 .. " / " .. o2)),
       Options = {o1, o2},
       Default = isSel and o2 or o1,
@@ -115717,7 +115753,7 @@ do
   W.PickRow = function(a, b, c, d)
     local name, enabled, callback = shift(a, b, c, d)
     local h = makeHandle(enabled == true, callback, nil, boolIn, boolIn)
-    h._st = target():Toggle({
+    h._st = create("Toggle", {
       Title = tostring(name or "Pick"),
       Default = h.val,
       Callback = h._cb,
@@ -115728,7 +115764,7 @@ do
     local title, key, callback = shift(a, b, c, d, e)
     local k = toKeyCode(key)
     local h = makeHandle(k, callback, nil, nil, toKeyCode)
-    h._st = target():Keybind({
+    h._st = create("Keybind", {
       Title = tostring(title or "Keybind"),
       Default = k,
       Callback = function() end,
@@ -115739,7 +115775,7 @@ do
   W.Bind = W.KeyBind
   W.Button = function(a, b, c, d)
     local title, callback = shift(a, b, c, d)
-    local st = target():Button({
+    local st = create("Button", {
       Title = tostring(title or "Button"),
       Callback = function() fire(callback) end,
     })
@@ -115751,9 +115787,9 @@ do
     local x, y = shift(a, b, c)
     if not win then return end
     if y == nil then
-      win:Notify("Sphinx", tostring(x or ""), "info", 4)
+      pcall(function() win:Notify("Sphinx", tostring(x or ""), "info", 4) end)
     else
-      win:Notify(tostring(x or ""), tostring(y or ""), "info", 4)
+      pcall(function() win:Notify(tostring(x or ""), tostring(y or ""), "info", 4) end)
     end
   end
   W.Backgrounds = function(a, b, c, d)
@@ -115774,7 +115810,7 @@ do
       function(v) return "Background " .. tostring(v) end,
       function(v) return tonumber(tostring(v):match("%d+")) or cur end,
       function(v) return tonumber(v) or tonumber(tostring(v):match("%d+")) or cur end)
-    h._st = target():Dropdown({
+    h._st = create("Dropdown", {
       Title = "Background",
       Options = options,
       Default = "Background " .. cur,
