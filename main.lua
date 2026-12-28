@@ -1062,6 +1062,7 @@ local GAMES = {
 [2753915549] = repo("SphinxBF.lua"),
 [4442272183] = repo("SphinxBF.lua"),
 [7449423635] = repo("SphinxBF.lua"),
+[96713292621821] = repo("SADP.lua"),
 }
 local NEXCAT_GAMES = {
 [120413462077800] = repoNex("Spider Arm.lua"),
