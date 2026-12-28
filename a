@@ -1387,7 +1387,7 @@ local function images(v1)
 local v2 = ReplicatedStorage.Assets.OreIcons:FindFirstChild(v1)
 return v2 and v2.Image or ""
 end
-(function()
+;(function()
 local v1 = {
 Ores = "gem",
 Ore = "gem",
@@ -1662,7 +1662,7 @@ v11(v.DescendantAdded, v13)
 end
 end
 end)()
-v13()
+;v13()
 local QuestsSection = FarmTab:CreateSection({ Name = "Quests", Side = "Left" })
 local QuestToggle = QuestsSection:AddToggle({ Name = "Auto Quest", Flag = "Quest", Value = false })
 local v82 = { Bard = "BardGuitar" }
@@ -1906,7 +1906,7 @@ Callback = function()
 State.sellNow = true
 end,
 })
-(function()
+;(function()
 local Traits, Runes, TraitDisplay = require(Shared.Data.Traits), require(Shared.Data.Runes), require(Shared.Data.TraitDisplay)
 local list, v5 = {}, {}
 for k, v in Traits do
@@ -2532,7 +2532,7 @@ v164()
 OwnPresetDropdown.Set(nil)
 end,
 })
-(function()
+;(function()
 local v1 = {}
 local zero = Vector3.zero
 local function zone(v1_2)
@@ -3224,7 +3224,7 @@ return v183(3, function()
 return v184(v1)
 end) == true
 end
-(function()
+;(function()
 local favoritesPath = "the forge/favorites.json"
 local v2, v3, v4 = {}, {}, 0
 pcall(function()
@@ -3802,7 +3802,7 @@ local ok, result = pcall(v1.Condition, LocalPlayer)
 return ok and result == true
 end
 v217 = 0
-(function()
+;(function()
 local pickaxesPath = "the forge/pickaxes.json"
 local v2 = { islands = {}, tried = {} }
 for k, v in {
@@ -4429,7 +4429,7 @@ State.answer = table.pack(RuneService:PurchaseAttach(v1, v9):await())
 task.wait(1)
 return State.answer[2] ~= nil and State.answer[2] ~= false
 end)
-(function()
+;(function()
 local v1 = {}
 local function v2(v1)
 local v2 = {}
@@ -5065,7 +5065,7 @@ Callback = function()
 v242 = nil
 end,
 })
-(function()
+;(function()
 local ServerSection = TeleportTab:CreateSection({ Name = "Server", Side = "Right" })
 ServerSection:AddToggle({ Name = "Auto Hop", Description = "When your rocks and mobs are gone", Flag = "Hop", Value = false })
 ServerSection:AddSlider({ Name = "After", Min = 1, Max = 30, Value = 5, Format = "%s min", Flag = "HopAfter" })
@@ -5393,7 +5393,7 @@ local VirtualUser = game:GetService("VirtualUser")
 VirtualUser:CaptureController()
 VirtualUser:ClickButton2(Vector2.new())
 end)
-(function()
+;(function()
 v13()
 local WebhookSection = WebhookTab:CreateSection({ Name = "Webhook", Side = "Left" })
 WebhookSection:AddTextbox({ Name = "URL", Placeholder = "https://discord.com/api/webhooks/…", Value = "", Flag = "HookLink" })
@@ -6293,7 +6293,7 @@ end
 end)
 end
 end)
-(function()
+;(function()
 v13()
 local ClaimSection = RewardsTab:CreateSection({ Name = "Claim", Side = "Left" })
 ClaimSection:AddToggle({ Name = "Auto Claim", Flag = "Claim", Value = false })
@@ -6645,7 +6645,7 @@ end)
 end)()
 v13()
 theForge:AutoSave("autosave")
-(function()
+;(function()
 local v1_2, v2, v3 = { kind = "boolean" }, { kind = "text" }, { kind = "color" }
 local function v4(...)
 return { kind = "one", list = { ... } }
