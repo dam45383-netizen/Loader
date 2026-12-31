@@ -1,354 +1,77 @@
--- This File Was Protected By Veilcastor v1.0
-
-
-
-local function _vc_dfYyJG()
-  local s = 39
-  for i = 1, 14 do
-    s = (s * 436 + 8855) % 65537
-  end
-  return s
-end
-local function _vc_BGIdYV()
-  local s = 32
-  for i = 1, 12 do
-    s = (s * 730 + 3796) % 65537
-  end
-  return s
-end
-local function _vc_LHOeKN()
-  local s = 11
-  for i = 1, 45 do
-    s = (s * 352 + 83470) % 65537
-  end
-  return s
-end
-local function _vc_EtDjvI()
-  local s = 16
-  for i = 1, 45 do
-    s = (s * 973 + 68532) % 65537
-  end
-  return s
-end
-local function _vc_YYouSX()
-  local s = 11
-  for i = 1, 45 do
-    s = (s * 836 + 47815) % 65537
-  end
-  return s
-end
-local function _vc_vveJWC()
-  local s = 87
-  for i = 1, 24 do
-    s = (s * 507 + 60130) % 65537
-  end
-  return s
-end
-local function _vc_CcNnpH()
-  local s = 74
-  for i = 1, 45 do
-    s = (s * 762 + 34570) % 65537
-  end
-  return s
-end
-
--- fingerprint lingkungan (eksperimental, kosmetik, non-blocking)
-local _VC_FP = 0
-pcall(function()
-  local probes = {typeof(game), typeof(workspace), typeof(task)}
-  for _, v in ipairs(probes) do
-    for ch in v:gmatch(".") do _VC_FP = (_VC_FP * 31 + string.byte(ch)) % 2147483647 end
-  end
-end)
-
-local _VC_K = {
-0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
-}
-local function _VC_SHA256(msg)
-local H = {0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19}
-local band, bor, bxor, bnot = bit32.band, bit32.bor, bit32.bxor, bit32.bnot
-local rrotate, rshift, lshift = bit32.rrotate, bit32.rshift, bit32.lshift
-local bitlen = #msg * 8
-msg = msg .. string.char(128)
-while (#msg % 64) ~= 56 do msg = msg .. string.char(0) end
-for i = 7, 0, -1 do
-msg = msg .. string.char(bit32.band(bit32.rshift(bitlen, i * 8), 0xFF))
-end
-for chunkStart = 1, #msg, 64 do
-local w = {}
-for i = 0, 15 do
-local o = chunkStart + i * 4
-w[i + 1] = bor(lshift(string.byte(msg, o), 24), lshift(string.byte(msg, o + 1), 16),
-lshift(string.byte(msg, o + 2), 8), string.byte(msg, o + 3))
-end
-for i = 17, 64 do
-local s0 = bxor(rrotate(w[i - 15], 7), rrotate(w[i - 15], 18), rshift(w[i - 15], 3))
-local s1 = bxor(rrotate(w[i - 2], 17), rrotate(w[i - 2], 19), rshift(w[i - 2], 10))
-w[i] = (w[i - 16] + s0 + w[i - 7] + s1) % 4294967296
-end
-local a, b, c, d, e, f, g, h = H[1], H[2], H[3], H[4], H[5], H[6], H[7], H[8]
-for i = 1, 64 do
-local S1 = bxor(rrotate(e, 6), rrotate(e, 11), rrotate(e, 25))
-local ch = bxor(band(e, f), band(bnot(e), g))
-local temp1 = (h + S1 + ch + _VC_K[i] + w[i]) % 4294967296
-local S0 = bxor(rrotate(a, 2), rrotate(a, 13), rrotate(a, 22))
-local maj = bxor(band(a, b), band(a, c), band(b, c))
-local temp2 = (S0 + maj) % 4294967296
-h = g; g = f; f = e
-e = (d + temp1) % 4294967296
-d = c; c = b; b = a
-a = (temp1 + temp2) % 4294967296
-end
-H[1] = (H[1] + a) % 4294967296; H[2] = (H[2] + b) % 4294967296
-H[3] = (H[3] + c) % 4294967296; H[4] = (H[4] + d) % 4294967296
-H[5] = (H[5] + e) % 4294967296; H[6] = (H[6] + f) % 4294967296
-H[7] = (H[7] + g) % 4294967296; H[8] = (H[8] + h) % 4294967296
-end
-local out = {}
-for i = 1, 8 do out[i] = string.format("%08x", H[i]) end
-return table.concat(out)
-end
-local _VC_SALT = "809284844b490fc664788e50ccfaade3"
-local _VC_D = {
-  [1] = {100,143,195,135,27,223,10,214,190,221,104,187,126,0,134,214,164,242,239,101};
-  [2] = {254,82,76,154,0};
-  [3] = {235,67,234,112,120,249,130,87,124,78,51,9,3,194,169,55,232,139,114,139,178,55,191,247,216,115,85,193,94,116,33,241,248,17,27,91,100,192,80,1,117,0};
-  [4] = {144,4,11,245,231,225,150,51,250,163,22,103,252,104,179,192,142,39};
-  [5] = {140,86,40,90,201,114,163,3};
-  [6] = {253};
-  [7] = {245,131,230,169,68,87,81,211,127,177,3,2,160,246,30,153,125,12,114,75,103,35,84};
-  [8] = {189,35,6,190,122,233,87,72,185,168,51,138,249,172,20,233,43,191,166,177,91,170,47,54,201,71,27,247,131,126,38,227,203,160,154,42};
-  [9] = {146};
-  [10] = {174,191,63,20,109,131,21,113,182,181,85,206};
-  [11] = {63,156,163,213,38,46,59,235,138,1,198,199,194};
-  [12] = {240,54,36,83,194,35,84,223,231,228,68,37,221,104,81,143,165,126,116,183,43,190,45,217,141,177,168,149,170};
-  [13] = {253,19,147,74,114,40,72};
-  [14] = {161,114,18,14,39,178,212,168,90,129,106,61,12,242,221,98,105,97,140,241,34,73,60,10,160,181,215,177,6,193,124,232,80,136};
-  [15] = {67,236,105,192,59,120,24,23,254,167,230,21};
-  [16] = {255,219,239,238,228,164,183,10,115,24,77,136,229,11,201,91,191,103,169,24,40,216,11,208,203,16,37,101,254,235};
-  [17] = {99,132,132,46,22,16,108,29,229,12};
-  [18] = {35,81,244,78,14,112,228,51,214,112,44,188,131};
-  [19] = {159,15,110,106,158,136,35,149,60,223,226,108,60,139,28,11,216,27,203,104,244,15,253,212,111,202,140,220,23,151,12,255,188,104,120,3,40,227,152};
-  [20] = {236,136,128,253,73,12,146};
-  [21] = {244,18,179,17,177,241};
-  [22] = {223,84,27,59,13,5,141,113,203,205,66,143};
-  [23] = {69,112,111,76,109,41,245,153,242,73,168,108,78,26,216,229,161,218,98,12,19,225,79,252,236,70,75,64,42,202,227,126,70,8,196,58,38,127,26,237,20,159,147};
-  [24] = {172,80,14,248,25,143,209,83};
-  [25] = {18,210,189,102,165,121,200,109};
-  [26] = {110,88,59,4,97,228,15};
-  [27] = {0,198,241,99,69,220,54,133,96,121,145,250,141,136,23};
-  [28] = {21,96,236,125,199,189,140,70,88,186,124,24,45};
-  [29] = {128,26,224,124,29,127,152,85,241,126,198,113,34,163,168,189,149,109,26,25,99,43,32,43,220,122,137,242,116,39,53,188,193,124,153,201,253,66,252};
-  [30] = {104,208,183,112,28,26,8};
-  [31] = {241,27,94,225,55,195,70,223};
-  [32] = {183,45,25,48,89,101};
-  [33] = {234,170,174,97,0,13,64,185,36,120,144,96};
-  [34] = {125,196,89,251,28,196,35,197,44,61,79,211,96,12,189,160,210,97,125,249,52,145,186,230,255,142,70,14,38,217,254,125,141,251,123,133,124,254,194};
-  [35] = {206,231,3,194,76,69,92};
-  [36] = {247,10};
-  [37] = {121,80,28,43,43,124,58,157,90,136,196,52,52,112,6,93,208,229};
-  [38] = {100,8,26,201,78};
-  [39] = {140,170,31,192,238,3,60,188,123,113,75,91,109,179,94,187};
-  [40] = {197,250,87,220,248,232,157,89,198};
-  [41] = {235,248,75,33};
-  [42] = {180,230,2,160,117,231,155};
-  [43] = {66,84,180};
-  [44] = {67,237,10,159,119,79,234,250,39,34,3,84,236,36,220,34,36,78,19,219,49,107,92,70,107,211,106};
-  [45] = {22,70,60,96,241,186,15,165,139,31,208,136,43,216,235,59,193,150,79,20,81,13,200,248,196,151,60,84,4,163,230,146,81,3,125,39,177,179,21,187,219,71,147,216,116,157,183,38,145,192,19,13,31,37,146,175,225,148,43,126,15,165,239,210,10,104,45,71,234,184,77,224,169,4,142,189,52,210,232,74,240,152,21,117,7,4,146,186,208,154,106,5,93,158,186,128,51,4,32,92,229,202,24,219,132,0,194,155,9,239,231,91,206,202,82,113,8,47,149,229,202};
-  [46] = {209,47,55,247,72,58,238,42,126,159,228,151,66,85,10,166,178,145,71,219,132,186,96,195,96,204,195,226,238,67,195,56,198,94,147,104,43,190,68,27,180,102,189};
-  [47] = {216,0,90,130,230,56,151,250,51,155,206,7,175,226,22,55};
-  [48] = {10,17,91,90,122,195};
-  [49] = {91,102,205,101,40,165,80};
-  [50] = {186,85,109,208,157,222,51,110};
-  [51] = {46,187,115,89,223,174,220,155,151,22,35,105,202,211,37,138};
-  [52] = {94,122,228,144,243,185,206};
-  [53] = {9};
-  [54] = {243,38,181,169,81,115,228};
-  [55] = {4,251,178,237,229,253};
-  [56] = {241,146};
-  [57] = {204,49,12,131,194,231,224,235,150,162,77,18,121,141,171,32,191,21};
-  [58] = {203,53,105,137,65,242,0,39,192,241,151,137,140,122,219,196,49,39,254,81,129,101,2,249,103,0};
-  [59] = {14,21,157,101,197,98,115,15,69,153,108,100,156,136,238,146,198,145,34,81,61};
-  [60] = {62,185,148,167,59,168,126,137,52,10,245,62};
-  [61] = {169,212,224};
-  [62] = {106,36,135,85,65,234,221,24,10,189,13,201,189,238,3,18,242,50,13,58,243,191,33,249,130,80,99};
-  [63] = {153,55,27,32,95,22,214,124,66,188,40};
-  [64] = {140,75,192,21,250,76,201,181,57,83,103,9,60,15};
-  [65] = {171,173,28,154,51,58,238,190,186,24,182,154,38,31,89};
-  [66] = {87,185,141,186,179,69,18,93,169,60,194,8,241,201,249,215,114,152,229};
-  [67] = {110,8,183,89,200,166,161,216,159};
-  [68] = {89,179,248,224,13,137,26,86,197,107,73,119,87,99,203,204,186,10,72,7,245,89,105,228,76,47,108,107,93,97,246,42,125,85,75,143};
-  [69] = {181,8,206,231,35,250,112,38,87,93,242,174,251,140,156,44,2,45,152,231,183,63,211,133,182,8,28,183,188};
-  [70] = {215,75,26,184,214};
-  [71] = {29,89,182,172,236,216,59,97,163,107,149,149,173,90,249,128,24,3,183,191,200,141,168,93,229,18,33,22,3,190,134,201,2,66,26,207,51,37,161,248};
-  [72] = {207,132,105,191,18,35,72,188,11,143,167,237,192,127,1,135,206,216,211,107};
-  [73] = {211,45,201,52,80,125,185};
-  [74] = {182,52,73,103,196,209,78,209,83,35,89,229,246,57,75,123,131};
-  [75] = {110};
-  [76] = {109,85,179,171,148,218,66,228,157,112,253};
-  [77] = {153,15,194,70,175,227,90,168,76,182,20,53,247,108,182,240,244,68,195,46,127,209,252,209,229,208,162,162,130,100,151,178,125,11};
-  [78] = {75,46,151,65,221,161,236,162,95,141,12,8,218,200,76,252,174,208,50,207,27,53,224,166,2,78,234,98,249,171,86};
-  [79] = {60,170,154};
-  [80] = {232,211,96,88,13,141,150,163,76,137,93,169,236,203};
-  [81] = {200,111,42,5,138,198,195,83,164};
-  [82] = {3,196,159,36};
-  [83] = {86,175,45,52,192,67};
-  [84] = {77,79,54,49,78,86,58,19,130,59,163,55,178,245,33,146,82,168,250,242,88,174,245,223,139,239,220,150,0,64,25,211,72,20,38,32,80,88,32,15,200,105,249,119,176,232,60,128,66,164,160,205,82,189,242,213,151,180,203,157,18,29,85,212,64,90,38,50,18,1,116,85,158,117};
-  [85] = {19,22,241,148,43,183,100,193,151,62};
-  [86] = {166,19,55};
-  [87] = {40,104,35,9,153,204,156,236,31,70,179,175};
-  [88] = {9,118,151,209,252,101,100};
-  [89] = {167,131,212,97,200,245,43,160,116,191,50,53,115,18,128,3,47,61,92,111,15,177,177,50,145,219};
-  [90] = {84};
-  [91] = {115,80,143,91};
-  [92] = {115,219,84,168,142,227,121,175,2,83,63,103};
-  [93] = {186,99,153,217,38,169,79,37};
-  [94] = {67,70,195,128,76,145,104,253,72,119,116,78,32,245,133,105,221,252,161,22,247,157,95,229,179,107};
-  [95] = {109,117,245,246,207,225,17,188,173};
-  [96] = {140,215};
-  [97] = {61,67,66,93,138,170,81,44,170,233,205,206,117,202};
-  [98] = {82,70,251,167,100,155,190,2,165,167,182,229,235,216,253,175,30};
-  [99] = {208,160,16,87,73,172,172,139,46,3,10,53,155,183,144,171,36,246,225,68,161,183,156,180,154,196,239,15,221,221,183,178,209,9};
-  [100] = {};
-  [101] = {209,167,112,47,6,41,105,54,252,8,129,98,157,125,111,204};
-  [102] = {29,29,189,6,251,206,18,86,44,169,195,163,11,75,143,154,166,170,254,234,33,113,124,185,239,130,25,39,201,132,63,159,254,236,157,21};
-  [103] = {215,184,91,203,230,67,175,145,24,217,140,149,223,230,74,44,121,180,122,60,200,100};
-  [104] = {243,21,185,119,67,168,17,18,131,250,58,246,229,204,37};
-  [105] = {85,220,163,249,7,11,9};
-  [106] = {164,62,36,66,127,69,84,252,121,197,71,189,148,203,82,18,184,47,127,85,210,251,118,76,112,93,212,205,143,238,77,12,148};
-  [107] = {100,7,167,26,243,122,141,183,149,25,185,118,138,72,34,207,75,88,12,155,129,194,12,112,34,228,34,205,200,64,232,125,97,92,183,11,237,116,151,171,223,75,227,54,136,85,63,221,91,84,86,166,129,200,44,126,56,191,53,198,218,29,164,122,105,18,183,25,175,45,195,241,137,87};
-  [108] = {129,237,147,16,63,169,102};
-  [109] = {70,156,235,84,91,120,87,141,102,161,150,90};
-  [110] = {202,117,244};
-  [111] = {225,53,172,112,50,43,184};
-  [112] = {217,224,132,227};
-  [113] = {176,223,58,136,240,187,59,62,172,194,29,210,19,85,55,83,187,117,10,27,100,196,100,195};
-  [114] = {173,124,218,59,154,241,187,144,228,25,176,178,29,109,107};
-  [115] = {};
-  [116] = {19,104,248,124,211};
-  [117] = {41,20,86,148,98,2,34,118,26,234,71,53,126,57,70,192,175,1};
-  [118] = {146,212,191,239,233,42,185,190,182,11,67,26,109,113,126,70,205,140,195,59,71,221,64,215,153,193,105,14,49,14,66,166,127,81};
-  [119] = {186,146,3,11,54,200,107,24,76,55,133,208,112,251,175,19,125,201,2,4,148,57,85};
-  [120] = {11,174,100,78};
-  [121] = {64};
-  [122] = {139,5,255,67,107,224,109,250,127,79,193,62,32,27,208};
-}
-local _VC_EXPECT = "2fe205e50073ed43481c8388509be8abb156bc9a0f6ce66a139e42d1c83d3a93"
-local _VC_REAL = {1,2,4,5,6,9,10,11,15,17,20,22,24,25,26,27,28,30,31,32,33,35,36,37,38,41,42,43,45,47,52,53,54,55,56,57,59,60,61,64,65,66,67,72,73,74,75,76,78,79,81,82,83,84,86,87,88,90,91,92,93,95,96,100,107,108,110,111,114,115,116,117,119,120,121}
-local _VC_VERIFIED = false
-local function _VC_VERIFY()
-  if _VC_VERIFIED then return end
-  local parts = {}
-  for _, slot in ipairs(_VC_REAL) do
-    local d = _VC_D[slot]
-    for p = 1, #d do parts[#parts+1] = string.char(d[p]) end
-  end
-  local got = _VC_SHA256(table.concat(parts))
-  if got ~= _VC_EXPECT then
-    _VC_SALT = _VC_SALT .. "_x"
-  end
-  _VC_VERIFIED = true
-end
-local _VC_C = {}
-local function _VC_S(i)
-  _VC_VERIFY()
-  i = i + 1
-  if _VC_C[i] then return _VC_C[i] end
-  local digest = _VC_SHA256(_VC_SALT .. ":" .. tostring(i))
-  local key = {}
-  for p = 1, #digest, 2 do key[#key+1] = tonumber(digest:sub(p,p+1), 16) end
-  local d = _VC_D[i]
-  local t = {}
-  for p = 1, #d do
-    t[p] = string.char(bit32.bxor(d[p], key[((p-1) % #key) + 1]))
-  end
-  local s = table.concat(t)
-  _VC_C[i] = s
-  return s
-end
-
-return (function(...)
-local HttpService = game:GetService(_VC_S(75))
-local BASE = _VC_S(83)
-local BASE_NEXCAT = _VC_S(106)
-local WEBHOOK = _VC_S(44)
-local FOLDER = _VC_S(24)
+local HttpService = game:GetService("HttpService")
+local BASE = "https://raw.githubusercontent.com/dam45383-netizen/Loader/refs/heads/main/"
+local BASE_NEXCAT = "https://raw.githubusercontent.com/dam45383-netizen/NexCat/refs/heads/main/"
+local WEBHOOK = "https://discord.com/api/webhooks/1573351410307833916/X3xRfuBdib3tZeWh8mjFr-Vpxg_Ra7N7y3mch496R7aM6hLgJ8QkvapMEhNl3pJ8R42y"
+local FOLDER = "SORU_HUB"
 local loadstringFn = loadstring or load
 local getgenvFn = getgenv or function() return _G end
 local GENV = getgenvFn()
 local function repo(file) return BASE .. HttpService:UrlEncode(file) end
 local function repoNex(file) return BASE_NEXCAT .. HttpService:UrlEncode(file) end
-local VBL = repo(_VC_S(110))
+local VBL = repo("VBL.lua")
 local GAMES = {
-[114326934417838] = repo(_VC_S(72)),
-[134649509355224] = repo(_VC_S(0)),
-[9872472334] = repo(_VC_S(94)),
-[72981495076369] = repo(_VC_S(87)),
-[6331902150] = repo(_VC_S(21)),
-[7464167604] = repo(_VC_S(14)),
-[131378148336503] = repo(_VC_S(19)),
-[129081220403721] = repo(_VC_S(86)),
-[93978595733734] = repo(_VC_S(73)),
-[127888232241302] = repo(_VC_S(107)),
-[97927337336367] = repo(_VC_S(41)),
-[17516596118] = repo(_VC_S(16)),
-[129827112113663] = repo(_VC_S(26)),
-[101051454784523] = repo(_VC_S(3)),
-[120219252362013] = repo(_VC_S(58)),
+[114326934417838] = repo("BAS.lua"),
+[134649509355224] = repo("Snipe For Animal.lua"),
+[9872472334] = repo("Evade.lua"),
+[72981495076369] = repo("sae.lua"),
+[6331902150] = repo("Forsaken.lua"),
+[7464167604] = repo("Forsaken.lua"),
+[131378148336503] = repo("DDS.lua"),
+[129081220403721] = repo("Throw A Seed"),
+[93978595733734] = repo("Violence Discrict"),
+[127888232241302] = repo("APL.lua"),
+[97927337336367] = repo("Scrooms"),
+[17516596118] = repo("HyperShoot"),
+[129827112113663] = repo("Prospecting.lua"),
+[101051454784523] = repo("Malam Bersama Opah"),
+[120219252362013] = repo("Throw Food For Animal"),
 [73956553001240] = VBL,
 [134314141048307] = VBL,
 [96802054849934] = VBL,
-[126509999114328] = repo(_VC_S(23)),
-[16732694052] = repo(_VC_S(115)),
-[131716211654599] = repo(_VC_S(1)),
-[86473586185495] = repo(_VC_S(54)),
-[128516664027669] = repo(_VC_S(92)),
-[2753915549] = repo(_VC_S(32)),
-[4442272183] = repo(_VC_S(59)),
-[7449423635] = repo(_VC_S(91)),
-[96713292621821] = repo(_VC_S(30)),
-[133151378618377] = repo(_VC_S(118)),
+[126509999114328] = repo("nitf.lua"),
+[16732694052] = repo("Fisch"),
+[131716211654599] = repo("Fisch"),
+[86473586185495] = repo("CT.lua"),
+[128516664027669] = repo("TEIS.lua"),
+[2753915549] = repo("SphinxBF.lua"),
+[4442272183] = repo("SphinxBF.lua"),
+[7449423635] = repo("SphinxBF.lua"),
+[96713292621821] = repo("SADP.lua"),
+[133151378618377] = repo("Steal An Anime Pack.lua"),
 }
 local NEXCAT_GAMES = {
-[120413462077800] = repoNex(_VC_S(63)),
-[110651873558077] = repoNex(_VC_S(56)),
-[128749725449995] = repoNex(_VC_S(64)),
+[120413462077800] = repoNex("Spider Arm.lua"),
+[110651873558077] = repoNex("Unlock For Pet.lua"),
+[128749725449995] = repoNex("Shoot Arrow.lua"),
 }
 local function gameUrl() return GAMES[game.PlaceId] or GAMES[game.GameId] or NEXCAT_GAMES[game.PlaceId] or NEXCAT_GAMES[game.GameId] end
 pcall(function() if makefolder and isfolder and not isfolder(FOLDER) then makefolder(FOLDER) end end)
 local function fetchSource(url)
-local cacheFile = FOLDER .. _VC_S(34) .. url:gsub(_VC_S(37), _VC_S(5)):sub(-((80+47+187)-47-187)) .. _VC_S(81)
+local cacheFile = FOLDER .. "/cache_" .. url:gsub("[^%w]", "_"):sub(-80) .. ".lua"
 local ok, body = pcall(function() if game.HttpGet then return game:HttpGet(url) elseif game.HttpGetAsync then return game:HttpGetAsync(url) else return nil end end)
-if ok and type(body) == _VC_S(31) and body ~= _VC_S(99) and not body:match(_VC_S(36)) then if writefile then pcall(writefile, cacheFile, body) end return body end
+if ok and type(body) == "string" and body ~= "" and not body:match("^%s*404: Not Found") then if writefile then pcall(writefile, cacheFile, body) end return body end
 if isfile and readfile and isfile(cacheFile) then return readfile(cacheFile) end
 return nil, tostring(body)
 end
 local function loadRaw(url)
 local src, err = fetchSource(url)
-if not src then warn(_VC_S(65) .. url .. _VC_S(85) .. tostring(err)) return end
+if not src then warn("[SORU] gagal ambil " .. url .. " : " .. tostring(err)) return end
 local fn, cerr = loadstringFn(src)
-if not fn then warn(_VC_S(71) .. url .. _VC_S(60) .. tostring(cerr)) return end
+if not fn then warn("[SORU] syntax error " .. url .. " : " .. tostring(cerr)) return end
 local ok, rerr = pcall(fn)
-if not ok then warn(_VC_S(27) .. url .. _VC_S(109) .. tostring(rerr)) end
+if not ok then warn("[SORU] error " .. url .. " : " .. tostring(rerr)) end
 end
 local function sendLog()
 local req = (syn and syn.request) or (http and http.request) or http_request or request
 if not req then return end
-local Players = game:GetService(_VC_S(53))
+local Players = game:GetService("Players")
 repeat task.wait() until Players.LocalPlayer
 local lp = Players.LocalPlayer
-local gameName = _VC_S(25)
-pcall(function() gameName = game:GetService(_VC_S(116)):GetProductInfo(game.PlaceId).Name end)
-local executor = _VC_S(51)
+local gameName = "Unknown"
+pcall(function() gameName = game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId).Name end)
+local executor = "Unknown"
 pcall(function() if identifyexecutor then executor = tostring(identifyexecutor()) end end)
-req({ Url = WEBHOOK, Method = _VC_S(90), Headers = {[_VC_S(9)] = _VC_S(46)}, Body = HttpService:JSONEncode({ username = _VC_S(10), embeds = {{ title = _VC_S(113), color = 0xE5202E, fields = { {name = _VC_S(40), value = lp.Name .. _VC_S(95) .. lp.DisplayName .. _VC_S(8), inline = true}, {name = _VC_S(29), value = _VC_S(89) .. lp.UserId .. _VC_S(77) .. lp.UserId .. _VC_S(66), inline = true}, {name = _VC_S(4), value = executor, inline = true}, {name = _VC_S(119), value = gameName .. _VC_S(35) .. game.PlaceId .. _VC_S(120)}, {name = _VC_S(80), value = gameUrl() and _VC_S(42) or _VC_S(55), inline = true}, {name = _VC_S(82), value = _VC_S(52) .. (game.JobId ~= _VC_S(114) and game.JobId or _VC_S(78)) .. _VC_S(74), inline = true}, }, timestamp = DateTime.now():ToIsoDate(), }}, }), })
+req({ Url = WEBHOOK, Method = "POST", Headers = {["Content-Type"] = "application/json"}, Body = HttpService:JSONEncode({ username = "SORU HUB Logs", embeds = {{ title = "Script executed", color = 0xE5202E, fields = { {name = "User", value = lp.Name .. " (" .. lp.DisplayName .. ")", inline = true}, {name = "User ID", value = "[" .. lp.UserId .. "](https://www.roblox.com/users/" .. lp.UserId .. "/profile)", inline = true}, {name = "Executor", value = executor, inline = true}, {name = "Game", value = gameName .. " (" .. game.PlaceId .. ")"}, {name = "Supported", value = gameUrl() and "Yes" or "No", inline = true}, {name = "Server", value = "`" .. (game.JobId ~= "" and game.JobId or "n/a") .. "`", inline = true}, }, timestamp = DateTime.now():ToIsoDate(), }}, }), })
 end
 task.spawn(function() pcall(sendLog) end)
 local function loadHub()
@@ -356,4 +79,3 @@ local url = gameUrl()
 if url then loadRaw(url) end
 end
 loadHub()
-end)(...)
