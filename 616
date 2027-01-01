@@ -1,0 +1,526 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
+local Stats = game:GetService("Stats")
+local player = Players.LocalPlayer
+local env = getgenv and getgenv() or _G
+
+local DEBUG_OVERLAY = true
+
+if env.SphinxFPSBoost and env.SphinxFPSBoost.Set then
+	pcall(env.SphinxFPSBoost.Set, false)
+end
+if env.SphinxBoostCleanup then
+	pcall(env.SphinxBoostCleanup)
+end
+if env.SphinxDumpCleanup then
+	pcall(env.SphinxDumpCleanup)
+end
+
+local SphinxFPSBoost = {Enabled = false}
+env.SphinxFPSBoost = SphinxFPSBoost
+
+local alive = false
+local generation = 0
+local conns = {}
+local status = "OFF"
+local processed = {parts = 0, textures = 0, effects = 0, new = 0}
+local relevant = {}
+local tracked = {}
+local relevantIndex = 1
+local seen = setmetatable({}, {__mode = "k"})
+local originals = setmetatable({}, {__mode = "k"})
+local lightingOriginal = nil
+local gui = nil
+local label = nil
+local frames = 0
+local frameEma = 1 / 30
+local worstDt = 0
+local lastCheck = os.clock()
+
+local setIdentity = env.setthreadidentity or setthreadidentity
+local setFpsCap = env.setfpscap or setfpscap
+
+local function connect(signal, fn)
+	local c = signal:Connect(fn)
+	table.insert(conns, c)
+	return c
+end
+
+local function createOverlay()
+	if gui then
+		gui:Destroy()
+	end
+
+	gui = Instance.new("ScreenGui")
+	gui.Name = "SphinxFPSBoost"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 999998
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+	local parent
+	pcall(function()
+		parent = gethui and gethui()
+	end)
+	gui.Parent = parent or player:WaitForChild("PlayerGui")
+
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(0, 250, 0, 58)
+	frame.Position = UDim2.new(0, 12, 0, 12)
+	frame.BackgroundColor3 = Color3.fromRGB(12, 12, 18)
+	frame.BackgroundTransparency = 0.15
+	frame.BorderSizePixel = 0
+	frame.Parent = gui
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = frame
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(255, 255, 255)
+	stroke.Transparency = 0.85
+	stroke.Parent = frame
+
+	label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, -16, 1, 0)
+	label.Position = UDim2.new(0, 8, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 12
+	label.TextColor3 = Color3.fromRGB(229, 231, 235)
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextYAlignment = Enum.TextYAlignment.Center
+	label.Text = "SPHINX FPS SCANNING"
+	label.Parent = frame
+end
+
+local function destroyOverlay()
+	if gui then
+		gui:Destroy()
+	end
+	gui = nil
+	label = nil
+end
+
+local function applyLighting()
+	local terrain = Workspace:FindFirstChildOfClass("Terrain")
+
+	if not lightingOriginal then
+		local okTech, tech = pcall(function()
+			return Lighting.Technology
+		end)
+		local okDec, decoration = false, nil
+		if terrain then
+			okDec, decoration = pcall(function()
+				return terrain.Decoration
+			end)
+		end
+		lightingOriginal = {
+			FogEnd = Lighting.FogEnd,
+			Brightness = Lighting.Brightness,
+			Ambient = Lighting.Ambient,
+			OutdoorAmbient = Lighting.OutdoorAmbient,
+			ShadowSoftness = Lighting.ShadowSoftness,
+			Technology = okTech and tech or nil,
+			Decoration = okDec and decoration or nil,
+			TerrainCastShadow = terrain and terrain.CastShadow or nil,
+			WaterWaveSize = terrain and terrain.WaterWaveSize or nil,
+			WaterWaveSpeed = terrain and terrain.WaterWaveSpeed or nil,
+			WaterReflectance = terrain and terrain.WaterReflectance or nil,
+			WaterTransparency = terrain and terrain.WaterTransparency or nil,
+		}
+	end
+
+	if Lighting.FogEnd < 1000000000 then
+		Lighting.FogEnd = 8999999488
+	end
+	if Lighting.Brightness ~= 2 then
+		Lighting.Brightness = 2
+	end
+	if Lighting.Ambient ~= Color3.new(1, 1, 1) then
+		Lighting.Ambient = Color3.new(1, 1, 1)
+	end
+	if Lighting.OutdoorAmbient ~= Color3.new(1, 1, 1) then
+		Lighting.OutdoorAmbient = Color3.new(1, 1, 1)
+	end
+	if Lighting.ShadowSoftness ~= 1 then
+		Lighting.ShadowSoftness = 1
+	end
+
+	if terrain then
+		if terrain.CastShadow then
+			terrain.CastShadow = false
+		end
+		if terrain.WaterWaveSize ~= 0 then
+			terrain.WaterWaveSize = 0
+		end
+		if terrain.WaterWaveSpeed ~= 0 then
+			terrain.WaterWaveSpeed = 0
+		end
+		if terrain.WaterReflectance ~= 0 then
+			terrain.WaterReflectance = 0
+		end
+		if terrain.WaterTransparency ~= 1 then
+			terrain.WaterTransparency = 1
+		end
+	end
+
+	local okTech, tech = pcall(function()
+		return Lighting.Technology
+	end)
+	local okDec, decoration = false, nil
+	if terrain then
+		okDec, decoration = pcall(function()
+			return terrain.Decoration
+		end)
+	end
+
+	if (not okTech or tech ~= Enum.Technology.Compatibility)
+		or (terrain and (not okDec or decoration ~= false)) then
+		if type(setIdentity) == "function" then
+			pcall(setIdentity, 8)
+		end
+		pcall(function()
+			Lighting.Technology = Enum.Technology.Compatibility
+		end)
+		if terrain then
+			pcall(function()
+				terrain.Decoration = false
+			end)
+		end
+		if type(setIdentity) == "function" then
+			pcall(setIdentity, 7)
+		end
+	end
+end
+
+local function restoreLighting()
+	if not lightingOriginal then
+		return
+	end
+	local original = lightingOriginal
+	lightingOriginal = nil
+	local terrain = Workspace:FindFirstChildOfClass("Terrain")
+
+	pcall(function() Lighting.FogEnd = original.FogEnd end)
+	pcall(function() Lighting.Brightness = original.Brightness end)
+	pcall(function() Lighting.Ambient = original.Ambient end)
+	pcall(function() Lighting.OutdoorAmbient = original.OutdoorAmbient end)
+	pcall(function() Lighting.ShadowSoftness = original.ShadowSoftness end)
+
+	if terrain then
+		if original.TerrainCastShadow ~= nil then
+			pcall(function()
+				terrain.CastShadow = original.TerrainCastShadow
+			end)
+		end
+		if original.WaterWaveSize ~= nil then
+			pcall(function()
+				terrain.WaterWaveSize = original.WaterWaveSize
+			end)
+		end
+		if original.WaterWaveSpeed ~= nil then
+			pcall(function()
+				terrain.WaterWaveSpeed = original.WaterWaveSpeed
+			end)
+		end
+		if original.WaterReflectance ~= nil then
+			pcall(function()
+				terrain.WaterReflectance = original.WaterReflectance
+			end)
+		end
+		if original.WaterTransparency ~= nil then
+			pcall(function()
+				terrain.WaterTransparency = original.WaterTransparency
+			end)
+		end
+	end
+
+	if original.Technology ~= nil or original.Decoration ~= nil then
+		if type(setIdentity) == "function" then
+			pcall(setIdentity, 8)
+		end
+		if original.Technology ~= nil then
+			pcall(function()
+				Lighting.Technology = original.Technology
+			end)
+		end
+		if terrain and original.Decoration ~= nil then
+			pcall(function()
+				terrain.Decoration = original.Decoration
+			end)
+		end
+		if type(setIdentity) == "function" then
+			pcall(setIdentity, 7)
+		end
+	end
+end
+
+local basePartClasses = {
+	Part = true,
+	MeshPart = true,
+	UnionOperation = true,
+	NegateOperation = true,
+	WedgePart = true,
+	CornerWedgePart = true,
+	TrussPart = true,
+	SpawnLocation = true,
+	Seat = true,
+	VehicleSeat = true,
+}
+
+local effectSet = {
+	ParticleEmitter = true,
+	Trail = true,
+	Beam = true,
+	Fire = true,
+	Smoke = true,
+	Sparkles = true,
+}
+
+local function processInstance(v)
+	local className = v.ClassName
+
+	if basePartClasses[className] then
+		if not originals[v] then
+			originals[v] = {
+				Material = v.Material,
+				CastShadow = v.CastShadow,
+			}
+		end
+		local changed = false
+		if v.Material ~= Enum.Material.SmoothPlastic then
+			v.Material = Enum.Material.SmoothPlastic
+			changed = true
+		end
+		if v.CastShadow then
+			v.CastShadow = false
+			changed = true
+		end
+		if changed then
+			processed.parts += 1
+		end
+		return true
+	elseif className == "Texture" or className == "Decal" then
+		if not originals[v] then
+			originals[v] = {Texture = v.Texture}
+		end
+		if v.Texture ~= "" then
+			v.Texture = ""
+			processed.textures += 1
+		end
+		return true
+	elseif effectSet[className] then
+		if not originals[v] then
+			originals[v] = {Enabled = v.Enabled}
+		end
+		if v.Enabled then
+			v.Enabled = false
+			processed.effects += 1
+		end
+		return true
+	end
+
+	return false
+end
+
+local function trackInstance(v)
+	local ok, isRelevant = pcall(processInstance, v)
+	if ok and isRelevant then
+		if not seen[v] then
+			seen[v] = true
+			table.insert(relevant, v)
+			table.insert(tracked, v)
+			return true
+		end
+	end
+	return false
+end
+
+function SphinxFPSBoost.Set(state)
+	state = state == true
+	if SphinxFPSBoost.Enabled == state then
+		return
+	end
+	SphinxFPSBoost.Enabled = state
+	generation += 1
+	local gen = generation
+
+	if state then
+		alive = true
+		status = "SCANNING"
+		processed = {parts = 0, textures = 0, effects = 0, new = 0}
+		relevant = {}
+		tracked = {}
+		relevantIndex = 1
+		seen = setmetatable({}, {__mode = "k"})
+		originals = setmetatable({}, {__mode = "k"})
+		frames = 0
+		frameEma = 1 / 30
+		worstDt = 0
+		lastCheck = os.clock()
+
+		if DEBUG_OVERLAY then
+			createOverlay()
+		end
+
+		connect(Workspace.DescendantAdded, function(v)
+			if trackInstance(v) then
+				processed.new += 1
+			end
+		end)
+
+		connect(RunService.Heartbeat, function()
+			local budget = 60
+			while budget > 0 and #relevant > 0 do
+				if relevantIndex > #relevant then
+					relevantIndex = 1
+				end
+				local v = relevant[relevantIndex]
+				if not v or not v.Parent then
+					relevant[relevantIndex] = relevant[#relevant]
+					relevant[#relevant] = nil
+					if v then
+						seen[v] = nil
+					end
+				else
+					pcall(processInstance, v)
+					relevantIndex += 1
+				end
+				budget -= 1
+			end
+		end)
+
+		if DEBUG_OVERLAY then
+			connect(RunService.RenderStepped, function(dt)
+				if dt > 0 and dt < 0.5 then
+					frameEma = frameEma * 0.9 + dt * 0.1
+					if dt > worstDt then
+						worstDt = dt
+					end
+				end
+				frames += 1
+				local now = os.clock()
+				local elapsed = now - lastCheck
+				if elapsed >= 0.5 and label then
+					local fps = frames / elapsed
+					frames = 0
+					lastCheck = now
+
+					local ping = 0
+					pcall(function()
+						ping = Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
+					end)
+
+					label.Text = string.format(
+						"SPHINX FPS %s\n%d FPS  %.1f ms  worst %.0f ms  %d ping\nparts %d  tex %d  fx %d  new %d  track %d",
+						status, math.floor(fps + 0.5), frameEma * 1000,
+						worstDt * 1000, math.floor(ping + 0.5),
+						processed.parts, processed.textures,
+						processed.effects, processed.new, #relevant
+					)
+					worstDt = 0
+				end
+			end)
+		end
+
+		if type(setFpsCap) == "function" then
+			pcall(setFpsCap, 1000)
+		end
+		pcall(applyLighting)
+
+		task.spawn(function()
+			while alive and gen == generation do
+				task.wait(5)
+				if alive and gen == generation then
+					pcall(applyLighting)
+				end
+			end
+		end)
+
+		task.spawn(function()
+			local desc = Workspace:GetDescendants()
+			for i, v in ipairs(desc) do
+				if not alive or gen ~= generation then
+					return
+				end
+				trackInstance(v)
+				if i % 3000 == 0 then
+					task.wait()
+				end
+			end
+
+			if not alive or gen ~= generation then
+				return
+			end
+			status = "ON"
+
+			local terrain = Workspace:FindFirstChildOfClass("Terrain")
+			local okTech, tech = pcall(function()
+				return Lighting.Technology
+			end)
+			local okDec, decoration = false, nil
+			if terrain then
+				okDec, decoration = pcall(function()
+					return terrain.Decoration
+				end)
+			end
+
+			warn(
+				"[SPHINX FPS] ON",
+				"Technology", okTech and tostring(tech) or "ERR",
+				"Decoration", okDec and tostring(decoration) or "ERR",
+				"parts", processed.parts,
+				"textures", processed.textures,
+				"effects", processed.effects,
+				"track", #relevant
+			)
+		end)
+	else
+		alive = false
+		status = "OFF"
+
+		for _, c in ipairs(conns) do
+			pcall(function() c:Disconnect() end)
+		end
+		conns = {}
+
+		for _, v in ipairs(tracked) do
+			local original = originals[v]
+			if original then
+				pcall(function()
+					if original.Material ~= nil then
+						v.Material = original.Material
+					end
+					if original.CastShadow ~= nil then
+						v.CastShadow = original.CastShadow
+					end
+					if original.Texture ~= nil then
+						v.Texture = original.Texture
+					end
+					if original.Enabled ~= nil then
+						v.Enabled = original.Enabled
+					end
+				end)
+			end
+		end
+
+		restoreLighting()
+
+		if type(setFpsCap) == "function" then
+			pcall(setFpsCap, 60)
+		end
+
+		destroyOverlay()
+		relevant = {}
+		tracked = {}
+		seen = setmetatable({}, {__mode = "k"})
+		originals = setmetatable({}, {__mode = "k"})
+
+		warn("[SPHINX FPS] OFF")
+	end
+end
+
+SphinxFPSBoost.Set(true)
