@@ -1,1395 +1,992 @@
---[[
-    SORU KEY SYSTEM v3.0 "KEY MANAGER"   (pasangan untuk SORU HUB UI v4.x)
-
-    Visual disamakan dengan desain "Soru Hub | Key Manager":
-    panel kaca gelap + border ungu menyala, header logo + wordmark, satu kartu status
-    (Idle / Typing a key / Wrong key / Key accepted), input kapsul dengan gembok,
-    tombol Redeem gradasi ungu, dan baris chip (Get key / Discord / Close).
-    API sama dengan v2.0, kode lama langsung jalan.
-
-    PAKAI
-      local KS = loadstring(game:HttpGet("URL_FILE_INI"))()
-      KS.Run({
-          Keys        = {"SORU-FREE-1234"},                  -- key statis (opsional)
-          KeyUrl      = "https://pastebin.com/raw/XXXXXXXX",  -- daftar key online, 1 key per baris (opsional)
-          Validate    = function(key) return key == "abc" end, -- cek sendiri (opsional): true / false, "pesan"
-          GetKeyLink  = "https://link-key-kamu",             -- opsional (chip "Get key")
-          DiscordLink = "https://discord.gg/xxxx",           -- opsional (chip "Discord")
-          SaveKey     = true,                                -- ingat key di device -> auto verify
-          OnSuccess   = function(key)
-              local SORU = loadstring(game:HttpGet("https://raw.githubusercontent.com/dam45383-netizen/Loader/refs/heads/main/UI.lua"))()
-              local Window = SORU:CreateWindow({Title = "SORU HUB"})
-              -- ... bikin tab + komponen seperti biasa
-          end,
-      })
-
-    OPSI LAIN
-      ButtonText = "Redeem", Placeholder = "Enter your key", Closable = false (sembunyikan chip Close),
-      Scale = 1 (0.85 lebih kecil), Theme, Sound = false, Blur, Dim, CaseSensitive = false,
-      MaxAttempts = 5 (0 = tanpa batas), Cooldown = 20 (detik), AutoLogin = false, KeyFile,
-      OnCancel, Wait = true (Run menunggu sampai selesai, return true/false)
-      Quality = "Max" (default) atau "Low" (tanpa glow & sheen, untuk device lemah)
-      Width = 380 (min 340), Height = 46 (tinggi kapsul input, 38 sampai 64)
-      ReducedMotion = true (tanpa gerak posisi/ukuran, hanya fade),
-      Confetti = true (opt-in, percikan kecil saat key pertama kali diterima)
-      BARU: Brand = "Soru Hub" (kata terakhir diberi warna ungu), Tagline = "Key Manager",
-            Logo = "rbxassetid://ID" atau angka ID (ganti logo buatan-kode dengan gambar logo aslimu)
-      (Title, Subtitle, Description, Footer, Icon dari versi lama diabaikan, tidak error.)
-
-    CATATAN
-      Pengecekan key di sisi client bisa dibypass. Untuk proteksi serius, validasi lewat server/API
-      kamu sendiri di dalam Validate.
-]]
-
 local KeySystem = {}
-KeySystem.Version = "3.0"
-KeySystem.Changelog = {
-    "Redesign total mengikuti desain Soru Hub Key Manager (kaca gelap, border ungu menyala, glow)",
-    "Header: logo + wordmark Soru Hub + garis pemisah + Key Manager + sparkle",
-    "Satu kartu dengan 4 state: Idle, Typing a key, Wrong key, Key accepted (warna ungu / merah / hijau)",
-    "Tombol Redeem gradasi ungu dengan ikon enter, berubah jadi Invalid (merah) dan Accepted (hijau)",
-    "Chip Get key / Discord / Close dengan ikon, chip pesan 2 baris (error) dan Key accepted",
-    "Opsi baru: Brand, Tagline, Logo. Semua ikon digambar dari Frame, tanpa asset",
-}
+KeySystem.Version = "1.0"
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
-local UIS = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
-local Http = game:GetService("HttpService")
+local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
-local TextService = game:GetService("TextService")
 
--- folder sama dengan hub, jadi cache suara dan config dipakai bersama
-local CFG = "SORU_HUB"
-pcall(function() if makefolder and not isfolder(CFG) then makefolder(CFG) end end)
+local GUI_NAME = "SphinxKeySystem"
+local CONFIG_DIR = "config/Sphinx"
+local KEY_PATH = CONFIG_DIR .. "/key_free.txt"
 
-----------------------------------------------------------------------
--- SOUND (disintesis sendiri, dibuat di background supaya UI tidak tertahan)
-----------------------------------------------------------------------
-local SFX_DEFS = {
-    click   = {0.09, {{0, 0.08, 1500, 700, 0.5, "sine", 40}, {0, 0.04, 3000, 3000, 0.14, "bell", 80}}},
-    error   = {0.4, {{0, 0.28, 196, 150, 0.4, "buzz", 9}, {0.13, 0.26, 185, 140, 0.4, "buzz", 9}}},
-    success = {1.0, {{0, 0.55, 523.3, 523.3, 0.38, "bell", 6}, {0.07, 0.55, 659.3, 659.3, 0.38, "bell", 5.5}, {0.14, 0.6, 784, 784, 0.38, "bell", 5}, {0.22, 0.75, 1046.5, 1046.5, 0.42, "bell", 4}}},
+local CARD_W, CARD_H = 360, 452
+local HEADER_H = 164
+local CONTENT_W = CARD_W - 56 -- lebar isi, margin 28 kiri dan kanan
+
+local THEME = {
+    backdrop = Color3.fromRGB(0, 0, 0),
+    card = Color3.fromRGB(20, 20, 25),
+    card2 = Color3.fromRGB(28, 28, 35),
+    hover = Color3.fromRGB(36, 36, 44),
+    field = Color3.fromRGB(14, 14, 18),
+    stroke = Color3.fromRGB(38, 38, 46),
+    stroke2 = Color3.fromRGB(52, 52, 64),
+    text = Color3.fromRGB(240, 240, 245),
+    dim = Color3.fromRGB(160, 162, 174),
+    dimmer = Color3.fromRGB(108, 110, 124),
+    ink = Color3.fromRGB(14, 14, 18),
+    ok = Color3.fromRGB(52, 211, 110),
+    bad = Color3.fromRGB(248, 81, 73),
+    warn = Color3.fromRGB(245, 194, 66),
 }
-local function buildSfx(sink)
-    if not (writefile and isfile and getcustomasset) then return end
-    local RATE, TAU = 22050, math.pi * 2
-    local function le(x, n)
-        local t = {}
-        for i = 1, n do t[i] = string.char(x % 256) x = math.floor(x / 256) end
-        return table.concat(t)
+
+local FONT_FAMILY = "rbxasset://fonts/families/GothamSSm.json"
+local FONT = {
+    display = Font.new(FONT_FAMILY, Enum.FontWeight.SemiBold),
+    label = Font.new(FONT_FAMILY, Enum.FontWeight.Medium),
+    body = Font.new(FONT_FAMILY, Enum.FontWeight.Regular),
+    caption = Font.new(FONT_FAMILY, Enum.FontWeight.Regular),
+}
+
+local DEFAULTS = {
+    Title = "Sphinx",
+    Subtitle = "Free access",
+    LogoImage = "rbxassetid://115898814785238",       -- logo Sphinx (sama dengan library)
+    BackgroundImage = "rbxassetid://102338630631174", -- background Sphinx (sama dengan library)
+    BuyUrl = "",       -- link beli key (Discord atau toko kamu)
+    SupportUrl = "",
+    VerifyUrl = "",
+    PreviewKey = "",    -- cuma buat tes tampilan, KOSONGKAN saat rilis
+    RememberKey = true, -- simpan key yang berhasil (butuh writefile)
+    Blur = true,
+}
+
+local activeBlur = nil
+
+
+local function merge(base, overrides)
+    local result = {}
+    for key, value in pairs(base) do
+        result[key] = value
     end
-    for name, def in pairs(SFX_DEFS) do
+    for key, value in pairs(overrides or {}) do
+        result[key] = value
+    end
+    return result
+end
+
+local function trim(text)
+    return (tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function getHost()
+    local ok, host = pcall(function()
+        return gethui and gethui()
+    end)
+    if ok and host then
+        return host
+    end
+
+    ok, host = pcall(function()
+        return game:GetService("CoreGui")
+    end)
+    if ok and host then
+        return host
+    end
+
+    return Players.LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local function protectGui(gui)
+    pcall(function()
+        if syn and syn.protect_gui then
+            syn.protect_gui(gui)
+        elseif protectgui then
+            protectgui(gui)
+        end
+    end)
+end
+
+local function make(className, props)
+    local instance = Instance.new(className)
+    local parent = nil
+    for key, value in pairs(props or {}) do
+        if key == "Parent" then
+            parent = value
+        else
+            instance[key] = value
+        end
+    end
+    if parent then
+        instance.Parent = parent
+    end
+    return instance
+end
+
+local function corner(parent, radius)
+    make("UICorner", { CornerRadius = UDim.new(0, radius), Parent = parent })
+end
+
+local function stroke(parent, color, thickness, transparency)
+    return make("UIStroke", {
+        Color = color,
+        Thickness = thickness or 1,
+        Transparency = transparency or 0,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Parent = parent,
+    })
+end
+
+local function tween(object, duration, goals, style, direction)
+    local info = TweenInfo.new(
+        duration,
+        style or Enum.EasingStyle.Quint,
+        direction or Enum.EasingDirection.Out
+    )
+    local running = TweenService:Create(object, info, goals)
+    running:Play()
+    return running
+end
+
+local function label(props)
+    local base = {
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        FontFace = FONT.body,
+        TextColor3 = THEME.text,
+        TextSize = 14,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        TextYAlignment = Enum.TextYAlignment.Center,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        Text = "",
+    }
+    for key, value in pairs(props) do
+        base[key] = value
+    end
+    return make("TextLabel", base)
+end
+
+local function button(props)
+    local base = {
+        AutoButtonColor = false,
+        BorderSizePixel = 0,
+        BackgroundColor3 = THEME.card2,
+        FontFace = FONT.label,
+        TextColor3 = THEME.text,
+        TextSize = 14,
+        Text = "",
+    }
+    for key, value in pairs(props) do
+        base[key] = value
+    end
+    return make("TextButton", base)
+end
+
+local function hoverBackground(object, normal, over)
+    object.MouseEnter:Connect(function()
+        tween(object, 0.15, { BackgroundColor3 = over })
+    end)
+    object.MouseLeave:Connect(function()
+        tween(object, 0.15, { BackgroundColor3 = normal })
+    end)
+end
+
+local function hoverText(object, normal, over)
+    object.MouseEnter:Connect(function()
+        tween(object, 0.15, { TextColor3 = over })
+    end)
+    object.MouseLeave:Connect(function()
+        tween(object, 0.15, { TextColor3 = normal })
+    end)
+end
+
+local function fitScale()
+    local camera = workspace.CurrentCamera
+    if not camera then
+        return 1
+    end
+    local viewport = camera.ViewportSize
+    if viewport.X <= 0 or viewport.Y <= 0 then
+        return 1
+    end
+    local byHeight = (viewport.Y - 32) / (CARD_H + 32)
+    local byWidth = (viewport.X - 24) / (CARD_W + 24)
+    return math.clamp(math.min(1, byHeight, byWidth), 0.55, 1)
+end
+
+
+local function readSavedKey()
+    if not (isfile and readfile) then
+        return nil
+    end
+    local okExists, exists = pcall(isfile, KEY_PATH)
+    if not (okExists and exists) then
+        return nil
+    end
+    local okRead, data = pcall(readfile, KEY_PATH)
+    if okRead and type(data) == "string" then
+        data = trim(data)
+        if data ~= "" then
+            return data
+        end
+    end
+    return nil
+end
+
+local function saveKey(key)
+    if not writefile then
+        return
+    end
+    pcall(function()
+        if makefolder and isfolder then
+            if not isfolder("config") then
+                makefolder("config")
+            end
+            if not isfolder(CONFIG_DIR) then
+                makefolder(CONFIG_DIR)
+            end
+        end
+        writefile(KEY_PATH, key)
+    end)
+end
+
+local function copyText(text)
+    if not setclipboard then
+        return false
+    end
+    return (pcall(setclipboard, text))
+end
+
+
+local function getRequestFunction()
+    return (syn and syn.request) or http_request or request or (fluxus and fluxus.request)
+end
+
+local function checkWithServer(url, key)
+    local requestFn = getRequestFunction()
+    if not requestFn then
+        return false, "This executor can't send web requests."
+    end
+
+    local response = requestFn({
+        Url = url,
+        Method = "POST",
+        Headers = { ["Content-Type"] = "application/json" },
+        Body = HttpService:JSONEncode({ key = key }),
+    })
+    if type(response) ~= "table" or type(response.Body) ~= "string" then
+        return false, "Could not reach the key server."
+    end
+
+    local okDecode, data = pcall(function()
+        return HttpService:JSONDecode(response.Body)
+    end)
+    if not okDecode or type(data) ~= "table" then
+        return false, "Unexpected response from the key server."
+    end
+
+    return data.valid == true, data.message
+end
+
+local function runValidation(cfg, key)
+    if type(cfg.Validate) == "function" then
+        local valid, message = cfg.Validate(key)
+        return valid == true, message
+    end
+    if cfg.VerifyUrl ~= "" then
+        return checkWithServer(cfg.VerifyUrl, key)
+    end
+    if cfg.PreviewKey ~= "" then
+        if key == cfg.PreviewKey then
+            return true, "Preview key accepted."
+        end
+        return false, "Invalid key."
+    end
+    return false, "Key check is not set up yet."
+end
+
+
+function KeySystem.Show(userConfig)
+    local cfg = merge(DEFAULTS, userConfig)
+
+    local host = getHost()
+    local previous = host:FindFirstChild(GUI_NAME)
+    if previous then
+        previous:Destroy()
+    end
+    if activeBlur then
+        activeBlur:Destroy()
+        activeBlur = nil
+    end
+
+    local gui = make("ScreenGui", {
+        Name = GUI_NAME,
+        ResetOnSpawn = false,
+        IgnoreGuiInset = true,
+        DisplayOrder = 1000,
+        ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    })
+    protectGui(gui)
+    if not pcall(function() gui.Parent = host end) or gui.Parent == nil then
+        gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+    end
+
+    local busy, accepted, closed = false, false, false
+    local baseScale = fitScale()
+    local viewportConn = nil
+    local attempt, close, onAccepted -- diisi di bawah, sesuai urutan fungsi
+
+    local backdrop = make("Frame", {
+        Name = "Backdrop",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = THEME.backdrop,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Active = true,
+        Parent = gui,
+    })
+
+    local blur = nil
+    if cfg.Blur then
         pcall(function()
-            local file = CFG.."/sfx_k2_"..name..".wav"
-            if not isfile(file) then
-                local n = math.floor(def[1] * RATE)
-                local buf = table.create(n, 0)
-                for _, p in ipairs(def[2]) do
-                    local s0, cnt = math.floor(p[1] * RATE), math.floor(p[2] * RATE)
-                    local f0, f1, vol, kind, dec = p[3], p[4], p[5], p[6], p[7]
-                    local ph = 0
-                    for i = 0, cnt - 1 do
-                        local idx = s0 + i + 1
-                        if idx > n then break end
-                        local tt = i / RATE
-                        ph = ph + TAU * (f0 + (f1 - f0) * i / cnt) / RATE
-                        local env = math.min(1, tt / 0.004) * math.exp(-tt * dec) * math.min(1, (cnt - i) / (0.008 * RATE))
-                        local v
-                        if kind == "bell" then
-                            v = math.sin(ph) + 0.4 * math.sin(ph * 2.76) * math.exp(-tt * dec * 1.5) + 0.18 * math.sin(ph * 5.4) * math.exp(-tt * dec * 3)
-                        elseif kind == "buzz" then
-                            v = math.clamp(math.sin(ph) * 2.2, -1, 1) * 0.7
-                        else
-                            v = math.sin(ph)
-                        end
-                        buf[idx] = buf[idx] + v * env * vol
-                        if i % 3000 == 2999 then task.wait() end -- beri napas ke frame
+            blur = make("BlurEffect", { Size = 0, Parent = Lighting })
+            activeBlur = blur
+        end)
+    end
+
+    local card = make("CanvasGroup", {
+        Name = "Card",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(CARD_W, CARD_H),
+        BackgroundColor3 = THEME.card,
+        BorderSizePixel = 0,
+        GroupTransparency = 0,
+        Parent = gui,
+    })
+    corner(card, 16)
+    stroke(card, THEME.stroke2, 1, 0.3)
+    local cardScale = make("UIScale", { Scale = baseScale * 0.92, Parent = card })
+
+    local artwork = make("ImageLabel", {
+        Name = "Artwork",
+        Size = UDim2.new(1, 0, 0, HEADER_H),
+        BackgroundColor3 = THEME.card2,
+        BorderSizePixel = 0,
+        Image = cfg.BackgroundImage,
+        ImageTransparency = 0.45,
+        ScaleType = Enum.ScaleType.Crop,
+        Parent = card,
+    })
+    corner(artwork, 16)
+
+    local artFade = make("Frame", {
+        Name = "ArtFade",
+        Size = UDim2.new(1, 0, 0, HEADER_H),
+        BackgroundColor3 = THEME.card,
+        BorderSizePixel = 0,
+        Parent = card,
+    })
+    corner(artFade, 16)
+    make("UIGradient", {
+        Rotation = 90,
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.4),
+            NumberSequenceKeypoint.new(1, 0),
+        }),
+        Parent = artFade,
+    })
+
+    local emblem = make("Frame", {
+        Name = "Emblem",
+        Size = UDim2.fromOffset(56, 56),
+        Position = UDim2.fromOffset((CARD_W - 56) / 2, 26),
+        BackgroundColor3 = THEME.card2,
+        BorderSizePixel = 0,
+        Parent = card,
+    })
+    corner(emblem, 14)
+    local emblemStroke = stroke(emblem, THEME.stroke2, 1, 0)
+    if cfg.LogoImage ~= "" then
+        make("ImageLabel", {
+            Size = UDim2.fromOffset(38, 38),
+            Position = UDim2.fromOffset(9, 9),
+            BackgroundTransparency = 1,
+            Image = cfg.LogoImage,
+            ScaleType = Enum.ScaleType.Fit,
+            Parent = emblem,
+        })
+    else
+        label({
+            Size = UDim2.fromScale(1, 1),
+            Text = "S",
+            FontFace = FONT.display,
+            TextSize = 26,
+            Parent = emblem,
+        })
+    end
+
+    label({
+        Size = UDim2.new(1, 0, 0, 28),
+        Position = UDim2.fromOffset(0, 90),
+        Text = cfg.Title,
+        FontFace = FONT.display,
+        TextSize = 22,
+        Parent = card,
+    })
+    label({
+        Size = UDim2.new(1, 0, 0, 16),
+        Position = UDim2.fromOffset(0, 120),
+        Text = cfg.Subtitle,
+        FontFace = FONT.caption,
+        TextSize = 12,
+        TextColor3 = THEME.dim,
+        Parent = card,
+    })
+
+    local closeBtn = button({
+        Name = "Close",
+        Size = UDim2.fromOffset(32, 32),
+        Position = UDim2.new(1, -42, 0, 10),
+        BackgroundTransparency = 1,
+        Text = "×",
+        FontFace = FONT.body,
+        TextSize = 22,
+        TextColor3 = THEME.dim,
+        Parent = card,
+    })
+    hoverText(closeBtn, THEME.dim, THEME.text)
+
+    local rail = make("Frame", {
+        Name = "Rail",
+        Size = UDim2.fromOffset(CONTENT_W, 34),
+        Position = UDim2.fromOffset(28, 184),
+        BackgroundTransparency = 1,
+        Parent = card,
+    })
+    make("Frame", {
+        Size = UDim2.new(1, 0, 0, 2),
+        Position = UDim2.fromOffset(0, 4),
+        BackgroundColor3 = THEME.stroke2,
+        BorderSizePixel = 0,
+        Parent = rail,
+    })
+    local railFill = make("Frame", {
+        Size = UDim2.new(0, 0, 0, 2),
+        Position = UDim2.fromOffset(0, 4),
+        BackgroundColor3 = THEME.text,
+        BorderSizePixel = 0,
+        Parent = rail,
+    })
+    local STEP_NAMES = { "Get key", "Paste key", "Verify" }
+    local STEP_ALIGN = { Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right }
+    local steps = {}
+    for index, name in ipairs(STEP_NAMES) do
+        local anchor = (index - 1) / 2 -- 0, 0.5, lalu 1
+        local dot = make("Frame", {
+            Size = UDim2.fromOffset(8, 8),
+            AnchorPoint = Vector2.new(anchor, 0),
+            Position = UDim2.new(anchor, 0, 0, 1),
+            BackgroundColor3 = THEME.stroke2,
+            BorderSizePixel = 0,
+            Parent = rail,
+        })
+        corner(dot, 4)
+        local stepText = label({
+            Size = UDim2.fromOffset(80, 16),
+            AnchorPoint = Vector2.new(anchor, 0),
+            Position = UDim2.new(anchor, 0, 0, 14),
+            Text = name,
+            FontFace = FONT.caption,
+            TextSize = 12,
+            TextColor3 = THEME.dimmer,
+            TextXAlignment = STEP_ALIGN[index],
+            Parent = rail,
+        })
+        steps[index] = { dot = dot, text = stepText }
+    end
+
+    local field = make("Frame", {
+        Name = "KeyField",
+        Size = UDim2.fromOffset(CONTENT_W, 48),
+        Position = UDim2.fromOffset(28, 236),
+        BackgroundColor3 = THEME.field,
+        BorderSizePixel = 0,
+        Parent = card,
+    })
+    corner(field, 6)
+    local fieldStroke = stroke(field, THEME.stroke, 1, 0)
+
+    local input = make("TextBox", {
+        Name = "Input",
+        Size = UDim2.new(1, -86, 1, 0),
+        Position = UDim2.fromOffset(14, 0),
+        BackgroundTransparency = 1,
+        ClearTextOnFocus = false,
+        PlaceholderText = "XXXXX-XXXXX-XXXXX-XXXXX",
+        PlaceholderColor3 = THEME.dimmer,
+        Text = "",
+        TextColor3 = THEME.text,
+        FontFace = FONT.body,
+        TextSize = 14,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Parent = field,
+    })
+
+    local pasteBtn = button({
+        Name = "Paste",
+        Size = UDim2.fromOffset(60, 30),
+        Position = UDim2.new(1, -68, 0.5, -15),
+        BackgroundColor3 = THEME.card2,
+        FontFace = FONT.label,
+        TextSize = 12,
+        TextColor3 = THEME.dim,
+        Text = "Paste",
+        Parent = field,
+    })
+    corner(pasteBtn, 6)
+    hoverBackground(pasteBtn, THEME.card2, THEME.hover)
+
+    local getKeyBtn = button({
+        Name = "BuyKey",
+        Size = UDim2.fromOffset(146, 40),
+        Position = UDim2.fromOffset(28, 296),
+        BackgroundColor3 = THEME.card2,
+        Text = "Get key",
+        Parent = card,
+    })
+    corner(getKeyBtn, 6)
+    stroke(getKeyBtn, THEME.stroke2, 1, 0)
+    hoverBackground(getKeyBtn, THEME.card2, THEME.hover)
+
+    local verifyBtn = button({
+        Name = "Verify",
+        Size = UDim2.fromOffset(146, 40),
+        Position = UDim2.fromOffset(186, 296),
+        BackgroundColor3 = THEME.text,
+        Text = "Verify",
+        TextColor3 = THEME.ink,
+        Parent = card,
+    })
+    corner(verifyBtn, 6)
+    hoverBackground(verifyBtn, THEME.text, Color3.fromRGB(212, 212, 220))
+
+    local status = label({
+        Name = "Status",
+        Size = UDim2.fromOffset(CONTENT_W, 18),
+        Position = UDim2.fromOffset(28, 348),
+        Text = "Paste your key, then press Verify.",
+        FontFace = FONT.body,
+        TextSize = 13,
+        TextColor3 = THEME.dim,
+        Parent = card,
+    })
+
+    local track = make("Frame", {
+        Name = "Track",
+        Size = UDim2.fromOffset(CONTENT_W, 3),
+        Position = UDim2.fromOffset(28, 372),
+        BackgroundColor3 = THEME.card2,
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+        Visible = false,
+        Parent = card,
+    })
+    corner(track, 2)
+    local glint = make("Frame", {
+        Size = UDim2.fromScale(0.35, 1),
+        Position = UDim2.fromScale(-0.35, 0),
+        BackgroundColor3 = THEME.text,
+        BorderSizePixel = 0,
+        Parent = track,
+    })
+
+    make("Frame", {
+        Size = UDim2.fromOffset(CONTENT_W, 1),
+        Position = UDim2.fromOffset(28, 402),
+        BackgroundColor3 = THEME.stroke,
+        BorderSizePixel = 0,
+        Parent = card,
+    })
+    label({
+        Size = UDim2.fromOffset(150, 20),
+        Position = UDim2.fromOffset(28, 414),
+        Text = "Need help?",
+        FontFace = FONT.caption,
+        TextSize = 12,
+        TextColor3 = THEME.dimmer,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Parent = card,
+    })
+    local supportBtn = button({
+        Name = "Support",
+        Size = UDim2.fromOffset(150, 20),
+        Position = UDim2.fromOffset(CARD_W - 28 - 150, 414),
+        BackgroundTransparency = 1,
+        Text = "Contact support",
+        FontFace = FONT.caption,
+        TextSize = 12,
+        TextColor3 = THEME.dim,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        Parent = card,
+    })
+    hoverText(supportBtn, THEME.dim, THEME.text)
+
+
+    local function setStatus(message, kind)
+        local colors = { dim = THEME.dim, ok = THEME.ok, bad = THEME.bad, warn = THEME.warn }
+        status.Text = message
+        tween(status, 0.2, { TextColor3 = colors[kind or "dim"] or THEME.dim })
+    end
+
+    local glintTween = nil
+    local function setVerifying(on)
+        if glintTween then
+            glintTween:Cancel()
+            glintTween = nil
+        end
+        track.Visible = on
+        if on then
+            glint.Position = UDim2.fromScale(-0.35, 0)
+            glintTween = TweenService:Create(
+                glint,
+                TweenInfo.new(1.1, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1),
+                { Position = UDim2.fromScale(1, 0) }
+            )
+            glintTween:Play()
+        end
+    end
+
+    local function shake()
+        task.spawn(function()
+            for _, offset in ipairs({ -10, 9, -7, 6, -3, 2, 0 }) do
+                card.Position = UDim2.new(0.5, offset, 0.5, 0)
+                task.wait(0.035)
+            end
+            card.Position = UDim2.fromScale(0.5, 0.5)
+        end)
+    end
+
+    local function setStage(value)
+        tween(railFill, 0.35, { Size = UDim2.new((value - 1) / 2, 0, 0, 2) })
+        for index, step in ipairs(steps) do
+            local active = index <= value
+            tween(step.dot, 0.25, { BackgroundColor3 = active and THEME.text or THEME.stroke2 })
+            tween(step.text, 0.25, { TextColor3 = active and THEME.text or THEME.dimmer })
+        end
+    end
+
+    close = function(success, key)
+        if closed then
+            return
+        end
+        closed = true
+        if viewportConn then
+            viewportConn:Disconnect()
+        end
+
+        tween(backdrop, 0.3, { BackgroundTransparency = 1 })
+        tween(card, 0.25, { GroupTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+        tween(cardScale, 0.25, { Scale = baseScale * 0.94 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+        if blur then
+            tween(blur, 0.3, { Size = 0 })
+        end
+
+        task.delay(0.32, function()
+            if blur then
+                blur:Destroy()
+                if activeBlur == blur then
+                    activeBlur = nil
+                end
+            end
+            gui:Destroy()
+
+            if success then
+                if cfg.OnSuccess then
+                    local okCallback, err = pcall(cfg.OnSuccess, key)
+                    if not okCallback then
+                        warn("[Sphinx Key] OnSuccess error: " .. tostring(err))
                     end
                 end
-                local bytes = table.create(n)
-                for i = 1, n do
-                    local v = math.floor(math.clamp(buf[i], -1, 1) * 30000)
-                    if v < 0 then v = v + 65536 end
-                    bytes[i] = string.char(v % 256, math.floor(v / 256))
-                    if i % 6000 == 0 then task.wait() end
-                end
-                local data = table.concat(bytes)
-                writefile(file, "RIFF"..le(36 + #data, 4).."WAVEfmt "..le(16, 4)..le(1, 2)..le(1, 2)..le(RATE, 4)..le(RATE * 2, 4)..le(2, 2)..le(16, 2).."data"..le(#data, 4)..data)
-            end
-            sink(name, {id = getcustomasset(file), dur = def[1]})
-        end)
-    end
-end
-
-----------------------------------------------------------------------
--- THEME: aksen dari hub, semua warna lain diturunkan dari aksen itu
-----------------------------------------------------------------------
-local WHITE = Color3.new(1, 1, 1)
-local FULL = UDim.new(1, 0)
-local SHADOW_ID = "6014261993" -- soft shadow untuk glow. Kosongkan ("") kalau glow tidak muncul
-
--- preset warna hub: {accent, accent2, cyan, pink}
-local THEMES = {
-    Violet  = {Color3.fromRGB(145, 96, 255), Color3.fromRGB(94, 106, 255), Color3.fromRGB(56, 200, 255), Color3.fromRGB(245, 80, 165)},
-    Ocean   = {Color3.fromRGB(40, 160, 255), Color3.fromRGB(56, 112, 255), Color3.fromRGB(45, 230, 205), Color3.fromRGB(120, 130, 255)},
-    Crimson = {Color3.fromRGB(255, 70, 100), Color3.fromRGB(220, 38, 80), Color3.fromRGB(255, 160, 70), Color3.fromRGB(255, 90, 170)},
-    Emerald = {Color3.fromRGB(45, 212, 150), Color3.fromRGB(16, 170, 120), Color3.fromRGB(60, 190, 255), Color3.fromRGB(190, 235, 80)},
-    Sunset  = {Color3.fromRGB(255, 150, 60), Color3.fromRGB(240, 70, 90), Color3.fromRGB(255, 205, 70), Color3.fromRGB(255, 90, 170)},
-}
-
-local T = {
-    ok   = Color3.fromRGB(52, 224, 110),
-    warn = Color3.fromRGB(250, 204, 21),
-    bad  = Color3.fromRGB(255, 82, 108),
-}
-
-local function applyPalette(name)
-    local p = THEMES[name] or THEMES.Violet
-    T.accent, T.accent2, T.cyan, T.pink = p[1], p[2], p[3], p[4]
-    local h = T.accent:ToHSV()
-    local h2 = math.min(h + 0.015, 1)
-    T.bgTop    = Color3.fromHSV(h, 0.62, 0.060) -- badan panel (atas)
-    T.bgBot    = Color3.fromHSV(h, 0.55, 0.140) -- badan panel (bawah)
-    T.card     = Color3.fromHSV(h, 0.45, 0.210) -- kartu kaca
-    T.input    = Color3.fromHSV(h, 0.60, 0.045) -- isi kapsul input
-    T.inputBad = Color3.fromRGB(30, 7, 16)
-    T.inputOk  = Color3.fromRGB(6, 24, 13)
-    T.chipFill = Color3.fromHSV(h, 0.60, 0.075)
-    T.text     = Color3.fromHSV(h, 0.05, 0.975)
-    T.chipText = Color3.fromHSV(h, 0.12, 0.960)
-    T.sub      = Color3.fromHSV(h, 0.22, 0.950) -- "Key Manager"
-    T.dim      = Color3.fromHSV(h, 0.34, 0.900) -- gembok dan ikon (lavender)
-    T.faint    = Color3.fromHSV(h, 0.30, 0.680) -- placeholder
-    T.edge     = T.accent:Lerp(WHITE, 0.50)     -- border terang
-    T.edgeDim  = T.accent:Lerp(WHITE, 0.10)
-    T.ico2     = T.accent2:Lerp(WHITE, 0.38)    -- ikon Discord dan X
-    T.btnL     = Color3.fromHSV(h, 0.86, 0.92)  -- gradasi tombol (kiri)
-    T.btnR     = Color3.fromHSV(h2, 0.68, 1.00) -- gradasi tombol (kanan)
-    T.hub      = Color3.fromHSV(h, 0.74, 1.00)  -- kata "Hub"
-end
-
-----------------------------------------------------------------------
--- MOTION TOKENS
-----------------------------------------------------------------------
-local ES, ED = Enum.EasingStyle, Enum.EasingDirection
-local EASE = {
-    out    = {ES.Quint, ED.Out},
-    inOut  = {ES.Quart, ED.InOut},
-    drawer = {ES.Exponential, ED.Out},
-    ease   = {ES.Sine, ED.Out},
-    linear = {ES.Linear, ED.InOut},
-}
-
-----------------------------------------------------------------------
--- HELPERS
-----------------------------------------------------------------------
-local function new(class, props, parent)
-    local o = Instance.new(class)
-    if props then for k, v in pairs(props) do o[k] = v end end
-    if parent then o.Parent = parent end
-    return o
-end
-local function corner(o, r)
-    local rad = (typeof(r) == "UDim") and r or UDim.new(0, r or 10)
-    return new("UICorner", {CornerRadius = rad}, o)
-end
-local function stroke(o, color, th, tr)
-    return new("UIStroke", {Color = color, Thickness = th or 1, Transparency = tr or 0}, o)
-end
-local function label(parent, props)
-    local d = {
-        BackgroundTransparency = 1, BorderSizePixel = 0,
-        Font = Enum.Font.GothamMedium, TextSize = 12, TextColor3 = T.text,
-        TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.None,
-    }
-    for k, v in pairs(props) do d[k] = v end
-    return new("TextLabel", d, parent)
-end
-local function tw(o, p, t, e)
-    e = e or EASE.out
-    return TweenService:Create(o, TweenInfo.new(t, e[1], e[2]), p)
-end
-local function play(o, p, t, e) local x = tw(o, p, t, e) x:Play() return x end
-local function copy(s)
-    if setclipboard then setclipboard(s) return true elseif toclipboard then toclipboard(s) return true end
-    return false
-end
-local function trim(s) return (tostring(s or ""):match("^%s*(.-)%s*$")) end
-local function rand(a, b) return a + math.random() * (b - a) end
-local function hex(c)
-    return string.format("#%02X%02X%02X", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
-end
-local function esc(s)
-    return (tostring(s):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
-end
-
--- ukur teks (lebar, tinggi) dengan wrap di maxW
-local function measureF(txt, size, font, maxW)
-    txt = tostring(txt)
-    local w, h = #txt * size * 0.58, size + 3
-    pcall(function()
-        local v = TextService:GetTextSize(txt, size, font, Vector2.new(maxW, 1000))
-        w, h = v.X, v.Y
-    end)
-    return math.ceil(w), math.ceil(h)
-end
-local function measure(txt, size, maxW)
-    return measureF(txt, size, Enum.Font.GothamMedium, maxW)
-end
-
--- font header: Michroma (lebar, techno) kalau ada
-local BRAND_FONT = Enum.Font.GothamBlack
-pcall(function() BRAND_FONT = Enum.Font.Michroma end)
-
-local function italic(lbl)
-    pcall(function()
-        lbl.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Medium, Enum.FontStyle.Italic)
-    end)
-end
-
--- spring critically damped (response = detik menuju target, damping 1 = tanpa overshoot)
-local function stepSpring(s, target, dt, response, damping)
-    local w = (2 * math.pi) / response
-    local k, c = w * w, 2 * damping * w
-    local n = math.max(1, math.ceil(dt / 0.006))
-    local h = dt / n
-    for _ = 1, n do
-        local a = k * (target - s.x) - c * s.v
-        s.v = s.v + a * h
-        s.x = s.x + s.v * h
-    end
-end
-
--- rubber-band: makin jauh melewati batas, makin sedikit elemen mengikuti
-local function rubber(v, lim, dim)
-    local over = math.abs(v) - lim
-    if over <= 0 then return v end
-    local r = (over * dim * 0.55) / (dim + 0.55 * over)
-    return (v < 0 and -1 or 1) * (lim + r)
-end
-
-----------------------------------------------------------------------
--- ICON KIT: semua ikon digambar dari Frame (tanpa asset). Kanvas 40x40, koordinat bulat.
-----------------------------------------------------------------------
-local atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
-local function rnd(v) return math.floor(v + 0.5) end
-
-local function line(parent, x1, y1, x2, y2, th, col, z)
-    local dx, dy = x2 - x1, y2 - y1
-    local f = new("Frame", {
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromOffset(rnd((x1 + x2) / 2), rnd((y1 + y2) / 2)),
-        Size = UDim2.fromOffset(rnd(math.sqrt(dx * dx + dy * dy)), th),
-        Rotation = math.deg(atan2(dy, dx)),
-        BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = z or (parent.ZIndex + 1),
-    }, parent)
-    corner(f, FULL)
-    return f
-end
-local function disc(parent, x, y, d, col, z)
-    local f = new("Frame", {Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(d, d), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = z or (parent.ZIndex + 1)}, parent)
-    corner(f, FULL)
-    return f
-end
--- sel ikon: host (size x size) berisi kanvas 40x40 yang diskalakan
-local function iconCell(parent, size, z)
-    local host = new("Frame", {Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = z or 4}, parent)
-    local cv = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(40, 40), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = z or 4}, host)
-    new("UIScale", {Scale = size / 40}, cv)
-    return host, cv
-end
-
-local function icoEnter(cv, col) -- tanda enter (panah balik)
-    line(cv, 31, 9, 31, 22, 4, col)
-    line(cv, 31, 22, 9, 22, 4, col)
-    line(cv, 9, 22, 17, 14, 4, col)
-    line(cv, 9, 22, 17, 30, 4, col)
-end
-local function icoKey(cv, col)
-    local ring = new("Frame", {Position = UDim2.fromOffset(5, 19), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = cv.ZIndex + 1}, cv)
-    corner(ring, FULL)
-    stroke(ring, col, 3.4, 0)
-    line(cv, 19, 21, 34, 6, 4, col)
-    line(cv, 27, 13, 31, 17, 4, col)
-    line(cv, 32, 8, 36, 12, 4, col)
-end
-local function icoDiscord(cv, col, eye)
-    local z = cv.ZIndex + 1
-    local body = new("Frame", {Position = UDim2.fromOffset(3, 9), Size = UDim2.fromOffset(34, 25), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = z}, cv)
-    corner(body, 11)
-    local l = new("Frame", {Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(11, 9), BackgroundColor3 = col, BorderSizePixel = 0, Rotation = -18, ZIndex = z}, cv)
-    corner(l, 4)
-    local r = new("Frame", {Position = UDim2.fromOffset(23, 5), Size = UDim2.fromOffset(11, 9), BackgroundColor3 = col, BorderSizePixel = 0, Rotation = 18, ZIndex = z}, cv)
-    corner(r, 4)
-    for _, x in ipairs({10, 23}) do
-        local e = new("Frame", {Position = UDim2.fromOffset(x, 19), Size = UDim2.fromOffset(7, 9), BackgroundColor3 = eye, BorderSizePixel = 0, ZIndex = z + 1}, cv)
-        corner(e, FULL)
-    end
-end
-local function icoX(cv, col) -- logo X
-    line(cv, 8, 6, 32, 34, 6, col)
-    line(cv, 32, 6, 8, 34, 3, col)
-end
-local function icoXCircle(cv, fill, mark)
-    disc(cv, 2, 2, 36, fill)
-    line(cv, 13, 13, 27, 27, 4, mark, cv.ZIndex + 2)
-    line(cv, 27, 13, 13, 27, 4, mark, cv.ZIndex + 2)
-end
-local function icoCheckCircle(cv, fill, mark)
-    disc(cv, 2, 2, 36, fill)
-    line(cv, 11, 21, 17, 27, 5, mark, cv.ZIndex + 2)
-    line(cv, 17, 27, 29, 14, 5, mark, cv.ZIndex + 2)
-end
-local function icoAlert(cv, fill, mark)
-    disc(cv, 2, 2, 36, fill)
-    local z = cv.ZIndex + 2
-    corner(new("Frame", {Position = UDim2.fromOffset(18, 9), Size = UDim2.fromOffset(4, 14), BackgroundColor3 = mark, BorderSizePixel = 0, ZIndex = z}, cv), FULL)
-    corner(new("Frame", {Position = UDim2.fromOffset(18, 26), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = mark, BorderSizePixel = 0, ZIndex = z}, cv), FULL)
-end
-local function icoInfo(cv, fill, mark)
-    disc(cv, 2, 2, 36, fill)
-    local z = cv.ZIndex + 2
-    corner(new("Frame", {Position = UDim2.fromOffset(18, 9), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = mark, BorderSizePixel = 0, ZIndex = z}, cv), FULL)
-    corner(new("Frame", {Position = UDim2.fromOffset(18, 16), Size = UDim2.fromOffset(4, 14), BackgroundColor3 = mark, BorderSizePixel = 0, ZIndex = z}, cv), FULL)
-end
-
--- sparkle bintang empat arah: dua batang yang meruncing + inti
-local function sparkle(parent, cx, cy, size, col, z)
-    local host = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(cx, cy), Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = z or 5}, parent)
-    local thick = math.max(2, math.floor(size * 0.16))
-    local taper = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1)})
-    local function bar(w, h, rot)
-        local b = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(w, h), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = z or 5}, host)
-        corner(b, FULL)
-        new("UIGradient", {Transparency = taper, Rotation = rot}, b)
-    end
-    bar(size, thick, 0)
-    bar(thick, size, 90)
-    local c = math.max(3, math.floor(size * 0.26))
-    local core = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(c, c), BackgroundColor3 = col, BorderSizePixel = 0, Rotation = 45, ZIndex = (z or 5) + 1}, host)
-    corner(core, 2)
-    return host
-end
-
--- glow lembut (opsional): gambar shadow diwarnai
-local function soft(parent, col, tr, size, z)
-    if SHADOW_ID == "" then return nil end
-    return new("ImageLabel", {
-        AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = size,
-        BackgroundTransparency = 1, Image = "rbxassetid://"..SHADOW_ID, ImageColor3 = col, ImageTransparency = tr,
-        ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(49, 49, 450, 450), ZIndex = z or 1,
-    }, parent)
-end
-
-----------------------------------------------------------------------
--- RUN
-----------------------------------------------------------------------
-function KeySystem.Run(C)
-    C = C or {}
-    local pl = Players.LocalPlayer
-    local pg = pl:WaitForChild("PlayerGui")
-    local prev = pg:FindFirstChild("SORU_KEY")
-    if prev then prev:Destroy() end
-    pcall(function() local ob = Lighting:FindFirstChild("SORU_KEY_BLUR") if ob then ob:Destroy() end end)
-
-    -- tema: dari opsi, kalau tidak ada ikut tema yang tersimpan di hub
-    local themeName = C.Theme
-    if not themeName then
-        pcall(function()
-            local p = CFG.."/configs/"..tostring(game.PlaceId)..".json"
-            if isfile and isfile(p) then
-                local d = Http:JSONDecode(readfile(p))
-                if d and d.Features and type(d.Features.UITheme) == "string" then themeName = d.Features.UITheme end
-            end
-        end)
-    end
-    applyPalette(themeName)
-
-    -- opsi
-    local keyFile = C.KeyFile or (CFG.."/soru.key")
-    local saveKey = C.SaveKey ~= false
-    local autoLogin = saveKey and C.AutoLogin ~= false
-    local maxAttempts = (C.MaxAttempts ~= nil) and C.MaxAttempts or 5
-    local cooldown = C.Cooldown or 20
-    local caseSens = C.CaseSensitive ~= false
-    local BTN_TEXT = C.ButtonText or "Redeem"
-    local lowFx = (C.Quality == "Low")
-    local RM = (C.ReducedMotion == true)
-    local wantConfetti = (C.Confetti == true) and not lowFx and not RM
-
-    -- ukuran panel (px virtual). Semua ukuran turunan mengikuti W dan PH.
-    local W = math.clamp(C.Width or 380, 340, 560)
-    local PH = math.clamp(C.Height or 46, 38, 64)       -- tinggi kapsul input
-    local CM = 10                                       -- margin kartu
-    local CW = W - CM * 2                               -- lebar kartu
-    local HEAD_H = 60
-    local PILL_X, PILL_Y = 8, 34
-    local PILL_W = CW - PILL_X * 2
-    local BTN_H = PH - 10
-    local BTN_PAD = 5
-    local ICON_S = math.floor(PH * 0.5)                 -- ukuran gembok
-    local LOCK_CX = math.floor(PH * 0.56)
-    local IN_X = LOCK_CX + math.ceil(ICON_S / 2) + 10
-    local IN_TS = math.clamp(math.floor(PH * 0.37), 14, 19)
-    local BTN_TS = math.clamp(math.floor(BTN_H * 0.4), 12, 15)
-    local BIC = 16                                      -- ikon di dalam tombol
-    local CHIP_H, CHIP_TS = 34, 13
-    local ROW_GAP, CARD_PB, PANEL_PB = 12, 14, 10
-    local ROW_Y = PILL_Y + PH + ROW_GAP
-    local function cardH(rowH) return PILL_Y + PH + ((rowH > 0) and (ROW_GAP + rowH) or 0) + CARD_PB end
-    local function panelH(rowH) return HEAD_H + cardH(rowH) + PANEL_PB end
-    local HP_MAX = panelH(56)
-
-    local function btnW(txt)
-        local tw_ = measureF(txt, BTN_TS, Enum.Font.GothamBold, 300)
-        return tw_ + BIC + 7 + 30
-    end
-    local W_R, W_BUSY, W_LOCK = btnW(BTN_TEXT), btnW("Checking"), btnW("Wait 99s")
-    local W_BAD, W_OK = btnW("Invalid"), btnW("Accepted")
-    local BTN_MAXW = math.max(W_R, W_BUSY, W_LOCK, W_BAD, W_OK)
-    local IN_W = PILL_W - IN_X - (BTN_MAXW + BTN_PAD + 8)
-
-    -- state
-    local finished, result = false, false
-    local isOpen, busy, done, locked, attempts = false, false, false, false, 0
-    local focused, hasText, hovering, errState = false, false, false, false
-
-    local gui = new("ScreenGui", {Name = "SORU_KEY", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 200})
-    gui.Parent = pg
-
-    local conns = {}
-    local function bind(sig, fn) local c = sig:Connect(fn) conns[#conns + 1] = c return c end
-    gui.Destroying:Connect(function() for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end end)
-
-    ------------------------------------------------------------------
-    -- SOUND (dibangun di background; kalau belum siap, bunyi dilewati)
-    ------------------------------------------------------------------
-    local sndOn = C.Sound ~= false
-    local sndBase, sndLast = {}, {}
-    if sndOn then
-        task.spawn(function()
-            buildSfx(function(name, def)
-                if not gui.Parent then return end
-                local s = Instance.new("Sound")
-                s.Name = name s.SoundId = def.id s.Volume = 1 s.Parent = gui
-                sndBase[name] = {snd = s, dur = def.dur}
-            end)
-        end)
-    end
-    local function sfx(name, speed, vol)
-        local b = sndBase[name]
-        if not sndOn or not b then return end
-        local now = os.clock()
-        if sndLast[name] and now - sndLast[name] < 0.05 then return end
-        sndLast[name] = now
-        local c = b.snd:Clone()
-        c.Volume = 0.6 * (vol or 1)
-        c.PlaybackSpeed = speed or 1
-        c.Parent = gui
-        c:Play()
-        task.delay(b.dur / math.max(speed or 1, 0.3) + 0.4, function() c:Destroy() end)
-    end
-
-    ------------------------------------------------------------------
-    -- ROOT + SKALA (tidak pernah membesar; mengecil hanya kalau layar sempit)
-    ------------------------------------------------------------------
-    local dimmer = new("Frame", {Name = "Dim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 1}, gui)
-    local root = new("Frame", {Name = "Root", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2}, gui)
-    local rootScale = new("UIScale", {Scale = 1}, root)
-    local userScale = math.clamp(C.Scale or 1, 0.5, 1.6)
-    local virt = Vector2.new(1280, 720)
-
-    ------------------------------------------------------------------
-    -- POSISI: target (drag, keyboard) -> spring -> shell. Loop hanya hidup saat ada gerak.
-    ------------------------------------------------------------------
-    local shell
-    local HP_IDLE = panelH(CHIP_H)
-    local tx, ty, kbY = 0, 0, 0
-    local P, Q = {x = 0, v = 0}, {x = 0, v = 0}
-    local dragging, dragActive = false, false
-    local shakeT0 = nil
-    local loopConn = nil
-    local step
-
-    local function sleep() if loopConn then loopConn:Disconnect() loopConn = nil end end
-    local function wake()
-        if loopConn or not gui.Parent then return end
-        loopConn = RunService.RenderStepped:Connect(function(dt) step(dt) end)
-    end
-    gui.Destroying:Connect(sleep)
-
-    local function limits()
-        return math.max(0, (virt.X - W) / 2 - 8), math.max(0, (virt.Y - HP_MAX) / 2 - 8)
-    end
-    local function render(sx)
-        if shell then shell.Position = UDim2.new(0.5, P.x + sx, 0.5, Q.x) end
-    end
-    step = function(dt)
-        if dt > 0.05 then dt = 0.05 end
-        local sx = 0
-        if shakeT0 then
-            local t = os.clock() - shakeT0
-            if t > 0.42 then shakeT0 = nil else sx = math.exp(-9 * t) * math.sin(t * 46) * 7 end
-        end
-        local gx, gy = tx, ty + kbY
-        if dragging then
-            P.x, P.v, Q.x, Q.v = gx, 0, gy, 0 -- 1:1 dengan jari
-        else
-            stepSpring(P, gx, dt, 0.34, 1)
-            stepSpring(Q, gy, dt, 0.34, 1)
-        end
-        render(sx)
-        if not dragging and not shakeT0 and math.abs(P.x - gx) < 0.05 and math.abs(Q.x - gy) < 0.05 and math.abs(P.v) < 0.5 and math.abs(Q.v) < 0.5 then
-            P.x, P.v, Q.x, Q.v = gx, 0, gy, 0
-            render(0)
-            sleep()
-        end
-    end
-    local function applyScale()
-        local vp = gui.AbsoluteSize
-        if vp.X < 10 or vp.Y < 10 then
-            local cam = workspace.CurrentCamera
-            vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-        end
-        local fit = math.clamp(math.min(vp.X * 0.94 / W, vp.Y * 0.82 / HP_MAX), 0.55, 1)
-        local s = fit * userScale
-        rootScale.Scale = s
-        virt = Vector2.new(vp.X / s, vp.Y / s)
-        root.Size = UDim2.fromOffset(virt.X, virt.Y)
-        local lx, ly = limits()
-        tx, ty = math.clamp(tx, -lx, lx), math.clamp(ty, -ly, ly)
-        wake()
-    end
-
-    -- deklarasi awal (diisi di bawah)
-    local say, clearSay, finish, submit, updateKb, shake, applyState, layout
-    local linksRow, LINK_H = nil, 0
-    local msgTok = 0
-
-    ------------------------------------------------------------------
-    -- SHELL + PANEL
-    -- shell = penanda posisi (drag/shake). win = panel kaca yang tingginya ikut baris bawah.
-    ------------------------------------------------------------------
-    shell = new("Frame", {Name = "Shell", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(W, HP_IDLE), BackgroundTransparency = 1, Visible = false, ZIndex = 10}, root)
-
-    local GLOW_REST, GLOW_LIFT = 0.62, 0.5
-    local glow = nil
-    if not lowFx then
-        glow = soft(shell, T.accent, 1, UDim2.fromOffset(W + 70, HP_IDLE + 70), 1)
-        if glow then glow.Position = UDim2.fromOffset(W / 2, HP_IDLE / 2) end
-    end
-
-    local win = new("CanvasGroup", {Name = "Panel", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(W, HP_IDLE), BackgroundColor3 = T.bgTop, BorderSizePixel = 0, GroupTransparency = 1, Active = true, ZIndex = 2}, shell)
-    corner(win, 22)
-    -- border ungu menyala: terang di sudut kiri atas dan kanan bawah
-    local winStroke = stroke(win, WHITE, 2, 1)
-    new("UIGradient", {
-        Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, T.edge),
-            ColorSequenceKeypoint.new(0.35, T.accent),
-            ColorSequenceKeypoint.new(0.65, T.accent2),
-            ColorSequenceKeypoint.new(1, T.edge),
-        }),
-        Rotation = 45,
-    }, winStroke)
-    local winScale = new("UIScale", {Scale = 1}, win)
-
-    local bg = new("Frame", {Name = "Bg", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 1}, win)
-    new("UIGradient", {Color = ColorSequence.new(T.bgTop, T.bgBot), Rotation = 90}, bg)
-
-    if not lowFx then -- kilau diagonal di sudut (kaca)
-        local fade = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1)})
-        local s1 = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 52, 0, 16), Size = UDim2.fromOffset(300, 56), Rotation = -32, BackgroundColor3 = T.edge, BackgroundTransparency = 0.88, BorderSizePixel = 0, ZIndex = 2}, win)
-        new("UIGradient", {Transparency = fade}, s1)
-        local s2 = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -40, 1, -12), Size = UDim2.fromOffset(260, 50), Rotation = -32, BackgroundColor3 = T.accent, BackgroundTransparency = 0.86, BorderSizePixel = 0, ZIndex = 2}, win)
-        new("UIGradient", {Transparency = fade}, s2)
-    end
-
-    ------------------------------------------------------------------
-    -- HEADER: logo, Soru Hub, garis pemisah, Key Manager, sparkle
-    ------------------------------------------------------------------
-    local hdr = new("Frame", {Name = "Header", Size = UDim2.new(1, 0, 0, HEAD_H), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 3}, win)
-
-    local logoHost = new("Frame", {Name = "Logo", Position = UDim2.fromOffset(16, 9), Size = UDim2.fromOffset(42, 42), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 3}, hdr)
-    if not lowFx then soft(logoHost, T.accent, 0.72, UDim2.fromOffset(72, 72), 1) end
-    if C.Logo then
-        local img = tostring(C.Logo)
-        if not img:find("rbx") and not img:find("://") then img = "rbxassetid://"..img end
-        new("ImageLabel", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = img, ScaleType = Enum.ScaleType.Fit, ZIndex = 4}, logoHost)
-    else
-        local ring = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(21, 22), Size = UDim2.fromOffset(46, 22), BackgroundTransparency = 1, BorderSizePixel = 0, Rotation = -28, ZIndex = 3}, logoHost)
-        corner(ring, FULL)
-        local rs = stroke(ring, WHITE, 2, 0.05)
-        new("UIGradient", {Color = ColorSequence.new(T.edge, T.accent)}, rs)
-        local s = label(logoHost, {Text = "S", Font = Enum.Font.GothamBlack, TextSize = 34, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(0, -1), Rotation = -6, TextColor3 = WHITE, TextStrokeColor3 = T.accent, TextStrokeTransparency = 0.5, ZIndex = 5})
-        new("UIGradient", {Color = ColorSequence.new(WHITE, T.hub), Rotation = 90}, s)
-        sparkle(logoHost, 38, 6, 10, T.edge, 6)
-        sparkle(logoHost, 2, 38, 8, T.edge, 6)
-    end
-
-    local BR_TS = math.clamp(math.floor(W / 22), 15, 20)
-    local brand = tostring(C.Brand or "Soru Hub")
-    local bPre, bLast = brand:match("^(.-)%s+(%S+)$")
-    local brandRich = bPre and (esc(bPre).." <font color=\""..hex(T.hub).."\">"..esc(bLast).."</font>") or esc(brand)
-    local brandW = measureF(brand, BR_TS, BRAND_FONT, 400)
-    local BX = 68
-    label(hdr, {Text = brandRich, RichText = true, Font = BRAND_FONT, TextSize = BR_TS, Position = UDim2.fromOffset(BX, 0), Size = UDim2.fromOffset(brandW + 6, HEAD_H), TextYAlignment = Enum.TextYAlignment.Center, TextColor3 = WHITE, ZIndex = 4})
-
-    local DX = BX + brandW + 16
-    new("Frame", {Position = UDim2.fromOffset(DX, HEAD_H / 2 - 14), Size = UDim2.fromOffset(1, 28), BackgroundColor3 = T.dim, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 4}, hdr)
-    local tagL = label(hdr, {Text = tostring(C.Tagline or "Key Manager"), TextSize = BR_TS - 2, TextColor3 = T.sub, Position = UDim2.fromOffset(DX + 16, 0), Size = UDim2.fromOffset(math.max(20, W - DX - 16 - 46), HEAD_H), TextYAlignment = Enum.TextYAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4})
-    italic(tagL)
-    sparkle(hdr, W - 30, 28, 24, T.hub, 5)
-
-    ------------------------------------------------------------------
-    -- KARTU STATUS
-    ------------------------------------------------------------------
-    local card = new("Frame", {Name = "Card", Position = UDim2.fromOffset(CM, HEAD_H), Size = UDim2.fromOffset(CW, cardH(CHIP_H)), BackgroundColor3 = T.card, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 3}, win)
-    corner(card, 18)
-    stroke(card, WHITE, 1, 0.93)
-    new("UIGradient", {Color = ColorSequence.new(WHITE, Color3.fromRGB(150, 150, 150)), Rotation = 35}, card)
-
-    local dotGlow = disc(card, 12, 11, 17, T.accent, 4)
-    dotGlow.BackgroundTransparency = 0.8
-    local dot = disc(card, 16, 15, 9, T.accent, 5)
-    local stL = label(card, {Text = "Idle", TextSize = 13, Position = UDim2.fromOffset(32, 10), Size = UDim2.fromOffset(CW - 50, 18), TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 5})
-
-    ------------------------------------------------------------------
-    -- KAPSUL INPUT: gembok, kolom key, tombol
-    ------------------------------------------------------------------
-    local pillGlow = nil
-    if not lowFx then
-        pillGlow = soft(card, T.accent, 1, UDim2.fromOffset(PILL_W + 34, PH + 34), 4)
-        if pillGlow then pillGlow.Position = UDim2.fromOffset(PILL_X + PILL_W / 2, PILL_Y + PH / 2) end
-    end
-    local pill = new("Frame", {Name = "Pill", Position = UDim2.fromOffset(PILL_X, PILL_Y), Size = UDim2.fromOffset(PILL_W, PH), BackgroundColor3 = T.input, BorderSizePixel = 0, ZIndex = 5}, card)
-    corner(pill, FULL)
-    local pillStroke = stroke(pill, T.edgeDim, 1.5, 0.55)
-    local pillHit = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 6}, pill)
-
-    -- gembok (kiri): badan, shackle, lubang kunci
-    local lockHost = new("Frame", {Name = "Lock", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(LOCK_CX, PH / 2), Size = UDim2.fromOffset(ICON_S, ICON_S), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 7}, pill)
-    local kc = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(34, 34), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 7}, lockHost)
-    new("UIScale", {Scale = ICON_S / 34}, kc)
-    local shackle = new("Frame", {Position = UDim2.fromOffset(11, 4), Size = UDim2.fromOffset(12, 15), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 7}, kc)
-    corner(shackle, UDim.new(0.5, 0))
-    local shackleStroke = stroke(shackle, T.dim, 3, 0)
-    local lockBody = new("Frame", {Position = UDim2.fromOffset(7, 15), Size = UDim2.fromOffset(20, 15), BackgroundColor3 = T.dim, BorderSizePixel = 0, ZIndex = 8}, kc)
-    corner(lockBody, 5)
-    local hole = new("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 3), Size = UDim2.fromOffset(5, 5), BackgroundColor3 = T.input, BorderSizePixel = 0, ZIndex = 9}, lockBody)
-    corner(hole, FULL)
-    local slot = new("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 7), Size = UDim2.fromOffset(2, 5), BackgroundColor3 = T.input, BorderSizePixel = 0, ZIndex = 9}, lockBody)
-
-    local function setLock(col, fill, t)
-        play(shackleStroke, {Color = col}, t, EASE.ease)
-        play(lockBody, {BackgroundColor3 = col}, t, EASE.ease)
-        play(hole, {BackgroundColor3 = fill}, t, EASE.ease)
-        play(slot, {BackgroundColor3 = fill}, t, EASE.ease)
-    end
-    local function unlockIcon()
-        play(shackle, {Position = UDim2.fromOffset(11, -2)}, 0.3, EASE.drawer)
-    end
-    local function rattleIcon()
-        task.spawn(function()
-            for _, r in ipairs({-14, 10, -6, 0}) do
-                if not kc.Parent then return end
-                play(kc, {Rotation = r}, 0.05, EASE.ease)
-                task.wait(0.05)
+            elseif cfg.OnClose then
+                pcall(cfg.OnClose)
             end
         end)
     end
 
-    -- kolom key (tengah)
-    local box = new("TextBox", {Name = "Key", Position = UDim2.fromOffset(IN_X, 0), Size = UDim2.fromOffset(IN_W, PH), BackgroundTransparency = 1, BorderSizePixel = 0, Text = "", PlaceholderText = C.Placeholder or "Enter your key", PlaceholderColor3 = T.faint, TextColor3 = T.text, Font = Enum.Font.GothamMedium, TextSize = IN_TS, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false, ClipsDescendants = true, ZIndex = 8}, pill)
-    pillHit.MouseButton1Click:Connect(function() if not done then box:CaptureFocus() end end)
-
-    -- tombol (kanan): tiga lapis (Redeem ungu, Invalid merah, Accepted hijau) yang saling crossfade
-    local btn = new("Frame", {Name = "Redeem", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(0, PILL_W - BTN_PAD, 0.5, 0), Size = UDim2.fromOffset(W_R, BTN_H), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 9}, pill)
-    local btnScale = new("UIScale", {Scale = 1}, btn)
-    local btnGlow = nil
-    if not lowFx then btnGlow = soft(btn, T.accent, 0.62, UDim2.new(1, 28, 1, 28), 1) end
-
-    local function mkLayer(name)
-        local g = new("CanvasGroup", {Name = name, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, GroupTransparency = 1, ZIndex = 2}, btn)
-        corner(g, FULL)
-        local face = new("Frame", {Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 1}, g)
-        corner(face, FULL)
-        return g, face
-    end
-    -- isi tombol: ikon + teks, di tengah
-    local function mkContent(g, txtCol)
-        local row = new("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 5}, g)
-        new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder}, row)
-        local host, cv = iconCell(row, BIC, 5)
-        host.LayoutOrder = 1
-        local l = new("TextLabel", {BackgroundTransparency = 1, BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0), Font = Enum.Font.GothamBold, TextSize = BTN_TS, TextColor3 = txtCol, Text = "", LayoutOrder = 2, ZIndex = 5}, row)
-        return l, host, cv
-    end
-
-    -- lapis 1: Redeem
-    local layR, faceR = mkLayer("Redeem")
-    layR.GroupTransparency = 0
-    new("UIGradient", {Color = ColorSequence.new(T.btnL, T.btnR), Rotation = 0}, faceR)
-    local gloss = new("Frame", {Size = UDim2.fromScale(1, 0.5), BackgroundColor3 = WHITE, BackgroundTransparency = 0.84, BorderSizePixel = 0, ZIndex = 3}, layR)
-    new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1)}), Rotation = 90}, gloss)
-    local btnL, enterHost, enterCv = mkContent(layR, WHITE)
-    btnL.Text = BTN_TEXT
-    icoEnter(enterCv, WHITE)
-    local spin = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(BIC, BIC), BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false, ZIndex = 6}, enterHost)
-    for i = 0, 7 do
-        local a = (i / 8) * math.pi * 2
-        local d = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + math.cos(a) * 0.38, 0.5 + math.sin(a) * 0.38), Size = UDim2.fromOffset(3, 3), BackgroundColor3 = WHITE, BackgroundTransparency = 0.1 + (i / 8) * 0.8, BorderSizePixel = 0, ZIndex = 6}, spin)
-        corner(d, FULL)
-    end
-
-    -- lapis 2: Invalid (merah)
-    local layB, faceB = mkLayer("Invalid")
-    new("UIGradient", {Color = ColorSequence.new(Color3.fromRGB(255, 112, 128), Color3.fromRGB(255, 74, 104)), Rotation = 0}, faceB)
-    local lB, _, cvB = mkContent(layB, Color3.fromRGB(58, 8, 20))
-    lB.Text = "Invalid"
-    icoXCircle(cvB, Color3.fromRGB(96, 10, 34), Color3.fromRGB(255, 176, 190))
-
-    -- lapis 3: Accepted (hijau gelap, border hijau)
-    local layG, faceG = mkLayer("Accepted")
-    faceG.BackgroundColor3 = T.ok
-    local innerG = new("Frame", {Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), BackgroundColor3 = Color3.fromRGB(10, 52, 28), BorderSizePixel = 0, ZIndex = 3}, layG)
-    corner(innerG, FULL)
-    local lG, _, cvG = mkContent(layG, Color3.fromRGB(232, 255, 240))
-    lG.Text = "Accepted"
-    icoCheckCircle(cvG, Color3.fromRGB(120, 245, 160), Color3.fromRGB(8, 60, 30))
-
-    -- area tekan lebih besar dari tombol yang terlihat
-    local btnHit = new("TextButton", {Name = "Hit", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(0, PILL_W, 0.5, 0), Size = UDim2.fromOffset(BTN_MAXW + BTN_PAD + 8, PH), ZIndex = 12}, pill)
-
-    local btnTok = 0
-    local function setBtn(txt) -- label berganti dengan crossfade singkat
-        btnTok = btnTok + 1
-        local tok = btnTok
-        if btnL.Text == txt then
-            play(btnL, {TextTransparency = 0}, 0.1, EASE.ease)
-            return
-        end
-        play(btnL, {TextTransparency = 1}, 0.09, EASE.ease)
-        task.delay(0.09, function()
-            if tok ~= btnTok or not btnL.Parent then return end
-            btnL.Text = txt
-            play(btnL, {TextTransparency = 0}, 0.14, EASE.ease)
-        end)
-    end
-
-    -- spinner saat key dicek
-    local spinT = nil
-    local function spinOn()
-        if spinT then return end
-        spin.Visible = true
-        enterCv.Visible = false
-        spin.Rotation = 0
-        spinT = TweenService:Create(spin, TweenInfo.new(0.85, EASE.linear[1], EASE.linear[2], -1), {Rotation = 360})
-        spinT:Play()
-    end
-    local function spinOff()
-        if spinT then spinT:Cancel() spinT = nil end
-        spin.Visible = false
-        enterCv.Visible = true
-    end
-    gui.Destroying:Connect(function() if spinT then pcall(function() spinT:Cancel() end) end end)
-
-    -- hover hanya untuk perangkat dengan mouse; layar sentuh tidak pernah "hover"
-    local function canHover() return UIS.MouseEnabled and UIS:GetLastInputType() ~= Enum.UserInputType.Touch end
-    btnHit.MouseEnter:Connect(function()
-        if not canHover() then return end
-        hovering = true
-        play(gloss, {BackgroundTransparency = 0.7}, 0.14, EASE.ease)
-    end)
-    btnHit.MouseLeave:Connect(function()
-        hovering = false
-        play(gloss, {BackgroundTransparency = 0.84}, 0.16, EASE.ease)
-        play(btnScale, {Scale = 1}, 0.16, EASE.out)
-    end)
-    btnHit.MouseButton1Down:Connect(function() -- respons saat ditekan, bukan saat dilepas
-        if done then return end
-        play(btnScale, {Scale = 0.97}, 0.1, EASE.out)
-        if not busy and not locked then sfx("click") end
-    end)
-    btnHit.MouseButton1Up:Connect(function() play(btnScale, {Scale = 1}, 0.16, EASE.out) end)
-
-    ------------------------------------------------------------------
-    -- BARIS BAWAH: chip link (Get key / Discord / Close) dan chip pesan
-    ------------------------------------------------------------------
-    local LINK_RISE = RM and 0 or 4
-
-    -- chip pesan: ikon bulat + teks (1 atau 2 baris)
-    local msg = new("CanvasGroup", {Name = "Status", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(CW / 2, ROW_Y + LINK_RISE), Size = UDim2.fromOffset(160, CHIP_H), BackgroundColor3 = T.edge, BackgroundTransparency = 0.62, BorderSizePixel = 0, GroupTransparency = 1, ZIndex = 6}, card)
-    local msgCorner = corner(msg, CHIP_H / 2)
-    local msgFill = new("Frame", {Position = UDim2.fromOffset(1, 1), Size = UDim2.new(1, -2, 1, -2), BackgroundColor3 = T.chipFill, BackgroundTransparency = 0.05, BorderSizePixel = 0, ZIndex = 1}, msg)
-    local msgFillCorner = corner(msgFill, CHIP_H / 2 - 1)
-    local msgIconHost = new("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0), Size = UDim2.fromOffset(22, 22), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 3}, msg)
-    local msgIcons = {}
-    do
-        local function mk(kind, fn)
-            local h, cv = iconCell(msgIconHost, 22, 3)
-            h.Visible = false
-            fn(cv)
-            msgIcons[kind] = h
-        end
-        mk("bad", function(cv) icoAlert(cv, T.bad, WHITE) end)
-        mk("warn", function(cv) icoAlert(cv, T.warn, Color3.fromRGB(40, 30, 0)) end)
-        mk("ok", function(cv) icoCheckCircle(cv, T.ok, Color3.fromRGB(8, 50, 24)) end)
-        mk("info", function(cv) icoInfo(cv, T.accent, WHITE) end)
-    end
-    local msgL = label(msg, {Text = "", TextSize = CHIP_TS, TextWrapped = true, Position = UDim2.fromOffset(46, 0), Size = UDim2.new(0, 100, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 3})
-
-    clearSay = function()
-        msgTok = msgTok + 1
-        play(msg, {GroupTransparency = 1, Position = UDim2.fromOffset(CW / 2, ROW_Y + LINK_RISE)}, 0.16, EASE.out)
-        if linksRow then
-            linksRow.Visible = true
-            play(linksRow, {GroupTransparency = 0, Position = UDim2.fromOffset(CW / 2, ROW_Y)}, 0.2, EASE.out)
-        end
-        layout(LINK_H)
-    end
-
-    -- warna hanya di ikon; teks tetap ink penuh. Kalimat pertama dipisah ke baris sendiri.
-    say = function(text, col, hold)
-        msgTok = msgTok + 1
-        local tok = msgTok
-        text = (tostring(text):gsub("(%.) (%u)", "%1\n%2", 1))
-        local kind = (col == T.bad and "bad") or (col == T.warn and "warn") or (col == T.ok and "ok") or "info"
-        for k, ic in pairs(msgIcons) do ic.Visible = (k == kind) end
-        msgL.Text = text
-        local tw_, th_ = measure(text, CHIP_TS, CW - PILL_X * 2 - 64)
-        local cw = math.min(CW - 16, 46 + tw_ + 20)
-        local chH = math.max(CHIP_H, th_ + 20)
-        local rad = math.min(chH / 2, 20)
-        msgL.Size = UDim2.new(0, tw_ + 2, 1, 0)
-        if msg.GroupTransparency > 0.9 then
-            msg.Size = UDim2.fromOffset(cw, chH)
-            msg.Position = UDim2.fromOffset(CW / 2, ROW_Y + LINK_RISE + 2)
-            msgCorner.CornerRadius = UDim.new(0, rad)
-            msgFillCorner.CornerRadius = UDim.new(0, math.max(rad - 1, 0))
-        end
-        play(msg, {Size = UDim2.fromOffset(cw, chH), Position = UDim2.fromOffset(CW / 2, ROW_Y), GroupTransparency = 0}, 0.22, EASE.out)
-        play(msgCorner, {CornerRadius = UDim.new(0, rad)}, 0.22, EASE.out)
-        play(msgFillCorner, {CornerRadius = UDim.new(0, math.max(rad - 1, 0))}, 0.22, EASE.out)
-        layout(chH)
-        if linksRow then
-            play(linksRow, {GroupTransparency = 1}, 0.12, EASE.ease)
-            task.delay(0.14, function() if tok == msgTok and linksRow.Parent then linksRow.Visible = false end end)
-        end
-        if not hold then
-            task.delay(math.max(2.8, #text * 0.05), function() if tok == msgTok and gui.Parent then clearSay() end end)
-        end
-    end
-
-    local linkDefs = {}
-    if C.GetKeyLink then
-        linkDefs[#linkDefs + 1] = {"Get key", function()
-            local ok = copy(tostring(C.GetKeyLink))
-            say(ok and "Link copied. Open it in your browser" or tostring(C.GetKeyLink), ok and T.ok or T.warn)
-        end, function(cv) icoKey(cv, T.dim) end}
-    end
-    if C.DiscordLink then
-        linkDefs[#linkDefs + 1] = {"Discord", function()
-            local ok = copy(tostring(C.DiscordLink))
-            say(ok and "Invite copied. Paste it in your browser" or tostring(C.DiscordLink), ok and T.ok or T.warn)
-        end, function(cv) icoDiscord(cv, T.ico2, T.chipFill) end}
-    end
-    if C.Closable ~= false then
-        linkDefs[#linkDefs + 1] = {"Close", function() finish(false) end, function(cv) icoX(cv, T.ico2) end}
-    end
-    if #linkDefs > 0 then
-        LINK_H = CHIP_H
-        local widths, total, GAP = {}, 0, 8
-        for i, d in ipairs(linkDefs) do
-            local lw = measure(d[1], CHIP_TS, 400)
-            widths[i] = lw + 12 + 17 + 7 + 14
-            total = total + widths[i] + ((i > 1) and GAP or 0)
-        end
-        linksRow = new("CanvasGroup", {Name = "Links", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(CW / 2, ROW_Y + LINK_RISE), Size = UDim2.fromOffset(total, CHIP_H), BackgroundTransparency = 1, BorderSizePixel = 0, GroupTransparency = 1, ZIndex = 6}, card)
-        local x = 0
-        for i, d in ipairs(linkDefs) do
-            local w = widths[i]
-            local ring = new("Frame", {Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(w, CHIP_H), BackgroundColor3 = T.edge, BackgroundTransparency = 0.62, BorderSizePixel = 0, ZIndex = 2}, linksRow)
-            corner(ring, CHIP_H / 2)
-            local fill = new("Frame", {Position = UDim2.fromOffset(1, 1), Size = UDim2.new(1, -2, 1, -2), BackgroundColor3 = T.chipFill, BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 3}, ring)
-            corner(fill, CHIP_H / 2 - 1)
-            local ih, icv = iconCell(fill, 17, 4)
-            ih.AnchorPoint = Vector2.new(0, 0.5)
-            ih.Position = UDim2.new(0, 11, 0.5, 0)
-            d[3](icv)
-            local l = label(fill, {Text = d[1], TextSize = CHIP_TS, TextColor3 = T.chipText, Position = UDim2.fromOffset(11 + 17 + 7, 0), Size = UDim2.new(1, -(11 + 17 + 7), 1, 0), TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 4})
-            local hit = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 8}, ring)
-            hit.MouseEnter:Connect(function()
-                if canHover() then
-                    play(ring, {BackgroundTransparency = 0.38}, 0.14, EASE.ease)
-                    play(l, {TextColor3 = WHITE}, 0.14, EASE.ease)
-                end
-            end)
-            hit.MouseLeave:Connect(function()
-                play(ring, {BackgroundTransparency = 0.62}, 0.2, EASE.ease)
-                play(l, {TextColor3 = T.chipText}, 0.2, EASE.ease)
-            end)
-            hit.MouseButton1Down:Connect(function() play(ring, {BackgroundTransparency = 0.3}, 0.1, EASE.out) end)
-            hit.MouseButton1Click:Connect(function() sfx("click") d[2]() end)
-            x = x + w + GAP
-        end
-    end
-
-    ------------------------------------------------------------------
-    -- LAYOUT: tinggi kartu dan panel mengikuti baris bawah (chip link / chip pesan)
-    ------------------------------------------------------------------
-    layout = function(rowH, instant)
-        local ch, ph = cardH(rowH), panelH(rowH)
-        local t = (instant or RM) and 0 or 0.24
-        play(card, {Size = UDim2.fromOffset(CW, ch)}, t, EASE.out)
-        play(win, {Size = UDim2.fromOffset(W, ph)}, t, EASE.out)
-        if glow then play(glow, {Size = UDim2.fromOffset(W + 70, ph + 70), Position = UDim2.fromOffset(W / 2, ph / 2)}, t, EASE.out) end
-    end
-    layout(LINK_H, true)
-    HP_IDLE = panelH(LINK_H)
-    shell.Size = UDim2.fromOffset(W, HP_IDLE)
-
-    ------------------------------------------------------------------
-    -- STATE VISUAL: satu kartu, empat wajah (Idle / Typing / Wrong / Accepted)
-    ------------------------------------------------------------------
-    local S = {
-        idle   = {label = "Idle",          dot = T.accent, stroke = T.edgeDim, th = 1.5, tr = 0.55, glow = 1,    glowC = T.accent, fill = T.input,    lock = T.dim, txt = T.text, layer = "r", bw = W_R},
-        typing = {label = "Typing a key",  dot = T.accent, stroke = T.edge,    th = 2,   tr = 0.04, glow = 0.55, glowC = T.accent, fill = T.input,    lock = T.dim, txt = T.text, layer = "r", bw = W_R},
-        busy   = {label = "Checking key",  dot = T.accent, stroke = T.accent,  th = 2,   tr = 0.3,  glow = 0.7,  glowC = T.accent, fill = T.input,    lock = T.dim, txt = T.text, layer = "r", bw = W_BUSY},
-        locked = {label = "Locked",        dot = T.warn,   stroke = T.warn,    th = 1.5, tr = 0.5,  glow = 1,    glowC = T.warn,   fill = T.input,    lock = T.dim, txt = T.text, layer = "r", bw = W_LOCK, dim = true},
-        bad    = {label = "Wrong key",     dot = T.bad,    stroke = T.bad,     th = 2,   tr = 0.02, glow = 0.5,  glowC = T.bad,    fill = T.inputBad, lock = T.bad, txt = T.bad,  layer = "b", bw = W_BAD},
-        ok     = {label = "Key accepted",  dot = T.ok,     stroke = T.ok,      th = 2,   tr = 0.02, glow = 0.5,  glowC = T.ok,     fill = T.inputOk,  lock = T.ok,  txt = T.text, layer = "g", bw = W_OK},
-    }
-    local function curState()
-        if done then return "ok" end
-        if errState then return "bad" end
-        if locked then return "locked" end
-        if busy then return "busy" end
-        if focused or hasText then return "typing" end
-        return "idle"
-    end
-
-    local stTok = 0
-    local function setStatus(txt)
-        stTok = stTok + 1
-        local tok = stTok
-        if stL.Text == txt then
-            play(stL, {TextTransparency = 0}, 0.1, EASE.ease)
-            return
-        end
-        play(stL, {TextTransparency = 1}, 0.08, EASE.ease)
-        task.delay(0.08, function()
-            if tok ~= stTok or not stL.Parent then return end
-            stL.Text = txt
-            play(stL, {TextTransparency = 0}, 0.14, EASE.ease)
-        end)
-    end
-
-    applyState = function(t)
-        t = t or 0.18
-        local s = S[curState()]
-        setStatus(s.label)
-        play(dot, {BackgroundColor3 = s.dot}, t, EASE.ease)
-        play(dotGlow, {BackgroundColor3 = s.dot}, t, EASE.ease)
-        play(pillStroke, {Color = s.stroke, Thickness = s.th, Transparency = s.tr}, t, EASE.ease)
-        play(pill, {BackgroundColor3 = s.fill}, t, EASE.ease)
-        if pillGlow then play(pillGlow, {ImageColor3 = s.glowC, ImageTransparency = s.glow}, t + 0.06, EASE.ease) end
-        play(box, {TextColor3 = s.txt}, t, EASE.ease)
-        setLock(s.lock, s.fill, t)
-        -- tombol
-        play(layR, {GroupTransparency = (s.layer == "r") and (s.dim and 0.55 or 0) or 1}, 0.16, EASE.ease)
-        play(layB, {GroupTransparency = (s.layer == "b") and 0 or 1}, 0.16, EASE.ease)
-        play(layG, {GroupTransparency = (s.layer == "g") and 0 or 1}, 0.16, EASE.ease)
-        play(btn, {Size = UDim2.fromOffset(s.bw, BTN_H)}, (t == 0) and 0 or 0.22, EASE.out)
-        if btnGlow then
-            local gc = (s.layer == "b") and T.bad or ((s.layer == "g") and T.ok or T.accent)
-            play(btnGlow, {ImageColor3 = gc, ImageTransparency = (s.layer == "g") and 0.8 or (s.dim and 0.9 or 0.62)}, 0.2, EASE.ease)
-        end
-        if busy then spinOn() else spinOff() end
-        if not locked then setBtn(busy and "Checking" or BTN_TEXT) end
-    end
-
-    box.Focused:Connect(function()
-        focused = true
-        applyState() updateKb()
-    end)
-    box.FocusLost:Connect(function(enterPressed)
-        focused = false
-        applyState() updateKb()
-        if enterPressed then submit(false) end
-    end)
-    box:GetPropertyChangedSignal("Text"):Connect(function()
-        hasText = trim(box.Text) ~= ""
-        if errState and not done then -- mengetik lagi = keluar dari state "Wrong key"
-            errState = false
-            if not locked then clearSay() end
-        end
-        applyState()
-    end)
-
-    ------------------------------------------------------------------
-    -- DIM / BLUR (opsional) + OPEN / CLOSE
-    ------------------------------------------------------------------
-    local blur = nil
-    if C.Blur == true then
-        pcall(function()
-            blur = Instance.new("BlurEffect")
-            blur.Name = "SORU_KEY_BLUR"
-            blur.Size = 0
-            blur.Parent = Lighting
-        end)
-    end
-    gui.Destroying:Connect(function() if blur then pcall(function() blur:Destroy() end) end end)
-
-    -- intro: fade + naik sedikit + skala 0.96 ke 1 (momen langka, boleh ada delight)
-    local function openA()
-        if isOpen then return end
-        isOpen = true
-        shell.Visible = true
-        local rise = RM and 0 or 8
-        win.GroupTransparency = 1
-        winStroke.Transparency = 1
-        winScale.Scale = RM and 1 or 0.96
-        win.Position = UDim2.new(0.5, 0, 0, rise)
-        play(win, {GroupTransparency = 0}, 0.2, EASE.ease)
-        play(winStroke, {Transparency = 0.08}, 0.3, EASE.ease)
-        play(win, {Position = UDim2.new(0.5, 0, 0, 0)}, 0.36, EASE.out)
-        if not RM then play(winScale, {Scale = 1}, 0.42, EASE.out) end
-        if glow then play(glow, {ImageTransparency = GLOW_REST}, RM and 0.2 or 0.46, EASE.out) end
-        if C.Dim == true then play(dimmer, {BackgroundTransparency = 0.6}, 0.3, EASE.ease) end
-        if blur then play(blur, {Size = 10}, 0.3, EASE.ease) end
-        if linksRow then -- chip menyusul 140 ms, hanya fade + naik sedikit
-            task.delay(0.14, function()
-                if linksRow.Parent and msgTok == 0 then
-                    play(linksRow, {GroupTransparency = 0, Position = UDim2.fromOffset(CW / 2, ROW_Y)}, 0.24, EASE.out)
-                end
-            end)
-        end
-    end
-
-    -- keluar lebih singkat dari masuk. Sukses: naik sambil memudar. Batal: turun sambil memudar.
-    local function closeA(cb, success)
-        if not isOpen then
-            gui:Destroy()
-            if cb then cb() end
-            return
-        end
-        isOpen = false
-        play(win, {Position = UDim2.new(0.5, 0, 0, RM and 0 or (success and -8 or 8))}, 0.24, EASE.out)
-        play(win, {GroupTransparency = 1}, 0.2, EASE.ease)
-        play(winStroke, {Transparency = 1}, 0.2, EASE.ease)
-        if glow then play(glow, {ImageTransparency = 1}, 0.2, EASE.ease) end
-        play(dimmer, {BackgroundTransparency = 1}, 0.24, EASE.ease)
-        if blur then play(blur, {Size = 0}, 0.24, EASE.ease) end
-        task.delay(0.28, function()
-            gui:Destroy()
-            if cb then cb() end
-        end)
-    end
-
-    finish = function(ok, key)
-        if finished then return end
-        finished = true
-        result = ok and true or false
-        closeA(function()
-            if ok then
-                if C.OnSuccess then task.spawn(C.OnSuccess, key) end
-            else
-                if C.OnCancel then task.spawn(C.OnCancel) end
-            end
-        end, ok)
-    end
-
-    ------------------------------------------------------------------
-    -- DRAG: 1:1 dengan jari, rubber-band di tepi layar, spring saat dilepas
-    ------------------------------------------------------------------
-    local lifted = false
-    local function liftOn(on) -- "terangkat" hanya saat benar-benar di-drag
-        if lifted == on then return end
-        lifted = on
-        play(winScale, {Scale = on and 1.015 or 1}, on and 0.16 or 0.22, EASE.out)
-        if glow and isOpen then play(glow, {ImageTransparency = on and GLOW_LIFT or GLOW_REST}, 0.16, EASE.ease) end
-    end
-    local function track(handle, onBegin, onMove, onEnd)
-        handle.InputBegan:Connect(function(input)
-            local ut = input.UserInputType
-            if ut ~= Enum.UserInputType.MouseButton1 and ut ~= Enum.UserInputType.Touch then return end
-            if dragActive then return end -- jari kedua diabaikan selama drag
-            dragActive = true
-            local start = input.Position
-            local state = onBegin and onBegin(start) or nil
-            local moved, ended = false, false
-            local conn
-            conn = UIS.InputChanged:Connect(function(i)
-                local it = i.UserInputType
-                if it == Enum.UserInputType.MouseMovement or it == Enum.UserInputType.Touch then
-                    local dx, dy = i.Position.X - start.X, i.Position.Y - start.Y
-                    if not moved and (math.abs(dx) > 5 or math.abs(dy) > 5) then moved = true end
-                    if onMove then onMove(dx, dy, state, moved) end
-                end
-            end)
-            conns[#conns + 1] = conn
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End and not ended then
-                    ended = true
-                    dragActive = false
-                    if conn then conn:Disconnect() end
-                    if onEnd then onEnd(moved, state) end
-                end
-            end)
-        end)
-    end
-    track(win,
-        function() -- mulai dari posisi yang sedang terlihat, bukan dari target, supaya tidak melompat
-            local lx, ly = limits()
-            return Vector2.new(math.clamp(P.x, -lx, lx), math.clamp(Q.x - kbY, -ly, ly))
-        end,
-        function(dx, dy, st, moved)
-            if not moved or not st then return end
-            if not dragging then dragging = true liftOn(true) end
-            local s = rootScale.Scale
-            local lx, ly = limits()
-            tx = rubber(st.X + dx / s, lx, virt.X)
-            ty = rubber(st.Y + dy / s, ly, virt.Y)
-            wake()
-        end,
-        function()
-            dragging = false
-            local lx, ly = limits()
-            tx, ty = math.clamp(tx, -lx, lx), math.clamp(ty, -ly, ly) -- spring menarik kembali ke dalam batas
-            liftOn(false)
-            wake()
-        end)
-
-    ------------------------------------------------------------------
-    -- KEYBOARD AVOIDANCE (layar sentuh): panel naik di atas keyboard layar
-    ------------------------------------------------------------------
-    local function kbLift()
-        if not (box:IsFocused() and UIS.TouchEnabled and not UIS.KeyboardEnabled) then return 0 end
-        local s = rootScale.Scale
-        local vpH = gui.AbsoluteSize.Y
-        if vpH < 10 then return 0 end
-        local kbTop = nil
-        pcall(function()
-            if UIS.OnScreenKeyboardVisible and UIS.OnScreenKeyboardPosition.Y > 0 then kbTop = UIS.OnScreenKeyboardPosition.Y end
-        end)
-        local limit = (kbTop or vpH * 0.52) - 10 -- tanpa data keyboard, anggap menutup ~48% bawah
-        local bottom = vpH / 2 + ty * s + (HP_MAX - HP_IDLE / 2) * s
-        if bottom <= limit then return 0 end
-        return -math.min((bottom - limit) / s, virt.Y * 0.4)
-    end
-    updateKb = function()
-        kbY = kbLift()
-        wake()
-    end
-    pcall(function()
-        bind(UIS:GetPropertyChangedSignal("OnScreenKeyboardVisible"), updateKb)
-        bind(UIS:GetPropertyChangedSignal("OnScreenKeyboardPosition"), updateKb)
-    end)
-
-    shake = function()
-        if RM then return end
-        shakeT0 = os.clock()
-        wake()
-    end
-
-    ------------------------------------------------------------------
-    -- EFEK SUKSES: satu pulse dari gembok (Max). Percikan hanya kalau diminta (Confetti = true).
-    ------------------------------------------------------------------
-    local LX, LY = CM + PILL_X + LOCK_CX, HEAD_H + PILL_Y + PH / 2
-    local function pulse(col)
-        local r = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(LX, LY), Size = UDim2.fromOffset(ICON_S, ICON_S), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 6}, shell)
-        corner(r, FULL)
-        local rs = stroke(r, col, 1.5, 0.2)
-        play(r, {Size = UDim2.fromOffset(ICON_S * 3.2, ICON_S * 3.2)}, 0.55, EASE.out)
-        play(rs, {Transparency = 1}, 0.55, EASE.ease)
-        task.delay(0.6, function() r:Destroy() end)
-    end
-    local function burst()
-        local cols = {T.accent, T.ok, T.text}
-        for i = 1, 14 do
-            local ang = (i / 14) * math.pi * 2 + rand(-0.2, 0.2)
-            local dist = rand(34, 76)
-            local p = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(LX, LY), Size = UDim2.fromOffset(3, 3), BackgroundColor3 = cols[i % #cols + 1], BorderSizePixel = 0, ZIndex = 20}, shell)
-            corner(p, FULL)
-            play(p, {Position = UDim2.fromOffset(LX + math.cos(ang) * dist * 1.5, LY + math.sin(ang) * dist * 0.8)}, 0.5, EASE.out)
-            task.delay(0.15, function() if p.Parent then play(p, {BackgroundTransparency = 1}, 0.4, EASE.ease) end end)
-            task.delay(0.7, function() p:Destroy() end)
-        end
-    end
-
-    ------------------------------------------------------------------
-    -- VALIDASI KEY
-    ------------------------------------------------------------------
-    local function same(a, b)
-        if caseSens then return a == b end
-        return a:lower() == b:lower()
-    end
-
-    local function fetchKeys()
-        local ok, body = pcall(function() return game:HttpGet(C.KeyUrl) end)
-        if not ok or type(body) ~= "string" then return nil end
-        local list = {}
-        for line_ in body:gmatch("[^\r\n]+") do
-            local k = trim(line_)
-            if k ~= "" and k:sub(1, 1) ~= "#" then list[#list + 1] = k end
-        end
-        return list
-    end
-
-    -- return true | false, "pesan"
-    local function check(key)
-        key = trim(key)
-        if key == "" then return false, "Enter your key first" end
-        if C.Validate then
-            local ok, res, msg_ = pcall(C.Validate, key)
-            if not ok then return false, "Validator error: "..tostring(res) end
-            if res then return true end
-            return false, msg_ or "That key isn't valid. Check it and try again"
-        end
-        local list = {}
-        for _, k in ipairs(C.Keys or {}) do list[#list + 1] = tostring(k) end
-        if C.KeyUrl then
-            local remote = fetchKeys()
-            if remote then
-                for _, k in ipairs(remote) do list[#list + 1] = k end
-            elseif #list == 0 then
-                return false, "Couldn't load the key list. Check your connection"
-            end
-        end
-        if #list == 0 then return false, "No keys configured" end
-        for _, k in ipairs(list) do
-            if same(k, key) then return true end
-        end
-        return false, "That key isn't valid. Check it and try again"
-    end
-
-    ------------------------------------------------------------------
-    -- ALUR VERIFIKASI
-    ------------------------------------------------------------------
-    local function onSuccess(key, auto)
-        done = true
+    onAccepted = function(key, message)
+        accepted = true
         busy = false
-        errState = false
-        if saveKey then pcall(function() if writefile then writefile(keyFile, key) end end) end
-        box.TextEditable = false
-        pcall(function() box:ReleaseFocus() end)
-        unlockIcon()
-        applyState(0.2)
-        say(auto and "Verified" or "Key accepted", T.ok, true)
-        if not auto then -- momen langka: boleh ada delight. Auto-login tetap cepat dan tenang.
-            sfx("success")
-            if not lowFx and not RM then pulse(T.ok) end
-            if wantConfetti then burst() end
-        end
-        task.delay(auto and 0.5 or 1.0, function() finish(true, key) end)
-    end
+        setStage(3)
 
-    local function lockout(sec)
-        locked = true
-        errState = false
-        applyState()
-        say("Too many attempts. Please wait", T.warn, true)
-        task.spawn(function()
-            for s = sec, 1, -1 do
-                if not gui.Parent then return end
-                if s == sec then
-                    btnTok = btnTok + 1 -- batalkan crossfade label yang masih menunggu
-                    play(btnL, {TextTransparency = 0}, 0.1, EASE.ease)
-                end
-                btnL.Text = "Wait "..s.."s"
-                task.wait(1)
-            end
-            locked = false
-            attempts = 0
-            if gui.Parent and not done then
-                applyState()
-                clearSay()
-            end
+        local text = message and trim(tostring(message)) or ""
+        if text == "" then
+            text = "Key accepted. Loading Sphinx..."
+        end
+        setStatus(text, "ok")
+        verifyBtn.Text = "Verified"
+        tween(verifyBtn, 0.2, { BackgroundColor3 = THEME.ok })
+        tween(emblemStroke, 0.3, { Color = THEME.ok })
+
+        if cfg.RememberKey then
+            saveKey(key)
+        end
+        task.delay(0.9, function()
+            close(true, key)
         end)
     end
 
-    local function onFail(msg_, auto)
-        attempts = attempts + 1
-        sfx("error")
-        if auto then
-            pcall(function() if delfile and isfile and isfile(keyFile) then delfile(keyFile) end end)
-            msg_ = "Your saved key is no longer valid. Enter a new one"
-        end
-        errState = true -- state "Wrong key" bertahan sampai key diedit lagi
-        applyState()
-        rattleIcon()
-        shake()
-        say(msg_ or "That key isn't valid. Check it and try again", T.bad, true)
-        if maxAttempts > 0 and attempts >= maxAttempts then lockout(cooldown) end
-    end
-
-    submit = function(auto)
-        if busy or done or locked or finished then return end
-        local key = trim(box.Text)
-        if key == "" then
-            sfx("error")
-            say("Enter your key first", T.warn)
-            shake()
-            rattleIcon()
+    attempt = function(rawKey, isAuto)
+        if busy or accepted or closed then
             return
         end
-        if errState then
-            errState = false
-            clearSay()
+
+        local key = trim(rawKey)
+        if key == "" then
+            setStatus("Paste your key first.", "warn")
+            shake()
+            return
         end
+
         busy = true
-        applyState()
+        input.Text = key
+        setVerifying(true)
+        setStatus(isAuto and "Checking saved key..." or "Checking your key...", "warn")
+
         task.spawn(function()
-            local t0 = os.clock()
-            local ok, msg_ = check(key)
-            local el = os.clock() - t0
-            if el < 0.35 then task.wait(0.35 - el) end -- cukup lama untuk terbaca, tidak berkedip
-            if not gui.Parent or finished then return end
+            local ok, valid, message = pcall(runValidation, cfg, key)
             busy = false
-            if ok then onSuccess(key, auto) else onFail(msg_, auto) end
+            setVerifying(false)
+            if closed then
+                return
+            end
+
+            if ok and valid then
+                onAccepted(key, message)
+                return
+            end
+
+            if not ok then
+                warn("[Sphinx Key] " .. tostring(valid))
+            end
+            local text = "Key check failed. Try again."
+            if ok and message ~= nil and trim(tostring(message)) ~= "" then
+                text = trim(tostring(message))
+            end
+            setStatus(text, "bad")
+            setStage(2)
+            shake()
         end)
     end
 
-    btnHit.MouseButton1Click:Connect(function() submit(false) end)
 
-    ------------------------------------------------------------------
-    -- START
-    ------------------------------------------------------------------
-    bind(gui:GetPropertyChangedSignal("AbsoluteSize"), applyScale)
-    applyScale()
-    render(0)
-    applyState(0)
-    openA()
+    input:GetPropertyChangedSignal("Text"):Connect(function()
+        if busy or accepted then
+            return
+        end
+        setStage(trim(input.Text) ~= "" and 2 or 1)
+    end)
 
-    -- key tersimpan -> isi otomatis lalu verifikasi diam-diam (setelah intro selesai)
-    local saved = nil
-    if saveKey then
-        pcall(function() if isfile and isfile(keyFile) then saved = trim(readfile(keyFile)) end end)
-        if saved == "" then saved = nil end
+    input.Focused:Connect(function()
+        tween(fieldStroke, 0.2, { Color = THEME.text, Transparency = 0.6 })
+    end)
+
+    input.FocusLost:Connect(function(enterPressed)
+        tween(fieldStroke, 0.2, { Color = THEME.stroke, Transparency = 0 })
+        if enterPressed then
+            attempt(input.Text, false)
+        end
+    end)
+
+    pasteBtn.Activated:Connect(function()
+        if not getclipboard then
+            setStatus("Clipboard isn't available here. Use Ctrl+V.", "warn")
+            return
+        end
+        local okClip, content = pcall(getclipboard)
+        if okClip and type(content) == "string" and trim(content) ~= "" then
+            input.Text = trim(content)
+            setStatus("Key pasted. Press Verify.", "dim")
+        else
+            setStatus("Clipboard is empty.", "warn")
+        end
+    end)
+
+    getKeyBtn.Activated:Connect(function()
+        if cfg.BuyUrl == "" then
+            setStatus("Get key link isn't set up yet.", "warn")
+            return
+        end
+        if copyText(cfg.BuyUrl) then
+            setStatus("Link copied. Open it to get your free key.", "ok")
+        else
+            setStatus("Open this link: " .. cfg.BuyUrl, "dim")
+        end
+    end)
+
+    verifyBtn.Activated:Connect(function()
+        attempt(input.Text, false)
+    end)
+
+    supportBtn.Activated:Connect(function()
+        if cfg.SupportUrl == "" then
+            setStatus("Support link isn't set up yet.", "warn")
+            return
+        end
+        if copyText(cfg.SupportUrl) then
+            setStatus("Support link copied.", "ok")
+        else
+            setStatus("Support: " .. cfg.SupportUrl, "dim")
+        end
+    end)
+
+    closeBtn.Activated:Connect(function()
+        close(false)
+    end)
+
+    local camera = workspace.CurrentCamera
+    if camera then
+        viewportConn = camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+            baseScale = fitScale()
+            if not closed then
+                cardScale.Scale = baseScale
+            end
+        end)
     end
-    if saved then
-        box.Text = saved
-        if autoLogin then
-            task.delay(0.5, function() if gui.Parent and not done and not busy and not finished then say("Verifying saved key", T.accent, true) end end)
-            task.delay(0.8, function() if gui.Parent and not done and not busy and not finished then submit(true) end end)
+
+
+    tween(backdrop, 0.4, { BackgroundTransparency = 0.45 })
+    tween(cardScale, 0.5, { Scale = baseScale })
+    if blur then
+        tween(blur, 0.4, { Size = 14 })
+    end
+
+    setStage(1)
+
+    local savedKey = cfg.RememberKey and readSavedKey() or nil
+    if savedKey then
+        input.Text = savedKey
+        task.delay(0.6, function()
+            attempt(savedKey, true)
+        end)
+    end
+
+    return {
+        Close = function()
+            close(false)
+        end,
+    }
+end
+
+local FREE_LOADER = "https://cdn.luaprotect.dev/YOUR-FREE-LOADER" -- GANTI: loader script free
+local DB_URL = "https://myhub-premium-default-rtdb.asia-southeast1.firebasedatabase.app"
+local env = getgenv and getgenv() or _G
+
+local function sha256(text)
+    local fn = (crypt and crypt.hash) or (syn and syn.crypt and syn.crypt.hash)
+    if not fn then return nil end
+    for _, algo in ipairs({ "sha256", "SHA256", "sha-256", "SHA-256" }) do
+        local ok, result = pcall(fn, text, algo)
+        if ok and type(result) == "string" and #result == 64 and result:match("^%x+$") then
+            return result:lower()
         end
     end
-    if not (C.Keys or C.KeyUrl or C.Validate) then
-        warn("[SORU KEY] Keys, KeyUrl, or Validate isn't set. Every key will be rejected.")
-    end
+    return nil
+end
 
-    local obj = {}
-    function obj:Destroy() if not finished then finished = true end gui:Destroy() end
-    function obj:IsDone() return finished end
+local function http(method, url, body)
+    local req = getRequestFunction()
+    if not req then return nil end
+    local ok, res = pcall(req, {
+        Url = url,
+        Method = method,
+        Headers = { ["Content-Type"] = "application/json" },
+        Body = body,
+    })
+    if not ok then return nil end
+    return res
+end
 
-    if C.Wait then
-        while not (finished and gui.Parent == nil) do task.wait(0.1) end
-        return result
+local function validateFirebaseKey(rawKey)
+    local key = tostring(rawKey or ""):gsub("[^%w]", ""):upper()
+    if #key ~= 20 then
+        return false, "Invalid key.", "invalid"
     end
-    return obj
+    if not gethwid then
+        return false, "This executor doesn't support HWID.", "executor"
+    end
+    local hash = sha256(key)
+    local hwidHash = sha256(gethwid())
+    if not hash or not hwidHash then
+        return false, "This executor doesn't support hash.", "executor"
+    end
+    local base = DB_URL .. "/check/" .. hash
+    local expiryRes = http("GET", base .. "/expiry.json")
+    if not expiryRes or expiryRes.StatusCode ~= 200 then
+        return false, "Could not reach the key server.", "connection"
+    end
+    local expiry = tonumber(expiryRes.Body)
+    if not expiry then
+        return false, "Invalid key.", "invalid"
+    end
+    if expiry <= os.time() * 1000 then
+        return false, "Key expired.", "expired"
+    end
+    local boundRes = http("GET", base .. "/hwidHash.json")
+    if not boundRes or boundRes.StatusCode ~= 200 then
+        return false, "Could not reach the key server.", "connection"
+    end
+    local bound = nil
+    if boundRes.Body ~= "null" then
+        pcall(function()
+            bound = HttpService:JSONDecode(boundRes.Body)
+        end)
+    end
+    if bound and bound ~= hwidHash then
+        return false, "HWID mismatch. Reset it in the Discord panel.", "hwid"
+    end
+    if not bound then
+        local bindRes = http("PUT", base .. "/hwidHash.json", HttpService:JSONEncode(hwidHash))
+        if not bindRes or bindRes.StatusCode ~= 200 then
+            return false, "HWID mismatch. Reset it in the Discord panel.", "hwid"
+        end
+    end
+    return true, "Key accepted. Loading free version..."
+end
+
+local function runFree(key)
+    env.script_key = key
+    loadstring(game:HttpGet(FREE_LOADER))()
+end
+
+local function clearSavedKey()
+    if delfile and isfile and isfile(KEY_PATH) then
+        pcall(delfile, KEY_PATH)
+    end
+end
+
+local panelKey = env.script_key or _G.script_key
+if panelKey and panelKey ~= "" then
+    local valid = validateFirebaseKey(panelKey)
+    if valid then
+        runFree(panelKey)
+        return KeySystem
+    end
+end
+
+local savedKey = readSavedKey()
+if savedKey then
+    local valid, _, code = validateFirebaseKey(savedKey)
+    if valid then
+        runFree(savedKey)
+        return KeySystem
+    end
+    if code == "invalid" or code == "expired" or code == "hwid" then
+        clearSavedKey()
+    end
+end
+
+local RUN_CONFIG = {
+    BuyUrl = "https://discord.gg/2gxFmEHP7",
+    SupportUrl = "https://discord.gg/2gxFmEHP7",
+    Validate = validateFirebaseKey,
+    OnSuccess = runFree,
+}
+
+local ok, err = pcall(KeySystem.Show, RUN_CONFIG)
+if not ok then
+    warn("[Sphinx Key] gagal nampilin UI: " .. tostring(err))
 end
 
 return KeySystem
